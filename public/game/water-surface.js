@@ -15,17 +15,27 @@ function patch(shader,T,u){
  Object.assign(shader.uniforms,u);
  shader.fragmentShader='uniform sampler2D bayouDepth;uniform vec2 bayouExtent;\n'+shader.fragmentShader;
  // r149 uses vUv here (not the vNormalMapUv introduced by later revisions).
- shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace(/\bvUv\b/g,'(bayouWorld.xz*.035+vec2(bayouTime*.012,-bayouTime*.008))'));
+ const waves=T.ShaderChunk.normal_fragment_maps
+  .replace(/\bvUv\b/g,'(bayouWorld.xz*.035+vec2(bayouTime*.012,-bayouTime*.008))')
+  .replace('mapN.xy *= normalScale;',`vec3 crossChop = texture2D(normalMap,bayouWorld.zx*vec2(.063,-.057)+vec2(-bayouTime*.017,bayouTime*.010)).xyz*2.-1.;
+   mapN.xy = (mapN.xy + crossChop.yx*vec2(-.42,.42))*normalScale;`);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',waves);
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float waterDepth=texture2D(bayouDepth,clamp(bayouWorld.xz/bayouExtent,0.,1.)).r*24.;
  float murk=1.-exp(-waterDepth*.16);
  diffuseColor.rgb=mix(vec3(.15,.21,.12),vec3(.025,.065,.048),murk);
  float shore=1.-smoothstep(1.,7.,waterDepth);
- float wash=smoothstep(.35,.85,sin(bayouWorld.x*.19+bayouWorld.z*.14-bayouTime*1.4)*.5+.5);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.38,.25),shore*wash*.28);`);
+ float wash=smoothstep(.57,.94,sin(bayouWorld.x*.19+bayouWorld.z*.14-bayouTime*1.4
+   +sin(bayouWorld.x*.08-bayouWorld.z*.03))* .5+.5);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.44,.38),shore*wash*.32);`);
  shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`// Fresnel sky reflection also works without the optional planar render target.
- float waterFresnel=.02+.98*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);
- outgoingLight=mix(outgoingLight,vec3(.22,.27,.21),waterFresnel*.32);
+ vec3 waterView=normalize(vViewPosition);
+ float waterFresnel=.02+.98*pow(1.-clamp(dot(normal,waterView),0.,1.),5.);
+ vec3 skyBounce=vec3(.19,.26,.29);
+ #ifdef USE_FOG
+   skyBounce=mix(skyBounce,fogColor,.84);
+ #endif
+ outgoingLight=mix(outgoingLight,skyBounce,waterFresnel*.59);
  #include <output_fragment>`);
  return shader;
 }

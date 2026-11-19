@@ -1,6 +1,7 @@
 'use strict';
 // r149 composer, SSAO, PBR lighting and grading. World-only: HUD and weapon remain crisp.
 (function(){
+const environmentUrl=(function(){try{const base=(typeof document!=='undefined'&&document.currentScript?.src)||(typeof location!=='undefined'&&location.href);return base?new URL('environments/southern-dusk.hdr',base).href:'environments/southern-dusk.hdr';}catch(_){return 'environments/southern-dusk.hdr';}})();
 let composer=null,ssao=null,renderPass=null,grade=null,width=0,height=0,failed=false,mode='',env=null,aoSupported=false,bloom=null,bokeh=null,hdrLoading=false,exposure=1.2;
 let envPhase='',envBases=new WeakMap();function environmentStrength(m){if(!m?.isMeshStandardMaterial)return;if(!envBases.has(m))envBases.set(m,m.envMapIntensity??1);m.envMapIntensity=envBases.get(m)*(lightMode==='night'?.08:lightMode==='dusk'?.5:1);}
 let prepared=new WeakSet(),converted=new WeakMap(),ticks=0,preparedCity=null;
@@ -33,7 +34,7 @@ function prepare(root){if(!root)return;root.traverse(o=>{
 function makeEnvironment(){
  if(env||hdrLoading||quality()==='low'||!THREE.PMREMGenerator||!window.BayouPost?.RGBELoader)return;
  hdrLoading=true;const owner=renderer;
- new BayouPost.RGBELoader().setDataType(THREE.HalfFloatType).load('/game/environments/southern-dusk.hdr',texture=>{hdrLoading=false;if(renderer!==owner||quality()==='low'){texture.dispose();return;}texture.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(owner);try{env=pm.fromEquirectangular(texture);scene.environment=env.texture;if(vmScene)vmScene.environment=env.texture;}finally{texture.dispose();pm.dispose();}},undefined,()=>{hdrLoading=false;console.warn('HDR environment unavailable; retaining direct lighting');});
+ new BayouPost.RGBELoader().setDataType(THREE.HalfFloatType).load(environmentUrl,texture=>{hdrLoading=false;if(renderer!==owner||quality()==='low'){texture.dispose();return;}texture.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(owner);try{env=pm.fromEquirectangular(texture);scene.environment=env.texture;if(vmScene)vmScene.environment=env.texture;}finally{texture.dispose();pm.dispose();}},undefined,()=>{hdrLoading=false;console.warn('HDR environment unavailable; retaining direct lighting');});
 }
 function setup(){
  if(quality()==='low'||composer||failed||!window.BayouPost||!renderer)return;

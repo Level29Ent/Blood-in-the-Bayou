@@ -167,7 +167,7 @@
       for (const q of ["low", "medium", "high"]) {
         const o = document.createElement("option");
         o.value = q;
-        o.textContent = q.toUpperCase();
+        o.textContent = q === "high" ? "CINEMATIC HIGH" : q.toUpperCase();
         s.appendChild(o);
       }
       s.value = level29Graphics.preferred || level29Graphics.quality;

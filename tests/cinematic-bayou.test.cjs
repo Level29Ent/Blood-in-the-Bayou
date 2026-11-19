@@ -10,15 +10,16 @@ test('shore bathymetry deepens away from land, uses linear data and releases tex
 test('water shader uses the shipped r149 UV contract, depth absorption, foam and fresnel',()=>{
  const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader},u={bayouDepth:{value:{}},bayouExtent:{value:new T.Vector2(100,100)}};
  patch(shader,T,u);assert.equal(shader.uniforms.bayouDepth,u.bayouDepth);assert.match(shader.fragmentShader,/bayouWorld.xz\*\.035\+vec2\(bayouTime/);
- assert.ok(!shader.fragmentShader.includes('vNormalMapUv'));assert.match(shader.fragmentShader,/exp\(-waterDepth/);assert.match(shader.fragmentShader,/shore\*wash/);assert.match(shader.fragmentShader,/waterFresnel/);
+ assert.ok(!shader.fragmentShader.includes('vNormalMapUv'));assert.match(shader.fragmentShader,/exp\(-waterDepth/);assert.match(shader.fragmentShader,/shore\*wash/);assert.match(shader.fragmentShader,/waterFresnel/);assert.match(shader.fragmentShader,/crossChop/);
 });
-test('time/weather camera owner installs exponential green/amber fog and preserves it across frames',()=>{
+test('time/weather camera owner installs exponential sunset and storm haze and preserves it across frames',()=>{
  const c={THREE:T,window:{level29Prologue:{timeHour:18}},performance:{now:()=>0},update(){},placeCamera:()=>0,scene:new T.Scene(),city:{},hemi:new T.HemisphereLight(),sun:new T.DirectionalLight()};
  c.scene.background=new T.Color();c.scene.fog=new T.Fog('#aaa',60,1000);c.sun.target.position.set(100,20,50);
  vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/world-atmosphere.js','utf8'),c);c.placeCamera();const fog=c.scene.fog;
- assert.equal(fog.isFogExp2,true);assert.equal(fog.density,.0018);assert.equal(fog.color.getHexString(),'766647');assert.ok(Math.abs(c.sun.position.distanceTo(c.sun.target.position)-900)<1e-8);
+ assert.equal(fog.isFogExp2,true);assert.equal(fog.density,.0018);assert.equal(fog.color.getHexString(),'a68573');assert.ok(Math.abs(c.sun.position.distanceTo(c.sun.target.position)-900)<1e-8);
  c.window.level29Weather={kind:'fog'};c.placeCamera();assert.equal(c.scene.fog,fog);assert.equal(fog.density,.0032);
- c.window.level29Prologue.timeHour=23;c.placeCamera();assert.equal(fog.color.getHexString(),'273b36');assert.ok(c.hemi.intensity>.2);
+ c.window.level29Weather={kind:'storm'};c.placeCamera();assert.equal(fog.color.getHexString(),'586977');
+ c.window.level29Prologue.timeHour=23;c.window.level29Weather={kind:'clear'};c.placeCamera();assert.equal(fog.color.getHexString(),'293748');assert.ok(c.hemi.intensity>.2);assert.ok(c.sun.position.y>150);
 });
 test('mobile exponential fog conceals the clip boundary and restores density even after draw failure',()=>{
  const c={THREE:T,window:{level29MobileBudget:{mobile:true}},scene:new T.Scene(),cityGroup:new T.Group(),render(){c.renderer.render(c.scene,c.camera);},camera:new T.PerspectiveCamera(70,1,1,2400)};
