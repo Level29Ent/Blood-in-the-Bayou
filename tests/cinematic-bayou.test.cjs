@@ -35,3 +35,25 @@ test('asphalt gains surface relief and lowers roughness only during wet weather'
  c.window.level29Weather.kind='rain';mesh.onBeforeRender();assert.equal(mesh.material.roughness,.24);
  c.window.level29Weather.kind='clear';mesh.onBeforeRender();assert.equal(mesh.material.roughness,.97);
 });
+test('startup suppresses authored glass refraction without rewriting other physical materials',()=>{
+ const graphics={quality:'low'};
+ const c={THREE:T,document:{},URL,location:{href:'https://example.test/game/'},window:{level29Graphics:graphics},
+  level29SurfaceDetail:{apply(){},kind(){}},lightMode:'day',initGL(){},makeCarMesh(){},syncCars(){},addEventListener(){}};
+ vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/cinematic.js','utf8'),c);
+ const {physicalGlass,prepare}=c.window.level29Cinematic;
+ const source=new T.MeshPhysicalMaterial({name:'buildingGlass',transmission:.6,opacity:.83,transparent:true});
+ const skin=new T.MeshPhysicalMaterial({clearcoat:.12});
+ T.MeshStandardMaterial.prototype.copy.call(skin,new T.MeshStandardMaterial()); // Three r149 replaces the defines.
+ const tinted=new T.MeshPhysicalMaterial({opacity:.18,transparent:true});
+ const geom=new T.BoxGeometry(),root=new T.Group();
+ const face=new T.Mesh(geom,skin),windowPane=new T.Mesh(geom,source),lens=new T.Mesh(geom,tinted);
+ root.add(face,windowPane,lens);prepare(root);
+ assert.equal(windowPane.material.transmission,0);assert.equal(windowPane.material.opacity,.27);
+ assert.equal(lens.material.opacity,.18);assert.equal(face.material.transmission,0);
+ assert.equal(physicalGlass(windowPane.material),windowPane.material);
+ graphics.quality='high';
+ const newRoot=new T.Group(),glassInHigh=new T.Mesh(geom,source);
+ newRoot.add(new T.Mesh(geom,skin),glassInHigh,new T.Mesh(geom,tinted));prepare(newRoot);
+ assert.equal(glassInHigh.material.transmission,.6);assert.equal(glassInHigh.material.opacity,.83);
+ assert.equal(tinted.opacity,.18);assert.equal(skin.transmission,0);
+});

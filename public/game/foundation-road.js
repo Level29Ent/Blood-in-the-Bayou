@@ -1,10 +1,51 @@
 'use strict';
 (function(){
-function legInfo(B,x,y){const candidates=[{d:Math.abs(y-B.top),s:x-B.left,len:B.right-B.left,side:0},{d:Math.abs(x-B.right),s:y-B.top,len:B.bottom-B.top,side:1},{d:Math.abs(y-B.bottom),s:B.right-x,len:B.right-B.left,side:2},{d:Math.abs(x-B.left),s:B.bottom-y,len:B.bottom-B.top,side:3}];return candidates.sort((a,b)=>a.d-b.d)[0];}
-function deckHeight(B,x,y){const p=legInfo(B,x,y);if(p.d>80||p.s< -78||p.s>p.len+78)return null;return 0;}
+function deckHeight(B,x,y){
+ const top=Math.abs(y-B.top),right=Math.abs(x-B.right),bottom=Math.abs(y-B.bottom),left=Math.abs(x-B.left);
+ const distance=Math.min(top,right,bottom,left);
+ if(distance>80)return null;
+ // Keep the original stable nearest-edge order at exact ties.
+ const horizontal=distance===top||(distance!==right&&distance===bottom);
+ return horizontal?(x>=B.left-78&&x<=B.right+78?0:null):(y>=B.top-78&&y<=B.bottom+78?0:null);
+}
 function roadBasis(THREE,dx,rise,dz){const forward=new THREE.Vector3(dx,rise,dz).normalize(),right=new THREE.Vector3(dz,0,-dx).normalize(),up=new THREE.Vector3().crossVectors(forward,right).normalize();return new THREE.Matrix4().makeBasis(right,up,forward);}
-const pathLengths=new WeakMap();
-function routeHeight(path,x,y,startHeight,startDistance=96){let total=pathLengths.get(path);if(total===undefined){total=path.reduce((n,p,i)=>n+(i?Math.hypot(p.x-path[i-1].x,p.y-path[i-1].y):0),0);pathLengths.set(path,total);}const descent=Math.max(1,Math.min(240,total-startDistance));let traveled=0,best=null;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),t=len?((x-a.x)*dx+(y-a.y)*dy)/(len*len):0;if(t>=0&&t<=1){const d=Math.hypot(x-a.x-dx*t,y-a.y-dy*t);if(d<=48&&(!best||d<best.d))best={d,h:startHeight*Math.max(0,1-Math.max(0,traveled+t*len-startDistance)/descent)};}traveled+=len;}return best?.h??null;}
+const pathIndexes=new WeakMap(), ROUTE_CELL=128, ROUTE_RADIUS=48;
+function routeIndex(path){
+ let total=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ const cells=new Map();
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  const x0=Math.min(a.x,b.x)-ROUTE_RADIUS,x1=Math.max(a.x,b.x)+ROUTE_RADIUS;
+  const y0=Math.min(a.y,b.y)-ROUTE_RADIUS,y1=Math.max(a.y,b.y)+ROUTE_RADIUS;
+  minX=Math.min(minX,x0);maxX=Math.max(maxX,x1);minY=Math.min(minY,y0);maxY=Math.max(maxY,y1);
+  const segment={x:a.x,y:a.y,dx,dy,len,len2:len*len,traveled:total};
+  total+=len;
+  for(let y=Math.floor(y0/ROUTE_CELL);y<=Math.floor(y1/ROUTE_CELL);y++){
+   let row=cells.get(y);if(!row)cells.set(y,row=new Map());
+   for(let x=Math.floor(x0/ROUTE_CELL);x<=Math.floor(x1/ROUTE_CELL);x++){
+    let list=row.get(x);if(!list)row.set(x,list=[]);
+    list.push(segment);
+   }
+  }
+ }
+ return {total,minX,maxX,minY,maxY,cells};
+}
+function routeHeight(path,x,y,startHeight,startDistance=96){
+ let index=pathIndexes.get(path);if(!index){index=routeIndex(path);pathIndexes.set(path,index);}
+ if(x<index.minX||x>index.maxX||y<index.minY||y>index.maxY)return null;
+ const candidates=index.cells.get(Math.floor(y/ROUTE_CELL))?.get(Math.floor(x/ROUTE_CELL));
+ if(!candidates)return null;
+ let nearest=Infinity,along=null;
+ for(const s of candidates){
+  const px=x-s.x,py=y-s.y,t=s.len?((px*s.dx+py*s.dy)/s.len2):0;
+  if(t<0||t>1)continue;
+  const d=Math.hypot(px-s.dx*t,py-s.dy*t);
+  if(d<=ROUTE_RADIUS&&d<nearest){nearest=d;along=s.traveled+t*s.len;}
+ }
+ if(along===null)return null;
+ const descent=Math.max(1,Math.min(240,index.total-startDistance));
+ return startHeight*Math.max(0,1-Math.max(0,along-startDistance)/descent);
+}
 function leaderControl(car,others,targetSpeed){let gap=Infinity,leadSpeed=targetSpeed;const a=car.a||0,co=Math.cos(a),si=Math.sin(a);for(const o of others){if(o===car||o.dead)continue;const dx=o.x-car.x,dy=o.y-car.y,along=dx*co+dy*si,lateral=Math.abs(-dx*si+dy*co);if(along>0&&along<gap&&lateral<(car.spec.wid+o.spec.wid)/2+7){gap=along;leadSpeed=Math.max(0,o.v||0);}}const desiredGap=car.spec.len+Math.max(35,Math.abs(car.v||0)*24),speed=gap<desiredGap?Math.min(targetSpeed,leadSpeed*Math.max(0,(gap-car.spec.len)/Math.max(1,desiredGap-car.spec.len))):targetSpeed;return {speed,gap,brake:gap<car.spec.len+18};}
 function mergeSafe(car,others,p){return !others.some(o=>o!==car&&!o.dead&&Math.hypot(o.x-p.x,o.y-p.y)<Math.max(100,Math.abs(o.v||0)*35));}
 if(typeof module!=='undefined')module.exports={deckHeight,routeHeight,leaderControl,mergeSafe,roadBasis};if(typeof window==='undefined')return;if(window.level29RoadReview){window.level29RoadReview={deckHeight,routeHeight,roadBasis};return;}

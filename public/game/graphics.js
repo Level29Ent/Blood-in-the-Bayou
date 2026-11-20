@@ -5,7 +5,9 @@
   // Default lightweight; explicit user choice can opt into higher quality.
   let quality='low';try{const q=localStorage.getItem('level29.graphics.stage1');if(['low','medium','high'].includes(q))quality=q;}catch(_){} // Safe initial frame; explicit menu choice can opt in later.
 
-  let preferred=quality;quality=window.level29MobileBudget?.quality(quality)||quality;
+  let preferred=quality, starting=false;
+  function activeQuality(){return starting?'low':window.level29MobileBudget?.quality(preferred)||preferred;}
+  quality=activeQuality();
   const SHADOW = {
     high:   { size: 1024, extent: 220, every: 4 },
     medium: { size: 512, extent: 170, every: 8 },
@@ -223,5 +225,17 @@
     baseRender.apply(this, arguments);
   };
 
-  window.level29Graphics={get quality(){return quality;},get preferred(){return preferred;},get skyActive(){return !!sky;},setQuality(q){if(!['low','medium','high'].includes(q)||q===preferred)return;preferred=q;const old=quality;quality=window.level29MobileBudget?.quality(q)||q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}if(old!==quality&&typeof renderer!=='undefined'&&renderer&&ready)applyQuality();}};
+  function refreshQuality(){
+    const old=quality;quality=activeQuality();
+    if(old!==quality&&typeof renderer!=='undefined'&&renderer&&ready)applyQuality();
+  }
+  window.level29Graphics={
+    get quality(){return quality;},get preferred(){return preferred;},get skyActive(){return !!sky;},
+    setStarting(value){starting=!!value;refreshQuality();},
+    setQuality(q){
+      if(!['low','medium','high'].includes(q)||q===preferred)return;
+      preferred=q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}
+      refreshQuality();
+    },
+  };
 })();

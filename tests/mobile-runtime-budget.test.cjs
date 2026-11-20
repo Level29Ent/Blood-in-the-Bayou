@@ -14,8 +14,13 @@ test('Low releases both shadow targets once without touching light/shared textur
  let count=0;const light={shadow:{map:{dispose:()=>count++},mapPass:{dispose:()=>count++}}};assert.equal(releaseShadow(light),2);assert.equal(releaseShadow(light),0);assert.equal(count,2);assert.equal(light.shadow.map,null);
 });
 test('actual graphics selector cannot enable desktop composer/shadows on mobile',()=>{
- const source=fs.readFileSync('public/game/graphics.js','utf8');const a=source.indexOf('window.level29Graphics='),body=source.slice(a,source.indexOf('\n})();',a));
- const c={window:{level29MobileBudget:{quality:()=> 'low'}},quality:'low',preferred:'low',localStorage:{setItem:(k,v)=>c.stored=v}};vm.createContext(c);vm.runInContext(body,c);c.window.level29Graphics.setQuality('high');assert.equal(c.window.level29Graphics.quality,'low');assert.equal(c.stored,'high');assert.equal(c.window.level29Graphics.preferred,'high');
+ const source=fs.readFileSync('public/game/graphics.js','utf8');
+ const policy=source.slice(source.indexOf('let preferred=quality'),source.indexOf('const SHADOW'));
+ const a=source.indexOf('function refreshQuality()'),body=source.slice(a,source.indexOf('\n})();',a));
+ const c={window:{level29MobileBudget:{quality:()=> 'low'}},quality:'low',localStorage:{setItem:(k,v)=>c.stored=v}};vm.createContext(c);vm.runInContext(policy+body,c);const g=c.window.level29Graphics;
+ g.setStarting(true);g.setQuality('high');assert.equal(g.quality,'low');assert.equal(c.stored,'high');assert.equal(g.preferred,'high');
+ g.setStarting(false);assert.equal(g.quality,'low');assert.equal(g.preferred,'high');
+ c.window.level29MobileBudget.quality=q=>q;g.setStarting(true);assert.equal(g.quality,'low');g.setStarting(false);assert.equal(g.quality,'high');assert.equal(c.stored,'high');
 });
 test('blur, OS tab hide, orientation and GPU loss clear private drag/run and look state',()=>{
  const source=fs.readFileSync('public/game/joy.js','utf8'),a=source.indexOf('function releaseTouchGesture'),b=source.indexOf('// ---------- Game controller',a),events={},docs={};let removed=0;

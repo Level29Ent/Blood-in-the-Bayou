@@ -1556,6 +1556,8 @@ function loop(now){
   // Consume the bounded elapsed time even when one update costs more than 8ms.
   // A wall-clock cutoff here dropped valid ticks at 20/30fps, slowing the whole game.
   let stepped = false; let steps=0;
+  const firstDraw=!!window.level29FirstFrame?.starting;
+  if(firstDraw)accT=0;
   while (accT + 1e-7 >= 1000/60){
     accT = Math.max(0, accT - 1000/60); stepped = true;
     try { if (state==='menu'){ frame++; menuBackdrop(); for (const z of zombies){ z.a = z.wander; z.anim += .1; moveCircle(z, Math.cos(z.a)*.3, Math.sin(z.a)*.3, 8) && (z.wander += 2); } } else update(); }
@@ -1564,7 +1566,7 @@ function loop(now){
   }
   try { updateMusic(); updateEngine(); } catch (e) { reportLoopError('audio', e); }
   // On 90/120Hz phones a frame with no simulation step would redraw an identical image; skipping it halves GPU load and heat.
-  if (!stepped && window.L29_SKIP_IDLE_FRAMES) return;
+  if (!stepped && !firstDraw && window.L29_SKIP_IDLE_FRAMES) return;
   const fps=window.level29RuntimePolicy?.budget.fps||60;
   if(now-lastRendered+0.5<1000/fps)return;
   const interval=1000/fps;
