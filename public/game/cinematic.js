@@ -41,15 +41,18 @@ function setup(){
  aoSupported=renderer.capabilities.isWebGL2||(renderer.extensions.has('WEBGL_depth_texture')&&renderer.extensions.has('OES_texture_float'));
  const A=window.BayouPost;composer=new A.EffectComposer(renderer);renderPass=new A.RenderPass(scene,camera);ssao=new A.SSAOPass(scene,camera,quality()==='high'?384:256,quality()==='high'?384:256);ssao.needsSwap=true;ssao.kernelRadius=7;ssao.minDistance=.001;ssao.maxDistance=.035;
  if(depth){window.level29DepthVisibility.tuneAO(ssao);window.level29DepthVisibility.attachAO(ssao,depth);}
- const shader={uniforms:{tDiffuse:{value:null},contrast:{value:1},saturation:{value:1},grain:{value:0},clock:{value:0},unreal:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:`uniform sampler2D tDiffuse;uniform float contrast;uniform float saturation;uniform float grain;uniform float clock;uniform float unreal;varying vec2 vUv;
- void main(){vec2 d=vUv-.5;float edge=dot(d,d);vec2 ca=d*edge*.006*unreal;vec3 c=vec3(texture2D(tDiffuse,vUv+ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-ca).b);
- if(unreal>0.){vec2 px=vec2(1./1280.,1./720.);vec3 bl=(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-bl)*.35*unreal,vec3(0.));}
+ const shader={uniforms:{tDiffuse:{value:null},contrast:{value:1},saturation:{value:1},grain:{value:0},clock:{value:0},unreal:{value:0},res:{value:new THREE.Vector2(1280,720)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:`uniform sampler2D tDiffuse;uniform float contrast;uniform float saturation;uniform float grain;uniform float clock;uniform float unreal;uniform vec2 res;varying vec2 vUv;
+ void main(){vec2 d=vUv-.5;float edge=dot(d,d);vec2 ca=d*edge*.006*unreal;vec2 px=1./res;vec3 cc=texture2D(tDiffuse,vUv).rgb,cn=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb,cs=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb,ce=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb,cw=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb;
+ vec3 lw=vec3(.299,.587,.114);float lc=dot(cc,lw),ln=dot(cn,lw),ls=dot(cs,lw),le=dot(ce,lw),lwv=dot(cw,lw);float lmx=max(lc,max(max(ln,ls),max(le,lwv))),lmn=min(lc,min(min(ln,ls),min(le,lwv)));
+ vec3 base=cc;if(lmx-lmn>max(.04,lmx*.12)){vec2 gdir=vec2(-(ls-ln),(le-lwv));gdir=normalize(gdir+1e-5)*px*1.2;base=.5*(texture2D(tDiffuse,vUv+gdir*.33).rgb+texture2D(tDiffuse,vUv-gdir*.33).rgb);base=mix(cc,base,.85);}
+ vec3 c=vec3(texture2D(tDiffuse,vUv+ca).r,base.g,texture2D(tDiffuse,vUv-ca).b);
+ if(unreal>0.){vec3 bl=(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-bl)*.35*unreal,vec3(0.));}
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,saturation);c=(c-.18)*contrast+.18;c+=vec3(.012,.006,-.008)*smoothstep(.1,.7,l);
  c=mix(c,c*mix(vec3(.93,1.,1.07),vec3(1.06,1.,.92),smoothstep(.05,.6,l)),unreal);c=mix(c,pow(max(c,vec3(0.)),vec3(1.04)),unreal);c*=1.-edge*(.16+.22*unreal);
  // GTA VI-style: lifted blacks, golden-hour warmth, teal shadows, horizon haze and soft highlight glow.
  float g=unreal;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c+vec3(.012,.016,.022),g*(1.-smoothstep(0.,.35,lum)));
  c=mix(c,c*vec3(1.08,1.02,.9),g*smoothstep(.25,.9,lum)*.7);
- float hz=smoothstep(.62,.5,vUv.y)*smoothstep(.2,.5,vUv.y);c=mix(c,vec3(lum)+vec3(.09,.07,.05),g*hz*.10);
+ float hz=(1.-smoothstep(.5,.62,vUv.y))*smoothstep(.2,.5,vUv.y);c=mix(c,vec3(lum)+vec3(.09,.07,.05),g*hz*.10);
  c+=vec3(1.,.82,.55)*pow(max(lum-.6,0.),1.5)*.18*g;
  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.12*g);float n=fract(sin(dot(vUv+clock*.001,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*grain;gl_FragColor=LinearTosRGB(vec4(max(c,vec3(0.)),1.));
 }`};
@@ -60,9 +63,9 @@ function dispose(){depth?.clear();if(composer){ssao?.noiseTexture?.dispose();ssa
 function configure(){
  const q=quality();if(q!==mode){mode=q;scene.traverse(o=>{for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.isMeshPhysicalMaterial&&m.name!=='vehiclePaint'&&m.name!=='boatPaint'){m.transmission=q==='high'?.78:0;m.opacity=q==='high'?1:.27;m.needsUpdate=true;}});prepared=new WeakSet();converted=new WeakMap();ticks=0;if(ssao)ssao.enabled=q!=='low'&&aoSupported;if(renderPass)renderPass.enabled=q==='low'||!aoSupported;}
  // Follow adaptive pixel ratio and resize; AO renders at capped resolution to bound mobile GPU cost.
- const size=renderer.getDrawingBufferSize(drawingSize),scale=q==='high'?Math.min(1,1600/Math.max(size.x,size.y)):Math.min(.6,800/Math.max(size.x,size.y));
+ const size=renderer.getDrawingBufferSize(drawingSize),scale=q==='high'?Math.min(1,1920/Math.max(size.x,size.y)):Math.min(.6,800/Math.max(size.x,size.y));
  const w=Math.max(1,Math.floor(size.x*scale)),h=Math.max(1,Math.floor(size.y*scale));
- if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);}
+ if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);if(grade)grade.uniforms.res.value.set(w,h);}
  if(bokeh?.uniforms.aspect)bokeh.uniforms.aspect.value=w/h;
 }
 function beforeWorld(){
