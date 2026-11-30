@@ -28,7 +28,7 @@ function seatFor(mesh,spec,carType){
   const p=mesh?.userData?.profile,L=spec?.len||44,W=spec?.wid||22;
   if(!p)return {x:L*.04,y:3,z:-W*.2,s:.6};
   const open=!!p.open,s=p.van?.68:p.military?.66:.62;
-  return {x:L*(p.rf+p.rr)/2+L*.02,y:(p.belt||10)-(p.van?10.6:9.2)-(open?-.8:0),z:-W*.2,s};
+  return {x:Math.max(L*p.rr*.6,L*(p.bf||.25)-11.5),y:(p.belt||10)-(p.van?10.6:9.2)-(open?-.8:0),z:-W*.2,s};
 }
 function attach(inst,parent,seat){
   if(inst.model.parent!==parent)parent.add(inst.model);
@@ -86,9 +86,9 @@ function updateRemote(dt){
 }
 let last=0;
 function tick(){
-  const now=performance.now(),dt=last?Math.min(.05,(now-last)/1000):0;last=now;
-  try{enhanceLocal();pulse();updateDriver(dt);updateRemote(dt);}catch(e){if(!tick.warned){tick.warned=true;console.warn('Third-person upgrade error',e);}}
+  S.ticks=(S.ticks|0)+1;const now=performance.now(),dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+  for(const step of [()=>enhanceLocal(),pulse,()=>updateDriver(dt),()=>updateRemote(dt)]){try{step();}catch(e){S.lastError=String(e&&e.stack||e).slice(0,500);if(!tick.warned){tick.warned=true;console.warn('Third-person upgrade error',e);}}}
 }
 if(typeof syncDynamic==='function'){const base=syncDynamic;syncDynamic=function(){const r=base.apply(this,arguments);tick();return r;};}
-window.level29ThirdPersonPlus={get driver(){return S.driver;},get remoteCount(){return S.remote.size;},seatFor,eligibleCar};
+window.level29ThirdPersonPlus={get driver(){return S.driver;},get remoteCount(){return S.remote.size;},get lastError(){return S.lastError;},get ticks(){return S.ticks|0;},seatFor,eligibleCar};
 })();
