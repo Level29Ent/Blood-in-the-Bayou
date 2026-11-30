@@ -50,6 +50,39 @@
   };
   for(const [key,[base,patch]]of Object.entries(additions))profiles[key]={...profiles[base],...patch};
   profiles.slab={...profiles.lowrider,roof:15.8,r:3.8,doors:4};
+  // Dedicated coachwork for the ten garage vehicles; each previously reused another vehicle's body.
+  const signature={
+    bayougt:{...profiles.sports,belt:8.5,roof:13.7,r:3.8,front:.35,rear:-.34,rf:.03,rr:-.22,rw:.35},
+    slabexecutive:{...profiles.sedan,belt:11,roof:17.6,front:.37,rear:-.37,rf:.12,rr:-.27,bf:.3,br:-.4,doors:4},
+    rescue4x4:{...profiles.humvee,military:false,belt:13,roof:23.5,r:5.2,rf:.2,rr:-.3,doors:4},
+    courier29:{...profiles.van,roof:25,r:4.3,rf:.24,rr:-.38,doors:3},
+    ranchwagon:{...profiles.sedan,belt:10.8,roof:19.2,rf:.12,rr:-.4,br:-.46,doors:4},
+    trail29:{...profiles.humvee,military:false,belt:13.6,roof:22.4,r:5.7,rf:.15,rr:-.2,doors:2},
+    nightcoupe:{...profiles.sports,belt:9.3,roof:14.6,r:3.65,front:.34,rear:-.33,rf:.07,rr:-.24,doors:2},
+    metrocompact:{...profiles.sedan,belt:10,roof:17.2,r:3.5,front:.33,rear:-.33,rf:.15,rr:-.3,doors:2},
+    interceptor29:{...profiles.police,belt:11,roof:17.4,r:4,rf:.09,rr:-.23,doors:4},
+    bayouhauler:{...profiles.pickup,belt:12.6,roof:21.6,r:5,front:.36,rear:-.35,doors:4}
+  };
+  Object.assign(profiles,signature);
+  let stripeMat=null,woodMat=null;
+  function signatureExtras(g,L,W,p,t){
+    if(!signature[t])return;
+    const B=p.belt;stripeMat??=new THREE.MeshStandardMaterial({color:'#eeeee6',roughness:.38,metalness:.1});woodMat??=new THREE.MeshStandardMaterial({color:'#7a5232',roughness:.65});
+    const cabX=L*(p.rf+p.rr)/2,cabLen=L*(p.rf-p.rr),hoodX=L*(p.rf+p.front)/2,hoodLen=L*(p.front-p.rf)*.96,deckX=L*(p.rr+p.rear)/2,deckLen=L*(p.rear-p.rr)*-.9;
+    const racing=()=>{for(const z of [-W*.09,W*.09]){rb(g,hoodLen,.22,W*.1,hoodX,B+.2,z,stripeMat,.05);rb(g,cabLen,.22,W*.1,cabX,p.roof+.15,z,stripeMat,.05);rb(g,Math.abs(deckLen),.22,W*.1,deckX,B+.2,z,stripeMat,.05);}};
+    const rack=(x,len)=>{for(const z of [-W*.3,W*.3])rb(g,len,.7,.8,x,p.roof+1,z,materials.chrome,.12);for(const dx of [-.4,.4])rb(g,.8,.7,W*.64,x+dx*len,p.roof+1.5,0,materials.trim,.12);};
+    const bullbar=y=>{for(const s of [-1,1])beam(g,[L*.5,3.5,s*W*.3],[L*.525,y,s*W*.3],.3,materials.trim);beam(g,[L*.525,y,-W*.3],[L*.525,y,W*.3],.3,materials.trim);beam(g,[L*.525,4.5,-W*.3],[L*.525,4.5,W*.3],.3,materials.trim);};
+    if(t==='bayougt'){racing();rb(g,3.4,.7,W*.95,L*p.rear+.8,B+3.4,0,materials.trim,.2);for(const s of [-1,1])rb(g,2,3,.8,L*p.rear+.8,B+1.6,s*W*.34,materials.trim,.12);rb(g,L*.5,.5,W*1.02,0,3.8,0,materials.trim,.15);}
+    if(t==='nightcoupe'){for(const z of [-W*.28,W*.28])rb(g,Math.abs(deckLen)+cabLen*.6,.22,W*.07,cabX*.2,B+.25,z,stripeMat,.05);rb(g,2.2,.5,W*.9,L*p.rear+.6,B+1.7,0,materials.trim,.2);}
+    if(t==='slabexecutive'){rb(g,.7,4,W*.5,L*p.front+.1,B-3,0,materials.chrome,.2);const orn=mesh(g,new THREE.ConeGeometry(.5,1.6,8),materials.chrome,L*p.front-3,B+1,0);orn.rotation.z=-Math.PI/2;for(const s of [-1,1])rb(g,L*.5,.3,.2,0,B-1,s*(W*.5+.1),materials.chrome,.05);rb(g,cabLen*.82,.4,W*.8,cabX,p.roof+.15,0,materials.leather,.15);}
+    if(t==='rescue4x4'){bullbar(8);rack(cabX,cabLen*.7);const bar=rb(g,2,1,W*.7,cabX+cabLen*.28,p.roof+2.2,0,materials.amber,.2);bar.name='rescueBar';for(const z of [-W*.22,W*.22])mesh(g,new THREE.CylinderGeometry(.9,.9,.6,12).rotateZ(Math.PI/2),materials.head,L*.5,B-3,z);rb(g,L*.3,.5,W*.12,-L*.05,B+.3,W*.43,materials.amber,.1);beam(g,[L*.17,B+1,W*.46],[L*.17,p.roof+1,W*.46],.35,materials.trim);}
+    if(t==='courier29'){for(const s of [-1,1]){rb(g,L*.4,2.2,.15,-L*.12,B+2,s*(W*.5+.12),materials.amber,.04);rb(g,L*.4,.3,.15,-L*.12,B-.8,s*(W*.5+.12),stripeMat,.04);}rb(g,5,1.4,W*.4,-L*.2,p.roof+.9,0,materials.trim,.2);for(const z of [-W*.3,W*.3])beam(g,[L*p.rear-.2,B-2,z],[L*p.rear-.2,p.roof-3,z],.2,materials.chrome);}
+    if(t==='ranchwagon'){for(const s of [-1,1]){rb(g,L*.62,3.2,.2,-L*.05,B-2.3,s*(W*.5+.22),woodMat,.05);rb(g,L*.62,.25,.25,-L*.05,B-.6,s*(W*.5+.25),materials.chrome,.04);}rack(-L*.1,L*.3);}
+    if(t==='trail29'){bullbar(9);rack(cabX,cabLen*.8);const snork=beam(g,[L*.28,B,W*.5+.2],[L*.25,p.roof+2,W*.5+.2],.45,materials.trim);for(const z of [-W*.28,W*.28])mesh(g,new THREE.CylinderGeometry(.9,.9,.7,12).rotateZ(Math.PI/2),materials.head,L*.2,p.roof+2.8,z);const spare=mesh(g,new THREE.CylinderGeometry(p.r*.8,p.r*.8,2.4,20).rotateZ(Math.PI/2).rotateY(Math.PI/2),materials.rubber,L*p.rear-1.8,B+1,0);spare.position.set(L*p.rear-1.8,B+1,0);spare.rotation.set(0,Math.PI/2,0);}
+    if(t==='metrocompact'){rb(g,cabLen*.9,.22,W*.14,cabX,p.roof+.15,0,stripeMat,.05);beam(g,[L*p.rr+2,p.roof,W*.3],[L*p.rr+1,p.roof+5,W*.3],.12,materials.trim);}
+    if(t==='interceptor29'){bullbar(9.2);rb(g,3.3,.6,W*.72,cabX,p.roof+.55,0,materials.trim,.16);const red=rb(g,2.8,1.1,W*.31,cabX,p.roof+1.3,-W*.19,materials.red,.22);red.name='sirenRed';const blue=rb(g,2.8,1.1,W*.31,cabX,p.roof+1.3,W*.19,materials.blue,.22);blue.name='sirenBlue';for(const s of [-1,1])rb(g,L*.43,.5,.1,-L*.03,B-1.4,s*(W*.5+.2),materials.amber,.03);}
+    if(t==='bayouhauler'){bullbar(9.5);rack(cabX,cabLen*.6);for(const z of [-W*.3,W*.3])rb(g,3,2.6,2,L*p.rear*.98,B+2.6,z,materials.red,.2);rb(g,3,1,W*.7,cabX,p.roof+2.2,0,materials.amber,.2);}
+  }
   function init(){
     if(materials)return;
     treadTexture=canvasTex(128,128,(g,w,h)=>{
@@ -409,6 +442,7 @@
     if(type==='electric')for(const s of [-1,1])rb(shell,.4,1.2,W*.28,L*.47,p.belt-1,s*W*.27,materials.chrome,.1);
     if(type==='ambulance'){const cross=new THREE.MeshStandardMaterial({color:'#b34436',roughness:.6});for(const s of [-1,1]){rb(shell,8,2,.5,-L*.15,17,s*W*.505,cross,.1);rb(shell,2,8,.5,-L*.15,17,s*W*.505,cross,.1);}rb(shell,8,2,5,L*.1,p.roof+1,0,materials.chrome,.2);}
     if(type==='utility'){for(const z of [-W*.4,W*.4])rb(shell,L*.45,4,3,-L*.18,p.belt+2,z,materials.chrome,.2);}
+    signatureExtras(shell,L,W,p,type);
     const axles=p.cargo?[p.rear,-.105,p.front]:[p.rear,p.front];
     for(const x of axles)for(const s of [-1,1])wheel(g,x*L,s*(W*.5-.1),p,s,type==='sports');
     // Narrow shadow grounds the tires; soft outer shadow does not look like a floating oval.
@@ -480,5 +514,5 @@
   };
   // Existing cars are regenerated on the next frame. No player/campaign state is reset.
   for(const m of carMeshes.values())scene.remove(m);carMeshes.clear();
-  window.level29Cars={restoreEnvironment(old,next){for(const m of Object.values(materials||{}))if(m.envMap===old){m.envMap=next;m.needsUpdate=true;}for(const root of cache.values())root.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.envMap===old){m.envMap=next;m.needsUpdate=true;}});},version:2,types:Object.keys(profiles),get cachedTemplates(){return cache.size;},get diagnostics(){return {vehicles:carMeshes.size,templates:cache.size,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
+  window.level29Cars={hasProfile:id=>!!signature[id],restoreEnvironment(old,next){for(const m of Object.values(materials||{}))if(m.envMap===old){m.envMap=next;m.needsUpdate=true;}for(const root of cache.values())root.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.envMap===old){m.envMap=next;m.needsUpdate=true;}});},version:2,types:Object.keys(profiles),get cachedTemplates(){return cache.size;},get diagnostics(){return {vehicles:carMeshes.size,templates:cache.size,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
 })();
