@@ -48,7 +48,7 @@ function signTex(text, bg, fg, w, h){
 function initGL(){
   const glCv = document.getElementById('gl');
   renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: false, powerPreference: 'default' });
-  renderer.setPixelRatio(window.level29MobileBudget?.pixelRatio(SW,SH,devicePixelRatio)||Math.min(1, devicePixelRatio || 1));
+  renderer.setPixelRatio(window.level29MobileBudget?.pixelRatio(SW,SH,devicePixelRatio)||Math.min(1.5, devicePixelRatio || 1));
   renderer.setSize(SW, SH, false);
   renderer.autoClear = false; renderer.info.autoReset = false;
   scene = new THREE.Scene();
