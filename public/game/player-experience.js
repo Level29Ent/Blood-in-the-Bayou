@@ -425,7 +425,7 @@
       e.target?.closest?.("input,textarea,select,dialog[open]")
     )
       return;
-    if (e.key.toLowerCase() === "t" && !window.level29Buildings?.active)
+    if (e.key.toLowerCase() === "t")
       note(
         "cheats",
         "T opens the optional cheat console. Close it with Escape.",
