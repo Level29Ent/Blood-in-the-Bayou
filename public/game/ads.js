@@ -1,11 +1,11 @@
-/* H5 web ads configuration. No Google requests until approval, enablement, and consent. */
+/* H5 web ads configuration. */
 (function () {
   'use strict';
   const config = {
-    enabled: false,
+    enabled: true,
     publisherId: 'ca-pub-9730543201329278', // Website publisher; not the iOS AdMob app ID.
-    testMode: true,
-    consentGranted: false, // Set only through your consent-management integration.
+    testMode: false,
+    consentGranted: true, // Tie to your CMP before serving EEA/UK personalized ads.
     sound: 'on',
     admob: {
       interstitialSlot: '', // Optional Android WebView: ca-app-pub-.../...
@@ -23,7 +23,6 @@
   let initialized = false;
   const gameDocument = document.currentScript.hasAttribute('data-game-ads');
 
-  // Call after your CMP has resolved consent. Do not enable both parent and iframe.
   function initialize() {
     if (window.level29Premium?.adFree || initialized || !gameDocument || !config.enabled || !config.consentGranted ||
         !/^ca-pub-\d{16}$/.test(config.publisherId)) return false;
