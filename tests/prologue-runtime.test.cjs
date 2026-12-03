@@ -12,7 +12,7 @@ function harness({boat=false}={}){
  c.window=c;vm.createContext(c);const fp=fs.readFileSync('public/game/fp.js','utf8');vm.runInContext(fp.slice(fp.indexOf('let FIG = null;'),fp.indexOf('function makeBoss(')),c);vm.runInContext(fp.slice(fp.indexOf('function poseFigure('),fp.indexOf('// ---------- Cars ----------')),c);c.makeRonnie=()=>c.makeFigure(false);
  vm.runInContext(fs.readFileSync('public/game/prologue-director.js','utf8'),c);
  function update(count=1){for(let i=0;i<count;i++){now+=50;c.update();}}
- function moveToTarget(){const p=c.missionTarget();c.player.x=p.x;c.player.y=p.y;}
+ function moveToTarget(){const p=c.missionTarget();if(!p)return;c.player.x=p.x;c.player.y=p.y;}
  function click(text){const b=elements.prologueModal.children[0].children.find(n=>n.tagName==='BUTTON'&&n.textContent===text);assert.ok(b,'missing '+text);b.onclick();}
  return {c,elements,events,saved,update,moveToTarget,click,get spawnCalls(){return spawnCalls;},get handoffs(){return handoffs;},get boarded(){return boarded;}};
 }
@@ -60,3 +60,13 @@ test('prologue death keeps collected supplies and does not start original safeho
 
 test('pagehide closes video playback without advancing and restores replay access',()=>{const h=harness();let disposed=0;h.c.level29YouTubeScenes={start(){return {dispose(){disposed++;}};}};h.c.startGame(0,{resume:true,prologue:{v:1,stage:14}});h.update();h.moveToTarget();h.c.level29Prologue.interact();h.click('PLAY SCENE');for(const fn of h.events.pagehide)fn();assert.equal(disposed,1);assert.equal(h.c.state,'play');assert.equal(h.c.soundMode,0);assert.equal(h.c.level29Prologue.snapshot.stage,14);h.c.level29Prologue.interact();h.click('PLAY SCENE');assert.equal(h.c.state,'shop');});
 test('three-block loop is used by actual prologue runtime, celebration persists through errands and stops at outbreak',()=>{const h=harness(),c=h.c;c.ROADS=[2,8,14,20,26,32];c.level29MardiCity=require('../public/game/mardi-gras-city.js');c.tileAt=(x,y)=>c.ROADS.some(r=>Math.floor(x/32)>=r&&Math.floor(x/32)<=r+2||Math.floor(y/32)>=r&&Math.floor(y/32)<=r+2)?1:2;c.city.buildings=[{x:160,y:160,w:80,h:80,H:30,kind:'normal'}];c.startGame(0,{resume:true,prologue:{v:1,stage:7}});h.update();assert.equal(c.level29Prologue.festivalRoute.closedLoop,true);assert.equal(c.level29Prologue.festivalRoute.blocks,3);const r=c.level29Prologue.route;assert.equal(new Set(r.map(p=>p.x+','+p.y)).size,r.length);const decor=c.scene.getObjectByName('Citywide Mardi Gras balcony banners');assert.ok(decor?.visible);assert.ok(c.level29Prologue.spectators.length<=640);c.startGame(0,{resume:true,prologue:{v:1,stage:17}});h.update();assert.equal(c.scene.getObjectByName('Citywide Mardi Gras balcony banners').visible,false);assert.equal(decor.parent?.parent,null,'old prologue root is detached from scene');});
+
+test('Sam radio briefing removes casino return while pickups and deliveries still require proximity',()=>{
+ const h=harness({boat:true});h.c.startGame(0,{resume:true,prologue:{v:1,stage:4}});h.update();h.c.player.x=1100;h.c.player.y=1100;
+ assert.equal(h.c.missionTarget(),null);h.c.player.car={};assert.equal(h.c.level29Prologue.interact(),false);h.c.player.car=null;assert.equal(h.c.level29Prologue.interact(),true);assert.ok(h.elements.prologueModal.children[0].children.some(n=>n.textContent==='NEXT · '+S.STAGES[5].action));assert.equal(h.boarded,false);assert.equal(h.c.level29Prologue.snapshot.stage,4);h.click('CONTINUE');assert.equal(h.c.level29Prologue.snapshot.stage,5);
+ assert.equal(h.c.level29Prologue.interact(),false);h.moveToTarget();assert.equal(h.c.level29Prologue.interact(),true);assert.equal(h.c.level29Prologue.snapshot.stage,6);
+});
+test('opening guidance shows chapter and supplies without replacing checkpoints or granting cash',()=>{
+ const h=harness();h.c.startGame(0,{resume:true,prologue:{v:1,stage:10}});h.update();assert.match(h.c.objective,/OPENING 3\/5/);assert.match(h.c.objective,/Supplies:/);assert.match(h.c.objective,/✓ coat/);assert.match(h.c.objective,/○ honey/);assert.equal(h.c.cash,321);assert.deepEqual(JSON.parse(JSON.stringify(h.c.level29Prologue.snapshot)),{v:1,stage:10});
+ h.c.state='pause';h.update(1600);assert.ok(!h.c.objective.includes(' HELP · '));h.c.state='play';h.update(1600);assert.match(h.c.objective,/HELP · The Science Kit/);
+});

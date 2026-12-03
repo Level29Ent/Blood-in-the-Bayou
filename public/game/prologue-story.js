@@ -4,8 +4,8 @@ const STAGES=[
  {id:'sam',title:'Before the Bayou',site:'samCasino',action:'Talk to Sam Butcher',speaker:'SAM BUTCHER',line:"This city's election is a fuckin' goof. I've got something special planned for this city, and I need your help. Find Ahmad Ervins in Tremé. He's out with the second line."},
  {id:'festival',title:'Find Ahmad',site:'festival',action:'Find Ahmad Ervins in the moving Tremé parade',speaker:'AHMAD ERVINS',line:'Sam needs my help? All right. First, I left my phone at the apartments by the mall. Pick it up and bring it back here.'},
  {id:'phone',title:'A Phone in the Crowd',site:'phone',action:"Collect Ahmad's phone at the mall apartments"},
- {id:'phoneReturn',title:'Back to the Second Line',site:'festival',action:'Return the phone to Ahmad',speaker:'AHMAD ERVINS',line:'My phone! Thank you. Sam called. Go see him behind the casino; he has another job for you.'},
- {id:'samBook',title:'A Special Request',site:'samCasino',action:'Meet Sam behind the casino',speaker:'SAM BUTCHER',line:'I need the book on cordyceps from the public library. Look on the science shelf. Bring it back to me.'},
+ {id:'phoneReturn',title:'Back to the Second Line',site:'festival',action:'Return the phone to Ahmad',speaker:'AHMAD ERVINS',line:'My phone! Thank you. Sam called. He has another job for you. Call him when you are ready; no need to return to the casino.'},
+ {id:'samBook',title:'A Special Request',site:'samCasino',action:'Call Sam for the library briefing',speaker:'SAM BUTCHER',line:'I need the book on cordyceps from the public library. Look on the science shelf. Bring it back to me.'},
  {id:'book',title:'The Science Shelf',site:'book',action:'Take the cordyceps book from the library shelf'},
  {id:'bookReturn',title:'Something Special',site:'samCasino',action:'Bring the cordyceps book back to Sam',speaker:'SAM BUTCHER',line:'That is the book. Ahmad is at the university now. Bring him to me in the alley beside the garage shop.'},
  {id:'university',title:'Find the Scientist',site:'university',action:'Meet Ahmad at the university',speaker:'AHMAD ERVINS',line:"Sam is at the garage? Let's go. Stay close; I'll follow you on foot. If you drive, wait for me before you speak to Sam."},
@@ -21,6 +21,22 @@ const STAGES=[
  {id:'ronnie',title:'A City in Chaos',site:'ronnie',action:'Find Ronniebaby down the second neighborhood street',radius:18.3},
  {id:'ronnieVideo',title:'Blood in the Bayou',site:'ronnie',action:'Watch Ronniebaby’s scene',video:'jy8lyAr8620'}
 ];
+// Stable stage indices keep existing saves compatible. These are editorial pacing
+// beats, not a timer or a guarantee about travel/video duration.
+const BEATS=[
+ {first:0,last:3,title:'Meet the neighborhood',goal:'Meet Sam and Ahmad; recover the phone.'},
+ {first:4,last:7,title:'Follow the evidence',goal:'Call Sam, find the library book, then meet Ahmad.'},
+ {first:8,last:12,title:'Prepare the experiment',goal:'Escort Ahmad and collect his supplies.'},
+ {first:13,last:16,title:'Something is wrong',goal:'Enter the garage, then investigate the mall.'},
+ {first:17,last:18,title:'Survive the outbreak',goal:'Reach Ronniebaby and unlock the main campaign.'}
+];
+function guidance(s){
+ if(!active(s))return null;
+ const i=BEATS.findIndex(b=>s.stage>=b.first&&s.stage<=b.last),beat=BEATS[i];
+ const hints={0:'Board the casino at its landing. Sam is on the gaming deck.',1:'Ahmad moves with the parade; follow the gold marker.',2:'Look outside the apartments by the mall. You must approach on foot.',3:'Return the phone to Ahmad in the parade.',4:'Use the story action to call Sam from here. No return trip needed.',5:'Enter the public library and approach the science shelf.',6:'Take the book back to Sam on the casino deck.',7:'Enter the university and speak to Ahmad.',8:'Walk with Ahmad. If he stops, move closer; he cannot ride with you.',9:'Return to the university for the coat and goggles.',10:'The Science Kit is inside Greenmart, by the checkout.',11:'Speak to Chief Jojo at his service point.',12:'Return all four supplies to Ahmad in the garage alley.',13:'Wait for Ahmad to reach the garage door, then follow him.',14:'Play the garage video, or choose Skip to continue.',15:'Look for Ahmad beside the seated person near the mall entrance.',16:'Play the mall video, or choose Skip to continue.',17:'Stay moving and reach Ronniebaby. His marker is on the second neighborhood street.',18:'Play Ronniebaby’s video to finish the opening, or choose Skip.'};
+ const needed=['coat','goggles','kit','honey'],bag=inventory(s);
+ return {beat:i+1,total:BEATS.length,title:beat.title,goal:beat.goal,hint:hints[s.stage],supplies:s.stage>=9&&s.stage<=12?needed.map(id=>({id,owned:bag.includes(id)})):[],radio:s.stage===4};
+}
 const ITEMS={2:['phone'],3:[],5:['book'],6:[],9:['coat','goggles'],10:['kit'],11:['honey'],12:[]};
 function restore(value){if(!value||value.v!==1||!Number.isInteger(value.stage)||value.stage<0||value.stage>STAGES.length)return null;return {v:1,stage:value.stage};}
 function fresh(){return {v:1,stage:0};}
@@ -66,6 +82,6 @@ function paradeRoute(nav,start,width,limit=24,extraBlocks=0){
 }
 
 function routePoint(route,distance){if(!route.length)return null;let length=0;const edges=route.map((p,i)=>{const q=route[(i+1)%route.length],n=Math.hypot(q.x-p.x,q.y-p.y);length+=n;return n;});if(!length)return {...route[0],a:0};let d=((distance%length)+length)%length;for(let i=0;i<route.length;i++){if(d<=edges[i]&&edges[i]){const p=route[i],q=route[(i+1)%route.length],t=d/edges[i];return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:Math.atan2(q.y-p.y,q.x-p.x)};}d-=edges[i];}return {...route[0],a:0};}
-const api={STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
+const api={BEATS,guidance,STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
 if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.level29PrologueStory=api;
 })();
