@@ -30,26 +30,8 @@ const facades=new Map(),textures=new Map(),materials=new Map();
 function material(color,metal=0,rough=.85){const key=color+metal+rough;if(!materials.has(key))materials.set(key,level29SurfaceDetail.apply(new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough}),level29SurfaceDetail.kind(color,metal)));return materials.get(key);}
 function facade(col,type){
  const key=col+':'+type;if(facades.has(key))return facades.get(key);
- const map=canvasTex(512,384,(g,w,h)=>{
-  g.fillStyle=type==='glass'?'#324958':col;g.fillRect(0,0,w,h);
-  const rng=mkRng(type==='brick'?871:341);
-  if(type==='brick'){
-   for(let row=0;row<24;row++)for(let x=-32;x<w;x+=64){const off=row%2?32:0;g.fillStyle='rgba(30,20,15,'+(.07+rng()*.09)+')';g.fillRect(x+off,row*16,62,14);g.fillStyle='rgba(245,234,210,.17)';g.fillRect(x+off,row*16,62,1);}
-  }else if(type!=='glass')for(let i=0;i<5500;i++){g.fillStyle=rng()>.5?'rgba(45,40,30,.05)':'rgba(255,255,245,.12)';g.fillRect(rng()*w,rng()*h,1+rng()*3,1+rng()*3);}
-  // Two window bays per texture repeat; frame, inset shade, reflection, sash and projecting sill.
-  for(const x of [58,304]){
-   const ww=type==='glass'?191:150,yy=type==='glass'?12:74,hh=type==='glass'?338:214;
-   g.fillStyle='rgba(12,18,21,.28)';g.fillRect(x-13,yy-9,ww+32,hh+35);
-   g.fillStyle=type==='glass'?'#111e26':'#ddccb0';g.fillRect(x-7,yy-7,ww+14,hh+14);
-   const grad=g.createLinearGradient(x,yy,x+ww,yy+hh);grad.addColorStop(0,'#78929e');grad.addColorStop(.3,'#405d6a');grad.addColorStop(.53,'#1b313e');grad.addColorStop(1,'#38525f');g.fillStyle=grad;g.fillRect(x,yy,ww,hh);
-   g.fillStyle='rgba(207,226,232,.14)';g.beginPath();g.moveTo(x,yy);g.lineTo(x+ww*.45,yy);g.lineTo(x+ww,yy+hh*.8);g.lineTo(x+ww,yy+hh);g.fill();
-   g.fillStyle=type==='glass'?'#182c36':'#d1c4af';g.fillRect(x+ww/2-3,yy,6,hh);g.fillRect(x,yy+hh*.48,ww,5);
-   if(type!=='glass'){g.fillStyle='#e8dac5';g.fillRect(x-15,yy+hh+6,ww+30,9);g.fillStyle='rgba(12,18,20,.23)';g.fillRect(x-10,yy+hh+15,ww+20,6);}
-  }
-  if(type!=='glass'){g.fillStyle='rgba(246,229,202,.27)';g.fillRect(0,h-27,w,7);g.fillStyle='rgba(40,34,27,.2)';g.fillRect(0,h-20,w,4);}
- },true);
- const emission=canvasTex(512,384,(g)=>{g.fillStyle='#000';g.fillRect(0,0,512,384);for(const x of [58,304]){g.fillStyle=x===58?'#ffe0a5':'#514738';g.fillRect(x,type==='glass'?12:74,type==='glass'?191:150,type==='glass'?338:214);}},true);
- const m=new THREE.MeshStandardMaterial({color:'#fff',map,emissiveMap:emission,emissive:'#000',roughness:type==='glass'?.3:.94,metalness:type==='glass'?.4:0});if(type!=='glass')level29SurfaceDetail.apply(m,type==='brick'?'brick':'plaster',false);facades.set(key,m);facadeMats.set('l29:'+key,m);return m;
+ const m=level29FacadeSurfaces.material(THREE,col,type,canvasTex);
+ facades.set(key,m);facadeMats.set('l29:'+key,m);return m;
 }
 function roofMaterial(){
  if(!textures.has('roof'))textures.set('roof',canvasTex(256,256,g=>{g.fillStyle='#4a4b47';g.fillRect(0,0,256,256);const r=mkRng(82);for(let i=0;i<10000;i++){g.fillStyle=r()>.5?'#53544f':'#40423e';g.fillRect(r()*256,r()*256,1,1);}g.strokeStyle='#414841';g.lineWidth=2;g.strokeRect(4,4,248,248);},true));
