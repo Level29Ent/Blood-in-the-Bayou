@@ -22,13 +22,16 @@ function button(text,fn){const b=document.createElement('button');b.type='button
 function closeModal(){cutscene?.dispose();cutscene=null;section.querySelectorAll('iframe').forEach(f=>f.remove());panel.hidden=true;modal=null;pendingAdvance=false;unmute();release();if(state==='shop')state='play';}
 function advance(event){const next=S.step(progress,event);if(next===progress)return;const previous=stage();progress=next;closeModal();if(previous?.site==='samCasino'&&stage()?.site!=='samCasino')window.level29Riverboat?.leave();if(!active())return handoff();if(progress.stage===8)escort={...layout.points.university,a:0};if(progress.stage===13)ahmadWalk={...layout.points.samGarage,a:0};if(progress.stage===17)beginChaos();refreshMission();save();}
 function dialog(){const st=stage();if(!st||pendingAdvance)return;pendingAdvance=true;openModal('dialog',st.speaker||st.title,st.line||('Collected '+(S.inventory(S.step(progress,'interact')).join(', ')||st.action)+'.'));button('CONTINUE',()=>advance('interact'));}
-function openVideo(){const st=stage();if(!st?.video||modal)return;openModal('video',st.title,'In-game story scene · original staging using the game characters.');mute();
+function openVideo(){const st=stage();if(!st?.video||modal)return;openModal('video',st.title,'Your original story video · YouTube loads only after Play.');mute();
  const mount=document.createElement('div');section.appendChild(mount);
- const play=button('PLAY SCENE',()=>{if(cutscene)return;play.disabled=true;
-  try{if(!window.level29StoryCutscenes)throw Error('Scene player is unavailable');
-   cutscene=level29StoryCutscenes.start({T:THREE,mount,id:st.id,actors:{ahmad:actors.ahmad,seated:actors.seated,ronnie:actors.ronnie,zombie:actors.seated},loadRonnie:window.level29PbrAssets?()=>{window.level29PbrAssets.init(renderer);return window.level29PbrAssets.load('models/Ronniebaby_character.glb');}:undefined,onEnd:()=>advance('videoDone'),onError:()=>{cutscene=null;play.disabled=false;const notice=document.createElement('p');notice.textContent='Scene interrupted. Retry, skip, or return later; your checkpoint is kept.';mount.appendChild(notice);}});
-  }catch(error){cutscene=null;play.disabled=false;let notice=mount.querySelector('p');if(!notice){notice=document.createElement('p');mount.appendChild(notice);}notice.textContent='Scene could not start. Retry, skip, or return later; your checkpoint is kept.';console.warn('Story cutscene unavailable',error);}
+ const status=document.createElement('p');status.setAttribute('role','status');section.appendChild(status);
+ const play=button('PLAY SCENE',()=>{if(cutscene)return;play.disabled=true;status.textContent='Loading YouTube…';
+  function failed(message){cutscene=null;play.disabled=false;status.textContent=message+' Retry, open on YouTube, skip, or return later. Your checkpoint is kept.';}
+  try{if(!window.level29YouTubeScenes)throw Error('Video player unavailable.');
+   cutscene=window.level29YouTubeScenes.start({mount,id:st.video,title:st.title,onEnd:()=>advance('videoDone'),onError:failed,onStatus:text=>status.textContent=text});
+  }catch(error){failed(error.message);}
  });
+ const link=document.createElement('a');link.href='https://www.youtube.com/watch?v='+st.video;link.target='_blank';link.rel='noopener';link.textContent='OPEN ON YOUTUBE';section.appendChild(link);
  button('SKIP SCENE / CONTINUE STORY',()=>advance('videoDone'));button('RETURN TO GAME · WATCH LATER',()=>closeModal());save();}
 addEventListener('keydown',e=>{if(!active())return;if(e.key==='Escape'&&modal){e.preventDefault();e.stopImmediatePropagation();if(modal==='video')closeModal();return;}if(!modal&&e.key.toLowerCase()==='u'&&!e.repeat&&!e.target?.matches?.('input,textarea')){e.preventDefault();e.stopImmediatePropagation();interact();}},true);
 function missionPoint(){if(!layout||!active())return null;const st=stage();if(st.site==='samCasino'&&city.riverboatHub&&!window.level29Riverboat?.active)return layout.points.casinoEntry;if(st.site==='festival'&&actors.ahmad&&progress.stage<4)return {x:actors.ahmad.position.x,y:actors.ahmad.position.z};return layout.points[st.site];}
