@@ -70,3 +70,32 @@ test('opening guidance shows chapter and supplies without replacing checkpoints 
  const h=harness();h.c.startGame(0,{resume:true,prologue:{v:1,stage:10}});h.update();assert.match(h.c.objective,/OPENING 3\/5/);assert.match(h.c.objective,/Supplies:/);assert.match(h.c.objective,/✓ coat/);assert.match(h.c.objective,/○ honey/);assert.equal(h.c.cash,321);assert.deepEqual(JSON.parse(JSON.stringify(h.c.level29Prologue.snapshot)),{v:1,stage:10});
  h.c.state='pause';h.update(1600);assert.ok(!h.c.objective.includes(' HELP · '));h.c.state='play';h.update(1600);assert.match(h.c.objective,/HELP · The Science Kit/);
 });
+
+test('repeated Continue activation cannot skip the next saved story checkpoint',()=>{
+ const h=harness();h.c.startGame(0);h.update();h.moveToTarget();h.c.level29Prologue.interact();
+ const button=h.elements.prologueModal.children[0].children.find(n=>n.textContent==='CONTINUE');button.onclick();assert.equal(h.c.level29Prologue.snapshot.stage,1);button.onclick();assert.equal(h.c.level29Prologue.snapshot.stage,1);
+});
+test('old video callbacks cannot advance or overwrite a reopened scene',()=>{
+ const h=harness(),sessions=[];h.c.level29YouTubeScenes={start(options){sessions.push(options);return {dispose(){}};}};
+ h.c.startGame(0,{resume:true,prologue:{v:1,stage:14}});h.update();h.moveToTarget();h.c.level29Prologue.interact();h.click('PLAY SCENE');h.click('RETURN TO GAME · WATCH LATER');
+ h.c.level29Prologue.interact();h.click('PLAY SCENE');sessions[0].onEnd();assert.equal(h.c.level29Prologue.snapshot.stage,14);assert.equal(h.c.state,'shop');sessions[0].onError('stale failure');h.c.render();assert.equal(h.c.worldDraws,undefined);sessions[1].onEnd();assert.equal(h.c.level29Prologue.snapshot.stage,15);
+});
+test('video disposal failure does not trap the game in a muted shop state',()=>{
+ const h=harness();h.c.console={...console,warn(){}};h.c.level29YouTubeScenes={start(){return {dispose(){throw Error('detached iframe');}};}};
+ h.c.startGame(0,{resume:true,prologue:{v:1,stage:14}});h.update();h.moveToTarget();h.c.level29Prologue.interact();h.click('PLAY SCENE');assert.doesNotThrow(()=>h.click('RETURN TO GAME · WATCH LATER'));assert.equal(h.c.state,'play');assert.equal(h.c.soundMode,0);assert.equal(h.c.level29Prologue.snapshot.stage,14);assert.equal(h.elements.prologueModal.hidden,true);
+});
+
+test('retry isolates the latest player from stale failure/status/completion events',()=>{
+ const h=harness(),sessions=[];h.c.level29YouTubeScenes={start(o){sessions.push(o);return {dispose(){}};}};
+ h.c.startGame(0,{resume:true,prologue:{v:1,stage:16}});h.update();h.moveToTarget();h.c.level29Prologue.interact();h.click('PLAY SCENE');sessions[0].onError('blocked');h.click('RETRY SCENE');
+ sessions[1].onStatus('Current player ready');sessions[0].onStatus('obsolete status');sessions[0].onError('obsolete error');sessions[0].onEnd();
+ const text=h.elements.prologueModal.children[0].children.filter(n=>n.tagName==='P').map(n=>n.textContent);assert.ok(text.includes('Current player ready'));assert.equal(h.c.level29Prologue.snapshot.stage,16);h.c.render();assert.equal(h.c.worldDraws,undefined);sessions[1].onEnd();assert.equal(h.c.level29Prologue.snapshot.stage,17);
+});
+test('synchronous startup failure leaves retry available without retaining a failed handle',()=>{
+ const h=harness();let disposed=0;h.c.level29YouTubeScenes={start(o){o.onError('startup unavailable');return {dispose(){disposed++;}};}};
+ h.c.startGame(0,{resume:true,prologue:{v:1,stage:14}});h.update();h.moveToTarget();h.c.level29Prologue.interact();h.click('PLAY SCENE');assert.equal(disposed,1);h.c.render();assert.equal(h.c.worldDraws,1);h.click('RETRY SCENE');assert.equal(disposed,2);h.click('SKIP SCENE / CONTINUE STORY');assert.equal(h.c.level29Prologue.snapshot.stage,15);assert.equal(h.c.soundMode,0);
+});
+test('buttons retained from a previous game cannot alter a new opening',()=>{
+ const h=harness();h.c.startGame(0);h.update();h.moveToTarget();h.c.level29Prologue.interact();const previous=h.elements.prologueModal.children[0].children.find(n=>n.textContent==='CONTINUE');
+ h.c.startGame(0);h.update();h.moveToTarget();h.c.level29Prologue.interact();previous.onclick();assert.equal(h.c.level29Prologue.snapshot.stage,0);h.click('CONTINUE');assert.equal(h.c.level29Prologue.snapshot.stage,1);
+});

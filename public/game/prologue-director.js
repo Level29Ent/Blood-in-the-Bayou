@@ -2,6 +2,7 @@
 (function(){
 const S=window.level29PrologueStory,C=window.level29PrologueCrowd;
 let progress=null,layout=null,owner=null,root=null,crowd=null,confetti=null,decor=null,routeLength=0,residents=[],marchers=[],spectators=[],floats=[],route=[],formation=null,actors={},props={},time=0,last=performance.now(),escort=null,ahmadWalk=null,glbPending=false,glbError=false,modal=null,pendingAdvance=false,audioSnapshot=null,beat=-1,chaos=false,storyDoor=null,visibleResidents=[],cutscene=null;
+let modalGeneration=0,playbackGeneration=0;
 const active=()=>S.active(progress),peaceful=()=>S.peaceful(progress),stage=()=>active()?S.STAGES[progress.stage]:null;
 const style=document.createElement('style');style.textContent=`
 #prologueAction{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 210px);z-index:60;max-width:88vw;min-height:44px;padding:10px 14px;border:1px solid #d8bb69;background:#152b32ee;color:#f6e8ba;font:700 13px monospace}
@@ -17,18 +18,19 @@ function release(){mouse.down=false;for(const k in keys)keys[k]=false;for(const 
 function mute(){if(audioSnapshot)return;rbStopVoice();window.level29FeliciaVoice?.stop();const media=[...document.querySelectorAll('audio,video')];audioSnapshot={mode:soundMode,media:media.map(m=>[m,m.muted])};setSoundMode(2);for(const m of media)m.muted=true;}
 function unmute(){if(!audioSnapshot)return;const prior=audioSnapshot;audioSnapshot=null;setSoundMode(prior.mode);for(const [m,muted]of prior.media)m.muted=muted;}
 function save(){window.level29Save?.save();}
-function openModal(kind,title,text){modal=kind;release();state='shop';panel.hidden=false;section.replaceChildren();const h=document.createElement('h2');h.textContent=title;section.appendChild(h);if(text){const p=document.createElement('p');p.textContent=text;section.appendChild(p);}action.hidden=true;}
-function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;section.appendChild(b);return b;}
-function closeModal(){cutscene?.dispose();cutscene=null;section.querySelectorAll('iframe').forEach(f=>f.remove());panel.hidden=true;modal=null;pendingAdvance=false;unmute();release();if(state==='shop')state='play';}
+function openModal(kind,title,text){modalGeneration++;modal=kind;release();state='shop';panel.hidden=false;section.replaceChildren();const h=document.createElement('h2');h.textContent=title;section.appendChild(h);if(text){const p=document.createElement('p');p.textContent=text;section.appendChild(p);}action.hidden=true;}
+function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;const generation=modalGeneration;b.onclick=()=>{if(modal&&generation===modalGeneration&&!b.disabled)fn();};section.appendChild(b);return b;}
+function closeModal(){modalGeneration++;playbackGeneration++;const current=cutscene;cutscene=null;try{current?.dispose();}catch(error){console.warn('Story video cleanup failed; restoring gameplay',error);}section.querySelectorAll('iframe').forEach(f=>f.remove());panel.hidden=true;modal=null;pendingAdvance=false;unmute();release();if(state==='shop')state='play';}
 function advance(event){const next=S.step(progress,event);if(next===progress)return;const previous=stage(),previousBeat=S.guidance(progress)?.beat;progress=next;closeModal();if(active()&&S.guidance(progress)?.beat!==previousBeat)toast('OPENING '+previousBeat+'/'+S.BEATS.length+' COMPLETE · '+S.guidance(progress).title);if(previous?.site==='samCasino'&&stage()?.site!=='samCasino')window.level29Riverboat?.leave();if(!active())return handoff();if(progress.stage===8)escort={...layout.points.university,a:0};if(progress.stage===13)ahmadWalk={...layout.points.samGarage,a:0};if(progress.stage===17)beginChaos();refreshMission();save();}
 function dialog(){const st=stage();if(!st||pendingAdvance)return;pendingAdvance=true;openModal('dialog',(progress.stage===4?'RADIO · ':'')+(st.speaker||st.title),st.line||('Collected '+(S.inventory(S.step(progress,'interact')).join(', ')||st.action)+'.'));button('CONTINUE',()=>advance('interact'));const next=S.STAGES[progress.stage+1];if(next){const preview=document.createElement('p');preview.textContent='NEXT · '+next.action;section.appendChild(preview);}}
 function openVideo(){const st=stage();if(!st?.video||modal)return;openModal('video',st.title,'Your original story video · YouTube loads only after Play.');mute();
+ const generation=modalGeneration;
  const mount=document.createElement('div');section.appendChild(mount);
  const status=document.createElement('p');status.setAttribute('role','status');section.appendChild(status);
- const play=button('PLAY SCENE',()=>{if(cutscene)return;play.disabled=true;status.textContent='Loading YouTube…';
-  function failed(message){cutscene=null;play.disabled=false;status.textContent=message+' Retry, open on YouTube, skip, or return later. Your checkpoint is kept.';}
+ const play=button('PLAY SCENE',()=>{if(cutscene)return;const attempt=++playbackGeneration;const current=()=>modal==='video'&&modalGeneration===generation&&playbackGeneration===attempt&&stage()===st;play.disabled=true;status.textContent='Loading YouTube…';
+  function failed(message){if(!current())return;playbackGeneration++;cutscene=null;play.disabled=false;play.textContent='RETRY SCENE';status.textContent=message+' Retry, open on YouTube, skip, or return later. Your checkpoint is kept.';}
   try{if(!window.level29YouTubeScenes)throw Error('Video player unavailable.');
-   cutscene=window.level29YouTubeScenes.start({mount,id:st.video,title:st.title,onEnd:()=>advance('videoDone'),onError:failed,onStatus:text=>status.textContent=text});
+   const handle=window.level29YouTubeScenes.start({mount,id:st.video,title:st.title,onEnd:()=>{if(current())advance('videoDone');},onError:failed,onStatus:text=>{if(current())status.textContent=text;}});if(current())cutscene=handle;else handle?.dispose();
   }catch(error){failed(error.message);}
  });
  const link=document.createElement('a');link.href='https://www.youtube.com/watch?v='+st.video;link.target='_blank';link.rel='noopener';link.textContent='OPEN ON YOUTUBE';section.appendChild(link);
