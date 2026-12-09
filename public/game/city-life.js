@@ -168,7 +168,10 @@ const renderBase=render;
 render=function(){renderBase.apply(this,arguments);mapActions.style.display=state==='play'?'flex':'none';farmButton.hidden=!city?.farm;mapActionLabel();if(!scene||!city?.world)return;
  if(farmGPS&&city.farmEntrance&&dist(player.x,player.y,city.farmEntrance.x,city.farmEntrance.y)<50){farmGPS=false;farmButton.textContent='MAP';toast('BAYOU FARM · WALK THROUGH THE ENTRANCE · USE TO FEED');}
  if(!checkpoint||checkpoint.parent!==scene){checkpoint=new THREE.Mesh(new THREE.CylinderGeometry(20,20,110,20,1,true),new THREE.MeshBasicMaterial({color:'#f1c361',transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));scene.add(checkpoint);}
- const t=farmGPS&&city.farmEntrance?{...city.farmEntrance,col:'#a4d876',label:'FARM'}:missionTarget();checkpoint.visible=!!t&&state==='play';if(t){checkpoint.position.set(t.x,terrainHeight(t.x,t.y)+55,t.y);checkpoint.material.color.set(t.col||'#f1c361');}
+ const t=farmGPS&&city.farmEntrance?{...city.farmEntrance,col:'#a4d876',label:'FARM'}:missionTarget();
+ // Fade the waypoint column near the player; close up it fills the frame with flat gold.
+ const cd=t?dist(player.x,player.y,t.x,t.y):0,cfade=Math.max(0,Math.min(1,(cd-60)/140));
+ checkpoint.visible=!!t&&state==='play'&&cfade>.02;if(t){checkpoint.material.opacity=.18*cfade;checkpoint.position.set(t.x,terrainHeight(t.x,t.y)+55,t.y);checkpoint.material.color.set(t.col||'#f1c361');}
 };
 const tick=update;
 update=function(){tick.apply(this,arguments);if(state!=='play'||!city||!player)return;

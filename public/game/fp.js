@@ -710,13 +710,19 @@ function syncDynamic(){
   boomLight.intensity = bl * 3;
   // mission marker
   const tg = mission ? missionTarget() : null;
-  markerMesh.visible = !!tg && state!=='menu' && dist(camP.x, camP.z, tg.x, tg.y) > (mission && mission.phase==='start' ? 260 : 40); markerRing.visible = false;
+  // Fade the beam out as the player closes in: at close range the additive
+  // cylinder surrounds the camera and floods the frame with flat gold.
+  const markerDist = tg ? dist(camP.x, camP.z, tg.x, tg.y) : 0, markerFade = Math.max(0, Math.min(1, (markerDist - 70) / 160));
+  markerMesh.visible = !!tg && state!=='menu' && markerFade > .02 && markerDist > (mission && mission.phase==='start' ? 260 : 70); markerRing.visible = false;
   if (tg && markerMesh.visible){
+    markerMesh.material.opacity = .3 * markerFade;
     markerMesh.position.set(tg.x, terrainHeight(tg.x,tg.y) + 35 + Math.sin(frame * .06) * 2, tg.y); markerMesh.material.color.set(tg.col);
     const sc = 1 + Math.sin(frame * .1) * .06; markerMesh.scale.set(sc, 1, sc);
     if (tg.zone){ markerRing.visible = true; markerRing.position.set(tg.x, .6, tg.y); markerRing.scale.set(tg.zone, tg.zone, tg.zone); markerRing.material.color.set(tg.col); }
   }
-  safeMarker.visible = state!=='menu' && !!city && dist(camP.x, camP.z, city.safe.x, city.safe.y) > 70; if (city) {const privateHome=city.safe===city.mansion;safeMarker.scale.set(1,privateHome?.025:1,1);safeMarker.position.set(city.safe.x,privateHome?.6:20,city.safe.y);}
+  const safeDist = city ? dist(camP.x, camP.z, city.safe.x, city.safe.y) : 0;
+  safeMarker.visible = state!=='menu' && !!city && safeDist > 70;
+  if (safeMarker.visible) safeMarker.material.opacity = .22 * Math.max(0, Math.min(1, (safeDist - 70) / 120)); if (city) {const privateHome=city.safe===city.mansion;safeMarker.scale.set(1,privateHome?.025:1,1);safeMarker.position.set(city.safe.x,privateHome?.6:20,city.safe.y);}
 }
 
 // ---------- Lights that follow the player ----------
