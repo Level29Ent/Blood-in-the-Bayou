@@ -76,8 +76,12 @@ function dispose(){depth?.clear();if(composer){ssao?.noiseTexture?.dispose();ssa
 function configure(){
  const q=quality();if(q!==mode){mode=q;tuneSceneGlass(q);prepared=new WeakSet();converted=new WeakMap();ticks=0;if(ssao)ssao.enabled=q!=='low'&&aoSupported;if(renderPass)renderPass.enabled=q==='low'||!aoSupported;}
  // Follow adaptive pixel ratio and resize; AO renders at capped resolution to bound mobile GPU cost.
+ // Cinematic High supersamples the whole post chain (SSAA). The grade pass then downsamples to the
+ // canvas, which is the only usable anti-aliasing on this r149 composer path: renderer MSAA cannot
+ // reach geometry rendered into render targets, and the bundle ships no SMAA/FXAA shader.
  const size=renderer.getDrawingBufferSize(drawingSize),scale=q==='high'?Math.min(1,1920/Math.max(size.x,size.y)):Math.min(.6,800/Math.max(size.x,size.y));
- const w=Math.max(1,Math.floor(size.x*scale)),h=Math.max(1,Math.floor(size.y*scale));
+ const ssaa=q==='high'?1.25:1;
+ const w=Math.max(1,Math.floor(size.x*scale*ssaa)),h=Math.max(1,Math.floor(size.y*scale*ssaa));
  if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);if(grade)grade.uniforms.res.value.set(w,h);}
  if(bokeh?.uniforms.aspect)bokeh.uniforms.aspect.value=w/h;
 }

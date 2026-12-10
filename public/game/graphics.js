@@ -9,7 +9,7 @@
   function activeQuality(){return starting?'low':window.level29MobileBudget?.quality(preferred)||preferred;}
   quality=activeQuality();
   const SHADOW = {
-    high:   { size: 1024, extent: 220, every: 4 },
+    high:   { size: 2048, extent: 200, every: 4 },
     medium: { size: 512, extent: 170, every: 8 },
     low:    null,
   };
@@ -160,7 +160,7 @@
       const c = sh.camera;
       c.left = -cfg.extent; c.right = cfg.extent; c.top = cfg.extent; c.bottom = -cfg.extent;
       c.near = 10; c.far = 2000; c.updateProjectionMatrix();
-      sh.bias = -0.0004; sh.normalBias = 0.6; sh.radius = 2;
+      sh.bias = -0.0004; sh.normalBias = cfg.size >= 2048 ? 0.28 : 0.6; sh.radius = 2;
     }
     scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
     if (vignette) vignette.style.opacity = quality === 'low' ? '0.6' : '1';

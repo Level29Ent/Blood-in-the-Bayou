@@ -599,7 +599,7 @@ function placeCamera(){
 function applyLightMode(){
   const mode = state==='menu' ? 'dusk' : isNight() ? 'night' : isDusk() ? 'dusk' : 'day';
   if (mode===lightMode) return; lightMode = mode;
-  const S = { day:{ sky:0xa9c2d4, fog:[260, 1150], hemi:.95, sun:.85, sunC:0xfff1d8, win:0 }, dusk:{ sky:0xd08a6a, fog:[200, 1000], hemi:.7, sun:.7, sunC:0xffa060, win:.35 }, night:{ sky:0x0b1222, fog:[90, 720], hemi:.16, sun:.12, sunC:0x8aa0ff, win:1 } }[mode];
+  const S = { day:{ sky:0xa9c2d4, fog:[260, 1150], hemi:.66, sun:1.02, sunC:0xfff1d8, win:0 }, dusk:{ sky:0xd08a6a, fog:[200, 1000], hemi:.48, sun:.86, sunC:0xffa060, win:.35 }, night:{ sky:0x0b1222, fog:[90, 720], hemi:.14, sun:.15, sunC:0x8aa0ff, win:1 } }[mode];
   scene.background = new THREE.Color(S.sky); scene.fog.color.set(S.sky); scene.fog.near = S.fog[0]; scene.fog.far = S.fog[1];
   hemi.intensity = S.hemi; sun.intensity = S.sun; sun.color.set(S.sunC);
   if (mode==='dusk') hemi.color.set(0xffc0a0); else if (mode==='night') hemi.color.set(0x6a7aa0); else hemi.color.set(0xdfe8f0);
