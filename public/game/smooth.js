@@ -80,7 +80,14 @@
     else { slowFor = fastFor = 0; }
     if (now - lastChange < 2000) return;
     let next = ratio;
-    if(mobile&&slowFor>2500&&window.level29Graphics?.quality!=='low')window.level29Graphics.setQuality('low');
+    // Resolution alone cannot reduce shadow, depth and whole-world pass costs.
+    // Once it reaches its floor, shed effects after sustained missed frames.
+    // Do not persist this fallback over the player's selected graphics preset.
+    const graphics=window.level29Graphics;
+    if(slowFor>4000&&ratio<=floor&&graphics?.setAdaptiveQuality){
+      const nextQuality=graphics.quality==='high'?'medium':graphics.quality==='medium'?'low':null;
+      if(nextQuality){graphics.setAdaptiveQuality(nextQuality);lastChange=now;slowFor=fastFor=0;avg=target;return;}
+    }
     if (slowFor > 1500 && ratio > Math.min(MIN_RATIO,cap)) next = Math.max(Math.min(MIN_RATIO,cap), ratio - .15);
     else if (fastFor > 5000 && ratio < cap) next = Math.min(cap, ratio + .1);
     if (next !== ratio){
