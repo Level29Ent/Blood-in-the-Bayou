@@ -167,11 +167,17 @@
       for (const q of ["low", "medium", "high"]) {
         const o = document.createElement("option");
         o.value = q;
-        o.textContent = q === "high" ? "CINEMATIC HIGH" : q.toUpperCase();
+        o.textContent = window.level29GraphicsStatus.names[q];
         s.appendChild(o);
       }
       s.value = level29Graphics.preferred || level29Graphics.quality;
-      s.onchange = () => level29Graphics.setQuality(s.value);
+      const qualityStatus = text("");
+      qualityStatus.id = "pauseQualityStatus";
+      qualityStatus.setAttribute("role", "status");
+      const refreshQualityStatus = () => { qualityStatus.textContent = window.level29GraphicsStatus.describe(level29Graphics, window.level29RuntimePolicy?.budget, typeof renderer !== "undefined" ? renderer?.getPixelRatio() : undefined); };
+      s.onchange = () => { level29Graphics.setQuality(s.value); refreshQualityStatus(); };
+      refreshQualityStatus();
+      add("SHOW / HIDE PERFORMANCE STATS", () => window.level29PerformanceAudit?.setVisible(!window.level29PerformanceAudit.visible));
       l.appendChild(s);
       dialog.appendChild(l);
       check(
@@ -201,7 +207,7 @@
         }
       }
       text(
-        "Low: bounded particles, no shadows/post effects. Medium: reduced particles and a single desktop shadow. High: larger particle budget; desktop experimental reflections remain opt-in.",
+        "Performance (Low): bounded particles, no shadows/post effects. Medium: reduced particles and a single desktop shadow. High: larger particle budget; desktop experimental reflections remain opt-in.",
       );
     }
     if (page === "controls") {
