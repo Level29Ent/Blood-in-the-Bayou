@@ -36,3 +36,15 @@ test('intentional 30fps pacing and a single long frame do not lower effects',()=
  s.frame(200);for(let i=0;i<600;i++)s.frame(1000/30);
  assert.deepEqual(changes,[]);
 });
+
+test('4K and fractional desktop pixel caps retain downscaling headroom and reach effects fallback',()=>{
+ for(const cap of [pixelRatio(3840,2160,2,false),2/3,.664]){
+  const s=setup(),changes=[];let q='high';
+  s.c.window.level29MobileBudget.pixelRatio=()=>cap;
+  s.c.window.level29Graphics={get quality(){return q;},setAdaptiveQuality(v){q=v;changes.push(v);}};
+  for(let i=0;i<300;i++)s.frame(100);
+  assert.equal(s.ratio,cap*.5);assert.deepEqual(changes,['medium','low']);
+  for(let i=0;i<1500;i++)s.frame(16);
+  assert.equal(s.ratio,cap);
+ }
+});
