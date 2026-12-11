@@ -14,6 +14,7 @@ function setup(game = true) {
   return { window, scripts };
 }
 function enable(window) {
+  window.level29Consent = { allowed: true };
   Object.assign(window.bayouAdsConfig, {
     enabled: true, consentGranted: true, publisherId: 'ca-pub-1234567890123456',
   });
@@ -74,3 +75,5 @@ test('readiness, hooks, duplicates, no-fill, sound, and consent gates', () => {
   window.bayouAdsConfig.consentGranted = false;
   assert.equal(window.bayouAds.gameOver(hooks), false);
 });
+
+test('H5 configuration cannot bypass the shared consent gate',()=>{const {window,scripts}=setup();enable(window);window.level29Consent.allowed=false;assert.equal(window.bayouAds.initialize(),false);assert.equal(scripts.length,0);});

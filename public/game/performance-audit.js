@@ -1,7 +1,52 @@
 'use strict';
 (function(){
-function sampler(){let n=0,total=0,cpu=0,max=0;return {add(delta,renderMs){if(delta<=0||delta>10000)return;n++;total+=delta;cpu+=Math.max(0,renderMs);max=Math.max(max,delta);},take(){const r={frames:n,fps:total?Math.round(1000*n/total):0,frameMs:n?+(total/n).toFixed(1):0,renderCpuMs:n?+(cpu/n).toFixed(1):0,worstFrameMs:+max.toFixed(1)};n=total=cpu=max=0;return r;}};}
+function sampler(){
+ let n=0,total=0,cpu=0,max=0,slow=0;const bins=new Uint32Array(10001);
+ return {
+  add(delta,renderMs,targetMs=1000/60){
+   if(!Number.isFinite(delta)||delta<=0||delta>10000)return;
+   n++;total+=delta;cpu+=Math.max(0,renderMs);max=Math.max(max,delta);
+   if(delta>targetMs*1.5)slow++;
+   bins[Math.ceil(delta)]++;
+  },
+  take(){
+   let count=0,p95=0;
+   for(let i=0;n&&i<bins.length;i++){count+=bins[i];if(count>=Math.ceil(n*.95)){p95=i;break;}}
+   const r={frames:n,fps:total?Math.round(1000*n/total):0,frameMs:n?+(total/n).toFixed(1):0,renderCpuMs:n?+(cpu/n).toFixed(1):0,worstFrameMs:+max.toFixed(1),p95FrameMs:p95,slowFrames:slow};
+   n=total=cpu=max=slow=0;bins.fill(0);return r;
+  }
+ };
+}
 if(typeof module!=='undefined')module.exports={sampler};if(typeof window==='undefined')return;
-const sample=sampler();let previous=0,reported=0,latest=null;const debug=new URLSearchParams(location.search).get('performance')==='1',panel=debug?document.createElement('pre'):null;if(panel){panel.id='performanceAudit';panel.style.cssText='position:fixed;left:8px;top:160px;z-index:80;pointer-events:none;background:#08141be0;color:#e4dcad;font:11px monospace;padding:8px;max-width:260px;white-space:pre-wrap';document.body.appendChild(panel);}
-const draw=render;render=function(){const t=performance.now();try{return draw.apply(this,arguments);}finally{const end=performance.now(),now=end;if(state!=='play'||document.hidden){previous=0;}else{if(previous)sample.add(now-previous,end-t);previous=now;if(now-reported>=10000){reported=now;const measured=sample.take();if(measured.frames){latest={...measured,quality:window.level29Graphics?.quality||'low',textures:renderer?.info?.memory?.textures||0,geometries:renderer?.info?.memory?.geometries||0,pixelRatio:renderer?.getPixelRatio?.(),drawCalls:renderer?.info?.render?.calls||0,profile:'mobile-static-chunks-1',staticChunks:window.level29MobileChunks?.stats.chunks||0,chunkedBatches:window.level29MobileChunks?.stats.sources||0,hiddenIslands:window.level29MobileVisibility?.hidden||0,distantZombies:window.level29MobileHordeSelection?.size||0};window.level29SessionRecovery?.record('performance',JSON.stringify(latest));if(panel)panel.textContent=JSON.stringify(latest,null,2);}}}}};window.level29PerformanceAudit={get latest(){return latest;}};
+const sample=sampler();let previous=0,reported=0,latest=null,context='',contextKey='',panel=null;
+function setVisible(on){
+ if(!panel&&on){panel=document.createElement('pre');panel.id='performanceAudit';panel.style.cssText='position:fixed;left:8px;top:160px;z-index:80;pointer-events:none;background:#08141be0;color:#e4dcad;font:11px monospace;padding:8px;max-width:280px;white-space:pre-wrap';document.body.appendChild(panel);}
+ if(panel){panel.hidden=!on;panel.textContent=latest?JSON.stringify(latest,null,2):'Measuring active gameplay · results every 10 seconds';}
+}
+setVisible(new URLSearchParams(location.search).get('performance')==='1');
+function activity(){return (typeof player!=='undefined'&&player?.car?'driving':'walking')+' / '+(window.level29OpenWorld?.interior?'interior':'outdoors')+' / '+(typeof lightMode!=='undefined'?lightMode:'unknown');}
+const draw=render;
+render=function(){
+ const t=performance.now();
+ try{return draw.apply(this,arguments);}finally{
+  const end=performance.now();
+  if(state!=='play'||document.hidden){if(previous)sample.take();previous=reported=0;}
+  else{
+   const nextContext=activity(),key=nextContext+' / '+window.level29Graphics?.quality+' / '+window.level29RuntimePolicy?.budget.fps;
+   if(key!==contextKey){context=nextContext;contextKey=key;previous=reported=0;sample.take();}
+   if(previous)sample.add(end-previous,end-t,1000/(window.level29RuntimePolicy?.budget.fps||60));
+   if(!reported)reported=end;
+   previous=end;
+   if(end-reported>=10000){
+    reported=end;const measured=sample.take();
+    if(measured.frames){
+     latest={...measured,activity:context,quality:window.level29Graphics?.quality||'low',textures:renderer?.info?.memory?.textures||0,geometries:renderer?.info?.memory?.geometries||0,pixelRatio:renderer?.getPixelRatio?.(),drawCalls:renderer?.info?.render?.calls||0,profile:'frame-time-audit-2',staticChunks:window.level29MobileChunks?.stats.chunks||0,chunkedBatches:window.level29MobileChunks?.stats.sources||0,hiddenIslands:window.level29MobileVisibility?.hidden||0,distantZombies:window.level29MobileHordeSelection?.size||0};
+     window.level29SessionRecovery?.record('performance',JSON.stringify(latest));
+     if(panel&&!panel.hidden)panel.textContent=JSON.stringify(latest,null,2);
+    }
+   }
+  }
+ }
+};
+window.level29PerformanceAudit={setVisible,get visible(){return !!panel&&!panel.hidden;},get latest(){return latest;}};
 })();

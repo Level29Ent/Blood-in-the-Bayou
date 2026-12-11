@@ -231,7 +231,7 @@
     if(old!==quality&&typeof renderer!=='undefined'&&renderer&&ready)applyQuality();
   }
   window.level29Graphics={
-    get quality(){return quality;},get preferred(){return preferred;},get skyActive(){return !!sky;},
+    get quality(){return quality;},get preferred(){return preferred;},get adaptive(){return adaptive!==null;},get skyActive(){return !!sky;},
     setStarting(value){starting=!!value;refreshQuality();},
     // A performance fallback lasts only for this page session. Keep the player's
     // saved preset intact, and let selecting it again retry its full quality.
