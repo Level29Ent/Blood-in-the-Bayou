@@ -5,8 +5,9 @@
   // Default lightweight; explicit user choice can opt into higher quality.
   let quality='low';try{const q=localStorage.getItem('level29.graphics.stage1');if(['low','medium','high'].includes(q))quality=q;}catch(_){} // Safe initial frame; explicit menu choice can opt in later.
 
-  let preferred=quality, starting=false;
-  function activeQuality(){return starting?'low':window.level29MobileBudget?.quality(preferred)||preferred;}
+  let preferred=quality, starting=false, adaptive=null;
+  const tiers=['low','medium','high'];
+  function activeQuality(){const q=adaptive||preferred;return starting?'low':window.level29MobileBudget?.quality(q)||q;}
   quality=activeQuality();
   const SHADOW = {
     high:   { size: 2048, extent: 200, every: 4 },
@@ -232,9 +233,15 @@
   window.level29Graphics={
     get quality(){return quality;},get preferred(){return preferred;},get skyActive(){return !!sky;},
     setStarting(value){starting=!!value;refreshQuality();},
+    // A performance fallback lasts only for this page session. Keep the player's
+    // saved preset intact, and let selecting it again retry its full quality.
+    setAdaptiveQuality(q){
+      if(!tiers.includes(q)||starting||tiers.indexOf(q)>=tiers.indexOf(quality))return;
+      adaptive=q;refreshQuality();
+    },
     setQuality(q){
-      if(!['low','medium','high'].includes(q)||q===preferred)return;
-      preferred=q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}
+      if(!tiers.includes(q)||(q===preferred&&!adaptive))return;
+      adaptive=null;preferred=q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}
       refreshQuality();
     },
   };

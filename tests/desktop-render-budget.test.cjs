@@ -22,3 +22,17 @@ test('fast frames recover resolution gradually without exceeding the cap',()=>{
  for(let i=0;i<1100;i++)s.frame(16);assert.ok(s.ratio>low);assert.ok(s.ratio<=1);
 });
 test('menus and hidden tabs clear stale slow-frame history before gameplay resumes',()=>{const s=setup();for(let i=0;i<25;i++)s.frame(45);const before=s.ratio;s.c.state='pause';for(let i=0;i<200;i++)s.frame(200);assert.equal(s.ratio,before);s.c.state='play';for(let i=0;i<30;i++)s.frame(16);assert.equal(s.ratio,before);s.c.document.hidden=true;for(let i=0;i<20;i++)s.frame(1000);s.c.document.hidden=false;for(let i=0;i<40;i++)s.frame(16);assert.equal(s.ratio,before);});
+
+test('sustained desktop lag at the resolution floor reduces effects one tier at a time',()=>{
+ const s=setup(),changes=[];let q='high';
+ s.c.window.level29Graphics={get quality(){return q;},setAdaptiveQuality(v){q=v;changes.push(v);}};
+ for(let i=0;i<240;i++)s.frame(100);
+ assert.deepEqual(changes,['medium','low']);assert.ok(s.ratio>=.5);
+});
+test('intentional 30fps pacing and a single long frame do not lower effects',()=>{
+ const s=setup(),changes=[];
+ s.c.window.level29RuntimePolicy={budget:{fps:30}};
+ s.c.window.level29Graphics={quality:'high',setAdaptiveQuality:v=>changes.push(v)};
+ s.frame(200);for(let i=0;i<600;i++)s.frame(1000/30);
+ assert.deepEqual(changes,[]);
+});

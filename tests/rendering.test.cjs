@@ -26,7 +26,7 @@ function pipeline(){
  const ctx={THREE,frame:0,window:{BayouPost:{EffectComposer:Composer,RenderPass:Pass,SSAOPass:Pass,ShaderPass:Pass,UnrealBloomPass:Pass,BokehPass:Pass},level29Graphics:{get quality(){return q;}}},localStorage:{getItem:()=>q},state:'play',renderer,scene,vmScene:scene,sun:{},hemi:{},lightMode:'day',camera:{},initGL(){},makeCarMesh(){},syncCars(){},carMeshes:new Map(),addEventListener(){},console:{warn(){}},clamp:(x,a,b)=>Math.min(b,Math.max(a,x))};vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/game/detailed-materials.js','utf8'),ctx);ctx.level29SurfaceDetail=ctx.window.level29SurfaceDetail;vm.runInContext(fs.readFileSync('public/game/cinematic.js','utf8'),ctx);return {ctx,api:ctx.window.level29Cinematic,setQuality:v=>q=v,direct:()=>direct};
 }
 test('postprocessing follows quality, bounds render targets and restores output encoding',()=>{
- const p=pipeline();p.api.drawWorld();assert.equal(p.api.ssao.enabled,true);assert.equal(p.api.size.width,800);assert.equal(p.ctx.renderer.outputEncoding,p.ctx.THREE.sRGBEncoding);
+ const p=pipeline();p.api.drawWorld();assert.equal(p.api.ssao.enabled,true);assert.equal(p.api.size.width,640);assert.equal(p.ctx.renderer.outputEncoding,p.ctx.THREE.sRGBEncoding);
  p.setQuality('medium');p.api.drawWorld();assert.equal(p.api.size.width,384);assert.equal(p.api.ssao.enabled,true);
  p.setQuality('low');p.api.drawWorld();assert.equal(p.api.ssao,null);assert.equal(p.api.composer,null);assert.equal(p.direct(),1);
 });
@@ -44,3 +44,11 @@ test('noir pipeline uses ACES, enables bloom and isolates DOF to high-quality ch
 test('bokeh swaps its composite into downstream bloom/grade and follows resized camera aspect',()=>{const p=pipeline();p.api.drawWorld();assert.equal(p.api.bokeh.needsSwap,true);p.ctx.state='talk';p.api.drawWorld();assert.equal(p.api.bokeh.enabled,true);p.api.bokeh.uniforms.aspect={value:0};p.ctx.renderer.getDrawingBufferSize=v=>v.set(390,844);p.api.drawWorld();assert.equal(p.api.bokeh.uniforms.aspect.value,p.api.size.width/p.api.size.height);assert.equal(p.api.bloom.strength,.22);p.ctx.state='play';p.ctx.window.level29Scope={scoped:true};p.api.drawWorld();assert.equal(p.api.bokeh.enabled,true);assert.equal(p.api.bokeh.uniforms.focus.value,300);p.setQuality('medium');p.api.drawWorld();assert.equal(p.api.bokeh.enabled,false);assert.equal(p.api.bloom.strength,.12);});
 
 test('postprocess fallback restores a failed depth pass override before direct rendering',()=>{const p=pipeline();p.api.drawWorld();p.ctx.renderer.autoClear=true;p.ctx.scene.overrideMaterial=null;let normal=false;p.ctx.renderer.render=()=>{normal=p.ctx.scene.overrideMaterial===null&&p.ctx.renderer.autoClear===true;};p.api.composer.render=()=>{p.ctx.scene.overrideMaterial={isDepth:true};p.ctx.renderer.autoClear=false;throw Error('depth draw failed');};p.api.drawWorld();assert.equal(normal,true);assert.equal(p.api.failed,true);});
+
+test('Cinematic High never supersamples the drawing buffer, including after adaptive resizing',()=>{
+ const p=pipeline();
+ for(const [w,h] of [[1920,1080],[960,540],[390,844]]){
+  p.ctx.renderer.getDrawingBufferSize=v=>v.set(w,h);p.api.drawWorld();
+  assert.ok(p.api.size.width<=w);assert.ok(p.api.size.height<=h);
+ }
+});

@@ -52,3 +52,17 @@ test('renderer avoids MSAA multisample buffers during mobile startup while prese
  const source=fs.readFileSync('public/game/fp.js','utf8'),a=source.indexOf('renderer = new THREE.WebGLRenderer('),b=source.indexOf('\n',a);
  for(const mobile of [true,false]){let options;const c={renderer:null,glCv:{},window:{level29MobileBudget:{mobile}},THREE:{WebGLRenderer:class{constructor(o){options=o;}}}};vm.createContext(c);vm.runInContext(source.slice(a,b),c);assert.equal(options.antialias,false);}
 });
+
+test('adaptive effects never overwrite saved quality; explicit reselection clears fallback',()=>{
+ const source=fs.readFileSync('public/game/graphics.js','utf8');
+ const policy=source.slice(source.indexOf('let preferred=quality'),source.indexOf('const SHADOW'));
+ const a=source.indexOf('function refreshQuality()'),body=source.slice(a,source.indexOf('\n})();',a));
+ const c={window:{},quality:'high',localStorage:{setItem:(k,v)=>c.stored=v}};
+ vm.createContext(c);vm.runInContext(policy+body,c);const g=c.window.level29Graphics;
+ g.setAdaptiveQuality('medium');assert.equal(g.quality,'medium');assert.equal(g.preferred,'high');assert.equal(c.stored,undefined);
+ g.setStarting(true);assert.equal(g.quality,'low');g.setStarting(false);assert.equal(g.quality,'medium');
+ g.setAdaptiveQuality('low');assert.equal(g.quality,'low');assert.equal(g.preferred,'high');
+ g.setQuality('high');assert.equal(g.quality,'high');assert.equal(g.preferred,'high');assert.equal(c.stored,'high');
+ g.setAdaptiveQuality('invalid');assert.equal(g.quality,'high');
+ g.setAdaptiveQuality('low');g.setAdaptiveQuality('medium');assert.equal(g.quality,'low');
+});
