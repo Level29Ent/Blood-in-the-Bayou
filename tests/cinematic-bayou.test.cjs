@@ -13,7 +13,7 @@ test('water shader uses the shipped r149 UV contract, depth absorption, foam and
  assert.ok(!shader.fragmentShader.includes('vNormalMapUv'));assert.match(shader.fragmentShader,/exp\(-waterDepth/);assert.match(shader.fragmentShader,/shore\*wash/);assert.match(shader.fragmentShader,/waterFresnel/);assert.match(shader.fragmentShader,/crossChop/);
 });
 test('time/weather camera owner installs exponential sunset and storm haze and preserves it across frames',()=>{
- const c={THREE:T,window:{level29Prologue:{timeHour:18}},performance:{now:()=>0},update(){},placeCamera:()=>0,scene:new T.Scene(),city:{},hemi:new T.HemisphereLight(),sun:new T.DirectionalLight()};
+ const c={THREE:T,window:{level29Prologue:{timeHour:18}},performance:{now:()=>0},update(){},isNight(){},isDusk(){},placeCamera:()=>0,scene:new T.Scene(),city:{},hemi:new T.HemisphereLight(),sun:new T.DirectionalLight()};
  c.scene.background=new T.Color();c.scene.fog=new T.Fog('#aaa',60,1000);c.sun.target.position.set(100,20,50);
  vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/world-atmosphere.js','utf8'),c);c.placeCamera();const fog=c.scene.fog;
  assert.equal(fog.isFogExp2,true);assert.equal(fog.density,.0018);assert.equal(fog.color.getHexString(),'a68573');assert.ok(Math.abs(c.sun.position.distanceTo(c.sun.target.position)-900)<1e-8);

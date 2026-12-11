@@ -71,7 +71,9 @@
     if (!renderer || state !== 'play' || document.hidden){slowFor=fastFor=0;avg=1000/(window.level29RuntimePolicy?.budget.fps||60);return;}
     const cap = capRatio();
     ratio = renderer.getPixelRatio();
-    const floor = Math.min(MIN_RATIO,cap);
+    // Desktop caps are already below 0.5 on 4K displays. Keep headroom
+    // relative to that cap rather than locking the drawing buffer at its start size.
+    const floor = mobile ? Math.min(MIN_RATIO,cap) : Math.min(MIN_RATIO,cap*.5);
     if (ratio > cap || ratio < floor){ ratio = Math.max(floor,Math.min(cap,ratio)); renderer.setPixelRatio(ratio); }
     avg += (dt - avg) * .05;
     const target=1000/(window.level29RuntimePolicy?.budget.fps||60),slowThreshold=Math.max(slowMs,target*1.3),fastThreshold=Math.max(fastMs,target*1.05);
@@ -88,10 +90,13 @@
       const nextQuality=graphics.quality==='high'?'medium':graphics.quality==='medium'?'low':null;
       if(nextQuality){graphics.setAdaptiveQuality(nextQuality);lastChange=now;slowFor=fastFor=0;avg=target;return;}
     }
-    if (slowFor > 1500 && ratio > Math.min(MIN_RATIO,cap)) next = Math.max(Math.min(MIN_RATIO,cap), ratio - .15);
+    if (slowFor > 1500 && ratio > floor) next = Math.max(floor, ratio - .15);
     else if (fastFor > 5000 && ratio < cap) next = Math.min(cap, ratio + .1);
     if (next !== ratio){
-      ratio = Math.max(floor,Math.min(cap,Math.round(next * 100) / 100));
+      // Preserve fractional endpoints exactly; rounding them can stall above
+      // the floor or keep reallocating an unchanged buffer just below the cap.
+      const rounded = next===floor||next===cap ? next : Math.round(next * 100) / 100;
+      ratio = Math.max(floor,Math.min(cap,rounded));
       renderer.setPixelRatio(ratio);
       if (typeof MP !== 'undefined') MP.renderScale = capRatio();
       lastChange = now; slowFor = fastFor = 0;

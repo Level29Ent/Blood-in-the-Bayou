@@ -2,10 +2,10 @@
 (function () {
   'use strict';
   const config = {
-    enabled: true,
+    enabled: false,
     publisherId: 'ca-pub-9730543201329278', // Website publisher; not the iOS AdMob app ID.
-    testMode: false,
-    consentGranted: true, // Tie to your CMP before serving EEA/UK personalized ads.
+    testMode: true,
+    consentGranted: false, // Only the CMP may grant consent; never assume it.
     sound: 'on',
     admob: {
       interstitialSlot: '', // Optional Android WebView: ca-app-pub-.../...
