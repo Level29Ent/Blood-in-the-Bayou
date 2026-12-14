@@ -1,6 +1,66 @@
 'use strict';
 (function(){
-const PLACEMENTS={apartment:{height:126},abandoned:{height:64},warehouse:{height:70},'modern-house':{height:35},'wooden-house':{height:35},wreck:{height:15,turn:Math.PI/2},pickup:{height:22,turn:Math.PI/2},rifle:{height:8,turn:Math.PI/2},tank:{height:28},king:{height:22},armor:{height:22},table:{height:8},'box-truck':{height:30,turn:0,rotateZ:-Math.PI/2},'upload-2cd':{height:224},'upload-bf86':{height:256},'road-segment':{height:2}};
+const HI3D_BUILDINGS={
+  'trust-bank':{height:56},
+  'fresh-market':{height:46},
+  'iron-gym':{height:44},
+  'general-hospital':{height:96},
+  'police-station':{height:54},
+  'gas-station':{height:36},
+  'fire-station':{height:56},
+  'velvet-jester':{height:56},
+  'bayou-cafe':{height:46},
+  'bonnie-showroom':{height:64},
+  'safe-house':{height:34},
+  'bayou-university':{height:68},
+  'creole-apothecary':{height:46}
+};
+const PLACEMENTS={
+  ...HI3D_BUILDINGS,
+  apartment:{height:126},abandoned:{height:64},warehouse:{height:70},
+  'modern-house':{height:35},'wooden-house':{height:35},
+  wreck:{height:15,turn:Math.PI/2},pickup:{height:22,turn:Math.PI/2},
+  rifle:{height:8,turn:Math.PI/2},tank:{height:28},king:{height:22},
+  armor:{height:22},table:{height:8},'box-truck':{height:30,turn:0,rotateZ:-Math.PI/2},
+  'upload-2cd':{height:224},'upload-bf86':{height:256},'road-segment':{height:2}
+};
+const VENUE_MODEL_MAP={
+  bank:'trust-bank',
+  grocery:'fresh-market',retail:'fresh-market',mall:'fresh-market','corner-store':'fresh-market',
+  bakery:'bayou-cafe','book-store':'fresh-market','homewares':'fresh-market',
+  furniture:'fresh-market',fashion:'fresh-market',cosmetics:'fresh-market',
+  jewelry:'creole-apothecary','toy-store':'fresh-market','sporting-goods':'fresh-market',
+  'tech-gifts':'fresh-market','plant-store':'creole-apothecary','record-store':'fresh-market',
+  'camera-shop':'fresh-market','bike-shop':'iron-gym','art-craft':'creole-apothecary',
+  aquarium:'fresh-market','fish-market':'fresh-market',liquor:'creole-apothecary',
+  'smoke-shop':'creole-apothecary','shoe-store':'fresh-market','game-store':'fresh-market',
+  'tire-shop':'iron-gym',
+  gym:'iron-gym','boxing-gym':'iron-gym',garage:'iron-gym',spray:'iron-gym',
+  'repair-garage':'iron-gym',carwash:'iron-gym',laundry:'iron-gym',
+  'freight-depot':'iron-gym',sawmill:'iron-gym',scrap:'iron-gym',
+  hospital:'general-hospital','quarantine-hospital':'general-hospital',
+  'vet-clinic':'general-hospital',pharmacy:'general-hospital',
+  police:'police-station',outpost:'police-station','tactical-surplus':'police-station',
+  gas:'gas-station',
+  fire:'fire-station',
+  nightclub:'velvet-jester',casino:'velvet-jester','juke-joint':'velvet-jester',theater:'velvet-jester',
+  cafe:'bayou-cafe',diner:'bayou-cafe','donut-shop':'bayou-cafe',cuisine:'bayou-cafe',snowball:'bayou-cafe',
+  showroom:'bonnie-showroom',studio:'bonnie-showroom',business:'bonnie-showroom',
+  office:'bonnie-showroom','harbor-condo':'bonnie-showroom',penthouse:'bonnie-showroom',
+  safe:'safe-house',shelter:'safe-house','moss-manor':'safe-house',
+  classroom:'bayou-university',terminal:'bayou-university',library:'bayou-university',
+  armory:'creole-apothecary',botanica:'creole-apothecary',apothecary:'creole-apothecary',
+  antiques:'creole-apothecary',pawn:'creole-apothecary'
+};
+function modelForVenue(v){
+  const keys=[v.id,v.depth,v.southern,v.lotId].filter(Boolean);
+  for(const k of keys){
+    const norm=String(k).toLowerCase();
+    if(VENUE_MODEL_MAP[norm])return VENUE_MODEL_MAP[norm];
+    for(const [mk,mv] of Object.entries(VENUE_MODEL_MAP))if(norm.includes(mk))return mv;
+  }
+  return 'creole-apothecary';
+}
 // Material-only variants share geometry and image maps. Never recolor the cached source.
 const BUILDING_SCHEMES=[
  {name:'original',tint:0xffffff},
@@ -14,7 +74,8 @@ const VEHICLE_SCHEMES=[
  {name:'blue-fleet',tint:0x3b83ce,roughness:.42},
  {name:'olive-utility',tint:0x879758,roughness:.78}
 ];
-const VARIANT_BUILDINGS=new Set(['apartment','abandoned','warehouse','modern-house','wooden-house','upload-2cd','upload-bf86']);
+const BUILDINGS=new Set([...Object.keys(HI3D_BUILDINGS),'apartment','abandoned','warehouse','modern-house','wooden-house','upload-2cd','upload-bf86']);
+const VARIANT_BUILDINGS=BUILDINGS;
 const VARIANT_VEHICLES=new Set(['pickup','box-truck','wreck']);
 function schemes(id){return VARIANT_BUILDINGS.has(id)?BUILDING_SCHEMES:VARIANT_VEHICLES.has(id)?VEHICLE_SCHEMES:[];}
 function variantIndex(seed,count=4){let h=2166136261;for(const ch of String(seed)){h=Math.imul(h^ch.charCodeAt(0),16777619);}return (h>>>0)%count;}
@@ -22,29 +83,197 @@ function applyVariant(T,root,id,index){const list=schemes(id),scheme=list[((inde
 function disposeVariant(root){for(const m of root?.userData.variantMaterials||[])m.dispose();if(root)root.userData.variantMaterials=[];}
 function fit(T,template,box,turn=0,variant=null){const outer=new T.Group(),m=template.clone(true);m.rotation.order='YXZ';m.rotation.y=turn;if(box.rotateX)m.rotation.x=box.rotateX;if(box.rotateZ)m.rotation.z=box.rotateZ;m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=Math.min(box.w/Math.max(s.x,.001),box.d/Math.max(s.z,.001),box.h/Math.max(s.y,.001));m.position.set(-c.x,-b.min.y,-c.z);outer.scale.setScalar(scale);if(box.building)outer.scale.y=box.h/Math.max(s.y,.001);outer.add(m);outer.userData.modelScale=scale;outer.userData.importedPBR=true;outer.traverse(o=>{if(o.isMesh){o.userData.noBatch=true;o.castShadow=false;}});if(variant)applyVariant(T,outer,variant.id,variant.index);return outer;}
 function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p===vm)return true;return false;}
-function limits(q){return q==='high'?{near:800,resident:6}:q==='medium'?{near:650,resident:4}:{near:500,resident:2};}
-if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant};return;}
+function limits(q){return q==='high'?{near:900,resident:10}:q==='medium'?{near:700,resident:6}:{near:500,resident:3};}
+if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
 if(window.level29OriginalModels){return;}
-const BUILDINGS=new Set(['apartment','abandoned','warehouse','modern-house','wooden-house','upload-2cd','upload-bf86']);
-const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;const loader=new BayouAssets.GLTFLoader(THREE.DefaultLoadingManager);function release(template){const geos=new Set(),mats=new Set(),textures=new Set();template.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures)x.dispose();}
-function retire(id){const item=cache.get(id);if(!item)return;for(const e of entries)if(e.id===id&&e.asset){e.asset.parent?.remove(e.asset);disposeVariant(e.asset);e.asset=null;e.fallback.visible=!e.lod;if(e.lod)e.lod.visible=true;}release(item.template);cache.delete(id);}
-function clear(preserveWeapon=false){epoch++;for(const id of [...cache.keys()])retire(id);for(const e of entries)if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);}for(const t of lodCache.values())release(t);lodCache.clear();const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];for(const e of entries)if(!kept.includes(e))e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.length=0;entries.push(...kept);owner=city;}
-function placeholder(id,box,options={}){const g=new THREE.Group();g.name='Imported placement: '+id;g.userData.noBatch=true;const fallback=options.fallback||new THREE.Mesh(new THREE.BoxGeometry(box.w,box.h,box.d),new THREE.MeshStandardMaterial({color:'#67716c',roughness:.9}));if(!options.fallback){fallback.position.y=box.h/2;fallback.userData.importOwned=true;}fallback.traverse(o=>{if(o.isMesh)o.userData.noBatch=true;});if(!options.fallback&&BUILDINGS.has(id)){fallback.material.color.set(id==='apartment'?'#b7a296':'#8a897a');const windows=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:'#4f6878'});for(let floor=16;floor<box.h-10;floor+=32)for(let x=-box.w/2+18;x<box.w/2-10;x+=32){const pane=new THREE.Mesh(new THREE.PlaneGeometry(12,13),mat);pane.position.set(x,floor,box.d/2+.1);pane.userData.importOwned=true;windows.add(pane);}fallback.add(windows);windows.position.y=-box.h/2;}g.add(fallback);entries.push({id,g,box:{...box,...(id==='box-truck'?{rotateZ:-Math.PI/2}:{})},fallback,asset:null,lod:null,variant:options.variant??null,turn:options.turn??PLACEMENTS[id]?.turn??0});return g;}
+
+const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;
+const loader=new BayouAssets.GLTFLoader(THREE.DefaultLoadingManager);
+
+function release(template){const geos=new Set(),mats=new Set(),textures=new Set();template.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures)x.dispose();}
+function retire(id){const item=cache.get(id);if(!item)return;for(const e of entries)if(e.id===id&&e.asset){e.asset.parent?.remove(e.asset);disposeVariant(e.asset);e.asset=null;if(e.fallback)e.fallback.visible=!e.lod;if(e.lod)e.lod.visible=true;}release(item.template);cache.delete(id);}
+function clear(preserveWeapon=false){epoch++;for(const id of [...cache.keys()])retire(id);for(const e of entries)if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);}for(const t of lodCache.values())release(t);lodCache.clear();const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];for(const e of entries)if(!kept.includes(e)&&e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.length=0;entries.push(...kept);owner=city;}
+
+function placeholder(id,box,options={}){
+  const g=new THREE.Group();
+  g.name='Imported placement: '+id;
+  g.userData.noBatch=true;
+  let fallback=options.fallback||null;
+  if(!fallback&&!options.noFallback){
+    fallback=new THREE.Mesh(new THREE.BoxGeometry(box.w,box.h,box.d),new THREE.MeshStandardMaterial({color:'#67716c',roughness:.9}));
+    fallback.position.y=box.h/2;
+    fallback.userData.importOwned=true;
+  }
+  if(fallback){
+    fallback.traverse(o=>{if(o.isMesh)o.userData.noBatch=true;});
+    if(!options.fallback&&BUILDINGS.has(id)){
+      fallback.material.color.set(id==='apartment'?'#b7a296':'#8a897a');
+      const windows=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:'#4f6878'});
+      for(let floor=16;floor<box.h-10;floor+=32)for(let x=-box.w/2+18;x<box.w/2-10;x+=32){
+        const pane=new THREE.Mesh(new THREE.PlaneGeometry(12,13),mat);
+        pane.position.set(x,floor,box.d/2+.1);
+        pane.userData.importOwned=true;
+        windows.add(pane);
+      }
+      fallback.add(windows);
+      windows.position.y=-box.h/2;
+    }
+    g.add(fallback);
+  }
+  entries.push({
+    id,g,
+    box:{...box,...(id==='box-truck'?{rotateZ:-Math.PI/2}:{})},
+    fallback,
+    asset:null,lod:null,
+    variant:options.variant??null,
+    turn:options.turn??PLACEMENTS[id]?.turn??0,
+    enterableRect:options.enterableRect||null,
+    door:options.door||null,
+    isStreamed:!!options.isStreamed
+  });
+  return g;
+}
+
 function replaceHost(id,host,box,turn,variant=null){if(host.userData.importedAdapter)return;host.userData.importedAdapter=true;const fallback=new THREE.Group(),keep=host.userData.muzzle;for(const child of [...host.children])if(child!==keep)fallback.add(child);host.add(placeholder(id,box,{fallback,turn,variant}));}
-function assignBuildings(c){let n=0;const reserved=[c.zoo,c.farm,c.themePark?.rect,c.airportParcel,c.militaryBase].filter(Boolean);for(const b of c.buildings){if(b.venue||b.kind!=='normal'||b.w<70||b.h<70||reserved.some(r=>b.x<r.x+r.w&&b.x+b.w>r.x&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;b.uploadAsset=['abandoned','warehouse'][n++];if(n===2)break;}if(n<3&&window.level29DistrictPlanning){const industrial=c.southernVenues?.find(v=>v.southern==='scrap')?.b||{x:4600,y:1900,w:128,h:128};for(;n<3;n++){const id=['abandoned','warehouse','upload-bf86'][n],reserved=[...c.buildings,...c.features,c.farm,c.zoo,c.beach,c.militaryBase,c.themePark?.rect,c.airportParcel,c.recreationParcel].filter(b=>b&&b.w&&b.h),r=level29DistrictPlanning.nearest(c,128,96,{x:industrial.x,y:industrial.y+industrial.h+150},reserved,{padding:24,maxDistance:2200});if(!r)break;const b={...r,H:id==='upload-bf86'?256/2.4:28,kind:'normal',col:'#82796b',baseY:0,seed:908+n,uploadAsset:id};c.buildings.push(b);for(let y=Math.floor(b.y/32);y<Math.ceil((b.y+b.h)/32);y++)for(let x=Math.floor(b.x/32);x<Math.ceil((b.x+b.w)/32);x++)c.g[y*c.width+x]=T_BLD;}}const homes=c.neighborhood?.homes||[];let small=0,apartment=0;for(const h of homes){if(h.apartment){h.H=288;h.uploadFloors=9;}h.uploadAsset=h.apartment?(apartment++%2?'upload-2cd':'apartment'):small<2?['modern-house','wooden-house'][small++]:null;}}
+
+function assignBuildings(c){
+  let n=0;
+  const reserved=[c.zoo,c.farm,c.themePark?.rect,c.airportParcel,c.militaryBase].filter(Boolean);
+  for(const b of c.buildings){
+    if(b.venue||b.kind!=='normal'||b.w<70||b.h<70||reserved.some(r=>b.x<r.x+r.w&&b.x+b.w>r.x&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;
+    b.uploadAsset=['abandoned','warehouse'][n++];
+    if(n===2)break;
+  }
+  if(n<3&&window.level29DistrictPlanning){
+    const industrial=c.southernVenues?.find(v=>v.southern==='scrap')?.b||{x:4600,y:1900,w:128,h:128};
+    for(;n<3;n++){
+      const id=['abandoned','warehouse','upload-bf86'][n],reserved2=[...c.buildings,...c.features,c.farm,c.zoo,c.beach,c.militaryBase,c.themePark?.rect,c.airportParcel,c.recreationParcel].filter(b=>b&&b.w&&b.h),r=level29DistrictPlanning.nearest(c,128,96,{x:industrial.x,y:industrial.y+industrial.h+150},reserved2,{padding:24,maxDistance:2200});
+      if(!r)break;
+      const b={...r,H:id==='upload-bf86'?256/2.4:28,kind:'normal',col:'#82796b',baseY:0,seed:908+n,uploadAsset:id};
+      c.buildings.push(b);
+      for(let y=Math.floor(b.y/32);y<Math.ceil((b.y+b.h)/32);y++)for(let x=Math.floor(b.x/32);x<Math.ceil((b.x+b.w)/32);x++)c.g[y*c.width+x]=T_BLD;
+    }
+  }
+  const homes=c.neighborhood?.homes||[];
+  let small=0,apartment=0;
+  for(const h of homes){
+    if(h.apartment){h.H=288;h.uploadFloors=9;}
+    h.uploadAsset=h.apartment?(apartment++%2?'upload-2cd':'apartment'):small<2?['modern-house','wooden-house'][small++]:null;
+  }
+}
+
 const gen=genCity;genCity=function(){const c=gen.apply(this,arguments);if(c.world)assignBuildings(c);return c;};
 const building=buildingBox;buildingBox=function(b,h){if(!b.uploadAsset)return building.apply(this,arguments);const old=building.apply(this,arguments),g=placeholder(b.uploadAsset,{w:b.w,h:h,d:b.h,building:true},{fallback:old,variant:variantIndex(b.x+':'+b.y)});g.position.set(b.x+b.w/2,0,b.y+b.h/2);old.position.set(0,h/2,0);return g;};
-const build=buildCity;buildCity=function(){clear(true);if(city)city.uploadPropSolids=[];const r=build.apply(this,arguments);if(!city.world)return r;const root=new THREE.Group();root.name='Imported neighborhood shells';cityGroup.add(root);for(const h of city.neighborhood.homes.filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true},{variant:variantIndex(h.x+':'+h.y)});g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);g.userData.apartment=h.apartment;root.add(g);}for(const v of city.venues||[])for(const d of v.weaponDisplays||[])if(d.id==='m240'){const p=placeholder('rifle',{w:d.cell.w-4,h:7,d:d.cell.d-4},{fallback:d.model});p.position.y=d.cell.top+1.5;d.model.position.y-=p.position.y;d.stand.add(p);}const extra=[];const base=city.militaryBase;if(base){extra.push({id:'tank',x:base.x+base.w-120,y:base.y+base.h*.46,w:72,d:42,h:28,rect:base});}const studio=city.depthVenues?.find(v=>v.depth==='studio');if(studio){for(const [i,id]of ['king','armor'].entries())extra.push({id,x:studio.b.x+30+i*35,y:studio.b.y+studio.b.h-45,w:15,d:15,h:22,rect:studio.b});}const cafe=city.depthVenues?.find(v=>v.depth==='diner');if(cafe)extra.push({id:'table',x:cafe.b.x+40,y:cafe.b.y+cafe.b.h-40,w:18,d:14,h:8,rect:cafe.b});for(const spec of extra){const clear=(x,y)=>{const b=spec.rect,r=Math.max(spec.w,spec.d)/2+3;return x-r>b.x&&x+r<b.x+b.w&&y-r>b.y&&y+r<b.y+b.h&&!blockedCircle(x,y,r)&&!['1','4','9'].includes(String(tileAt(x,y)));};let found=clear(spec.x,spec.y)?{x:spec.x,y:spec.y}:null;if(!found)for(let y=spec.rect.y+40;y<spec.rect.y+spec.rect.h-30&&!found;y+=20)for(let x=spec.rect.x+40;x<spec.rect.x+spec.rect.w-30;x+=20)if(clear(x,y)){found={x,y};break;}if(!found)continue;spec.x=found.x;spec.y=found.y;const m=placeholder(spec.id,{w:spec.w,d:spec.d,h:spec.h});m.position.set(spec.x,city.heightAt(spec.x,spec.y)||0,spec.y);root.add(m);city.uploadPropSolids??=[];city.uploadPropSolids.push({x:spec.x-spec.w/2,y:spec.y-spec.d/2,w:spec.w,h:spec.d});}return r;};
-function process(){if(!scene||!player||!city?.world||state!=='play')return;if(owner!==city){clear(true);return;}for(let i=entries.length-1;i>=0;i--){const e=entries[i];if(attachedTo(e.g,scene,vmScene))continue;disposeVariant(e.asset);disposeVariant(e.lod);for(const m of [e.asset,e.lod])m?.parent?.remove(m);e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.splice(i,1);}const q=limits(level29Graphics.quality),position=new THREE.Vector3(),distance=e=>{if(e.id==='rifle'&&weaponSource?.visible)return 0;e.g.getWorldPosition(position);return Math.max(0,position.distanceTo(camera.position)-Math.max(e.box.w,e.box.d)/2);},attached=entries.filter(e=>attachedTo(e.g,scene,vmScene)),near=attached.filter(e=>distance(e)<q.near).sort((a,b)=>distance(a)-distance(b)),selected=near.slice(0,q.resident),wanted=new Set(selected.map(e=>e.id));
-for(const id of [...cache.keys()])if(!wanted.has(id)&&!attached.some(e=>e.id===id&&distance(e)<q.near*1.25))retire(id);if(cache.size>=q.resident)for(const id of [...cache.keys()])if(!wanted.has(id)){retire(id);break;}
-for(const e of attached){const hiddenInterior=e.g.userData.apartment&&window.level29Streamed?.active,full=selected.includes(e)&&!!e.asset&&!hiddenInterior;if(e.asset)e.asset.visible=full;if(e.lod)e.lod.visible=!full&&!hiddenInterior;e.fallback.visible=!full&&!e.lod&&!hiddenInterior;if(!e.lod&&lodCache.has(e.id)){e.lod=fit(THREE,lodCache.get(e.id),e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});e.g.add(e.lod);e.lod.visible=!full&&!hiddenInterior;e.fallback.visible=false;}}
-// Detailed assets stay bounded; distant building LODs share one template per source model.
-for(const e of selected){if(cache.has(e.id)){if(!e.asset){e.asset=fit(THREE,cache.get(e.id).template,e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});e.g.add(e.asset);if(e.lod)e.lod.visible=false;e.fallback.visible=false;}continue;}if(active||failed.has(e.id))continue;active++;const sourceCity=city,token=epoch,id=e.id;loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{if(token!==epoch||city!==sourceCity||cache.size>=q.resident){release(d.scene);return;}cache.set(id,{template:d.scene});}).catch(err=>{failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}).finally(()=>active--);break;}
-if(!active)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1200).sort((a,b)=>distance(a)-distance(b))){if(lodCache.has(e.id)||failed.has(e.id+'-lod'))continue;active++;const token=epoch,id=e.id;loader.loadAsync('models/optimized/'+id+'-lod.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>failed.add(id+'-lod')).finally(()=>active--);break;}}
+
+const build=buildCity;buildCity=function(){
+  clear(true);
+  if(city)city.uploadPropSolids=[];
+  const r=build.apply(this,arguments);
+  if(!city.world)return r;
+  const root=new THREE.Group();
+  root.name='Imported Hi3D buildings and venues';
+  cityGroup.add(root);
+
+  // Neighborhood homes and apartments (enterable via streamed-interiors)
+  for(const h of city.neighborhood.homes.filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
+    const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true},{variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
+    g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);
+    g.userData.apartment=h.apartment;
+    root.add(g);
+  }
+
+  // Upgrade ALL enterable venues, businesses, and safehouses with Hi3D .glb exteriors
+  const seenVenues=new Set();
+  const allVenues=[...(city.venues||[]),...(city.depthVenues||[]),...(city.southernVenues||[])];
+  for(const v of allVenues){
+    if(!v||!v.b||seenVenues.has(v.b))continue;
+    seenVenues.add(v.b);
+    const modelId=modelForVenue(v);
+    const b=v.b;
+    const h=Math.max(PLACEMENTS[modelId]?.height||48,v.extended&&v.id==='hospital'?180:v.id==='mall'?110:b.H||48);
+    const baseY=b.baseY||city.heightAt?.(b.x+b.w/2,b.y+b.h/2)||0;
+    const g=placeholder(modelId,{w:b.w+6,h,d:b.h+6,building:true},{
+      noFallback:true,
+      variant:variantIndex((v.id||'v')+':'+b.x+':'+b.y),
+      enterableRect:b,
+      door:Number.isFinite(v.doorX)?{x:v.doorX,y:v.doorY}:null,
+      isStreamed:v.depth==='studio'||v.id==='hospital'
+    });
+    g.position.set(b.x+b.w/2,baseY,b.y+b.h/2);
+    root.add(g);
+  }
+
+  for(const v of city.venues||[])for(const d of v.weaponDisplays||[])if(d.id==='m240'){const p=placeholder('rifle',{w:d.cell.w-4,h:7,d:d.cell.d-4},{fallback:d.model});p.position.y=d.cell.top+1.5;d.model.position.y-=p.position.y;d.stand.add(p);}
+  const extra=[];
+  const base=city.militaryBase;if(base){extra.push({id:'tank',x:base.x+base.w-120,y:base.y+base.h*.46,w:72,d:42,h:28,rect:base});}
+  const studio=city.depthVenues?.find(v=>v.depth==='studio');if(studio){for(const [i,id]of ['king','armor'].entries())extra.push({id,x:studio.b.x+30+i*35,y:studio.b.y+studio.b.h-45,w:15,d:15,h:22,rect:studio.b});}
+  const cafe=city.depthVenues?.find(v=>v.depth==='diner');if(cafe)extra.push({id:'table',x:cafe.b.x+40,y:cafe.b.y+cafe.b.h-40,w:18,d:14,h:8,rect:cafe.b});
+  for(const spec of extra){const clear=(x,y)=>{const b=spec.rect,r=Math.max(spec.w,spec.d)/2+3;return x-r>b.x&&x+r<b.x+b.w&&y-r>b.y&&y+r<b.y+b.h&&!blockedCircle(x,y,r)&&!['1','4','9'].includes(String(tileAt(x,y)));};let found=clear(spec.x,spec.y)?{x:spec.x,y:spec.y}:null;if(!found)for(let y=spec.rect.y+40;y<spec.rect.y+spec.rect.h-30&&!found;y+=20)for(let x=spec.rect.x+40;x<spec.rect.x+spec.rect.w-30;x+=20)if(clear(x,y)){found={x,y};break;}if(!found)continue;spec.x=found.x;spec.y=found.y;const m=placeholder(spec.id,{w:spec.w,d:spec.d,h:spec.h});m.position.set(spec.x,city.heightAt(spec.x,spec.y)||0,spec.y);root.add(m);city.uploadPropSolids??=[];city.uploadPropSolids.push({x:spec.x-spec.w/2,y:spec.y-spec.d/2,w:spec.w,h:spec.d});}
+  return r;
+};
+
+function isPlayerEnteringOrInside(e){
+  if(e.isStreamed&&window.level29Streamed?.active)return true;
+  if(!e.enterableRect||!player)return false;
+  const b=e.enterableRect;
+  if(player.x>b.x-10&&player.x<b.x+b.w+10&&player.y>b.y-10&&player.y<b.y+b.h+10)return true;
+  if(e.door&&Math.hypot(player.x-e.door.x,player.y-e.door.y)<46)return true;
+  return false;
+}
+
+function process(){
+  if(!scene||!player||!city?.world||state!=='play')return;
+  if(owner!==city){clear(true);return;}
+  for(let i=entries.length-1;i>=0;i--){
+    const e=entries[i];
+    if(attachedTo(e.g,scene,vmScene))continue;
+    disposeVariant(e.asset);disposeVariant(e.lod);
+    for(const m of [e.asset,e.lod])m?.parent?.remove(m);
+    if(e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});
+    entries.splice(i,1);
+  }
+  const q=limits(level29Graphics.quality),position=new THREE.Vector3(),distance=e=>{if(e.id==='rifle'&&weaponSource?.visible)return 0;e.g.getWorldPosition(position);return Math.max(0,position.distanceTo(camera.position)-Math.max(e.box.w,e.box.d)/2);},attached=entries.filter(e=>attachedTo(e.g,scene,vmScene)),near=attached.filter(e=>distance(e)<q.near).sort((a,b)=>distance(a)-distance(b)),selected=near.slice(0,q.resident),wanted=new Set(selected.map(e=>e.id));
+  for(const id of [...cache.keys()])if(!wanted.has(id)&&!attached.some(e=>e.id===id&&distance(e)<q.near*1.25))retire(id);
+  if(cache.size>=q.resident)for(const id of [...cache.keys()])if(!wanted.has(id)){retire(id);break;}
+  for(const e of attached){
+    const hiddenInterior=isPlayerEnteringOrInside(e),full=selected.includes(e)&&!!e.asset&&!hiddenInterior;
+    if(e.asset)e.asset.visible=full;
+    if(e.lod)e.lod.visible=!full&&!hiddenInterior;
+    if(e.fallback)e.fallback.visible=!full&&!e.lod&&!hiddenInterior;
+    if(!e.lod&&lodCache.has(e.id)){
+      e.lod=fit(THREE,lodCache.get(e.id),e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
+      e.g.add(e.lod);
+      e.lod.visible=!full&&!hiddenInterior;
+      if(e.fallback)e.fallback.visible=false;
+    }
+  }
+  for(const e of selected){
+    if(cache.has(e.id)){
+      if(!e.asset){
+        e.asset=fit(THREE,cache.get(e.id).template,e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
+        e.g.add(e.asset);
+        if(e.lod)e.lod.visible=false;
+        if(e.fallback)e.fallback.visible=false;
+      }
+      continue;
+    }
+    if(active||failed.has(e.id))continue;
+    active++;const sourceCity=city,token=epoch,id=e.id;
+    loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{if(token!==epoch||city!==sourceCity||cache.size>=q.resident){release(d.scene);return;}cache.set(id,{template:d.scene});}).catch(err=>{failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}).finally(()=>active--);
+    break;
+  }
+  if(!active)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1200).sort((a,b)=>distance(a)-distance(b))){
+    if(lodCache.has(e.id)||failed.has(e.id+'-lod'))continue;
+    active++;const token=epoch,id=e.id;
+    loader.loadAsync('models/optimized/'+id+'-lod.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>failed.add(id+'-lod')).finally(()=>active--);
+    break;
+  }
+}
 
 let weaponSource=null;const sync=syncViewModel;syncViewModel=function(){sync.apply(this,arguments);const host=typeof gun!=='undefined'?gun:null;if(host&&host!==weaponSource){weaponSource=host;replaceHost('rifle',host,{w:4,h:7,d:23},-Math.PI/2);}};
 const make=makeCarMesh;makeCarMesh=function(c){const m=make.apply(this,arguments);if(c.type==='truck'){replaceHost('box-truck',m,{w:c.spec.len,h:30,d:c.spec.wid},0,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}if(c.type==='pickup'){replaceHost('pickup',m,{w:c.spec.len,h:22,d:c.spec.wid},Math.PI/2,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}return m;};
 const blocked=blockedCircle;blockedCircle=function(x,y,r){if((city?.uploadPropSolids||[]).some(b=>hitRect(x,y,r,b)))return true;return blocked.apply(this,arguments);};
-const tick=update;update=function(){tick.apply(this,arguments);if(frame-last>=30){last=frame;process();}};
-window.level29ImportedAssets={placeholder,fit,limits,PLACEMENTS,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};addEventListener('pagehide',()=>clear());
+const tick=update;update=function(){tick.apply(this,arguments);if(frame-last>=10){last=frame;process();}};
+window.level29ImportedAssets={placeholder,fit,limits,PLACEMENTS,VENUE_MODEL_MAP,modelForVenue,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};
+addEventListener('pagehide',()=>clear());
 })();
