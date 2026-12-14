@@ -114,14 +114,21 @@ function figParts(){
   hairCap.scale(1.04, 1.06, 1.04); hairCap.translate(0, -2.2, 0);
   const longHair = new THREE.SphereGeometry(2.4, 16, 10, -Math.PI * .5, Math.PI, 0, Math.PI * .8);
   longHair.scale(1, 1.75, 1.05);
+  // Shared curved profiles preserve the existing rig pivots and draw count.
+  // Radii blend the waist, chest and sleeve cuffs instead of straight tubes.
+  const profile = (points) => new THREE.LatheGeometry(points.map(([r,y]) => new THREE.Vector2(r,y)),12);
+  const torso = profile([[0,-3.6],[.78,-3.6],[.88,-2.9],[.86,-1.7],[.95,.2],[1,1.7],[.93,2.8],[.64,3.6],[0,3.6]]);
+  const leg = profile([[0,-3.7],[1.15,-3.7],[1.22,-2.8],[1.36,-.5],[1.5,1.9],[1.6,3.2],[1.45,3.7],[0,3.7]]);
+  const sleeve = profile([[0,-1.9],[1.03,-1.9],[1.13,-1.5],[1.28,.6],[1.2,1.45],[.8,1.9],[0,1.9]]);
+  const shoe = sph(1,12,8);shoe.scale(2.15,.65,1.35);
   FIG = {
-    leg: cyl(1.6, 1.22, 7.4, 12), knee: sph(1.32, 10, 8), shoe: new THREE.BoxGeometry(4.3, 1.3, 2.7), toe: cyl(1.35, 1.35, 2.7, 10),
+    leg, knee: sph(1.32, 10, 8), shoe, toe: cyl(1.35, 1.35, 2.7, 10),
     hips: cyl(1, .95, 2.4, 14), belt: cyl(1, 1, .75, 14), buckle: new THREE.BoxGeometry(.3, .6, .9),
-    torso: cyl(1, .84, 7.2, 16), shoulder: sph(1.48, 12, 8), neck: cyl(.92, 1, 1.8, 10),
+    torso, shoulder: sph(1.48, 12, 8), neck: cyl(.92, 1, 1.8, 10),
     head: sph(1, 20, 14), ear: sph(1, 8, 6), nose: sph(1,12,8), jaw: sph(1, 14, 8),
     humanEye: sph(1,12,8), iris: sph(1,10,8), lip: sph(1,12,6), cheek: sph(1,12,8),
     eyeW: new THREE.BoxGeometry(.18, .5, .72), pupil: new THREE.BoxGeometry(.14, .38, .36), brow: new THREE.BoxGeometry(.18, .22, .95), mouth: new THREE.BoxGeometry(.16, .2, 1.05),
-    sleeve: cyl(1.3, 1.12, 3.8, 12), elbow: sph(1.08, 10, 8), forearm: cyl(1.02, .84, 3.6, 10), hand: sph(.95, 10, 8),
+    sleeve, elbow: sph(1.08, 10, 8), forearm: cyl(1.02, .84, 3.6, 10), hand: sph(.95, 10, 8),
     detail: new THREE.BoxGeometry(1,1,1), scarMat: lam('#563d36'), socketMat: lam('#26332d'),
     hairCap, longHair, zEye: new THREE.BoxGeometry(.4, .8, .9),
     shoeMat: lam('#1a1a1c'), soleMat: lam('#d8d4ca'), beltMat: lam('#231c16'), buckleMat: lam('#c9a44a', { name:'belt buckle metal',emissive: 0x2a1e00 }),
