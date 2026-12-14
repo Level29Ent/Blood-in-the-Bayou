@@ -81,9 +81,39 @@ function schemes(id){return VARIANT_BUILDINGS.has(id)?BUILDING_SCHEMES:VARIANT_V
 function variantIndex(seed,count=4){let h=2166136261;for(const ch of String(seed)){h=Math.imul(h^ch.charCodeAt(0),16777619);}return (h>>>0)%count;}
 function applyVariant(T,root,id,index){const list=schemes(id),scheme=list[((index%list.length)+list.length)%list.length];if(!scheme)return root;root.userData.variantName=scheme.name;root.userData.variantIndex=index;root.userData.variantMaterials=[];if(scheme.name==='original')return root;const owned=new Map();root.traverse(o=>{if(!o.isMesh||!o.material)return;const clone=m=>{if(owned.has(m))return owned.get(m);const v=m.clone();if(v.color&&!v.transparent&&!/glass|window|tire|wheel|lamp|light/i.test(v.name)){v.color.multiply(new T.Color(scheme.tint));if(scheme.roughness!==undefined&&'roughness'in v)v.roughness=scheme.roughness;}owned.set(m,v);return v;};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material);});root.userData.variantMaterials=[...owned.values()];return root;}
 function disposeVariant(root){for(const m of root?.userData.variantMaterials||[])m.dispose();if(root)root.userData.variantMaterials=[];}
-function fit(T,template,box,turn=0,variant=null){const outer=new T.Group(),m=template.clone(true);m.rotation.order='YXZ';m.rotation.y=turn;if(box.rotateX)m.rotation.x=box.rotateX;if(box.rotateZ)m.rotation.z=box.rotateZ;m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=Math.min(box.w/Math.max(s.x,.001),box.d/Math.max(s.z,.001),box.h/Math.max(s.y,.001));m.position.set(-c.x,-b.min.y,-c.z);if(box.fill){outer.scale.set(box.w/Math.max(s.x,.001),box.h/Math.max(s.y,.001),box.d/Math.max(s.z,.001));}else{outer.scale.setScalar(scale);if(box.building)outer.scale.y=box.h/Math.max(s.y,.001);}outer.add(m);outer.userData.modelScale=scale;outer.userData.importedPBR=true;outer.traverse(o=>{if(o.isMesh){o.userData.noBatch=true;o.castShadow=false;}});if(variant)applyVariant(T,outer,variant.id,variant.index);return outer;}
+function fixMaterials(root){
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.userData.noBatch=true;
+    o.castShadow=false;
+    for(const m of Array.isArray(o.material)?o.material:[o.material]){
+      if(!m)continue;
+      if('metalness'in m)m.metalness=Math.min(m.metalness??0,0.15);
+      if('roughness'in m)m.roughness=Math.max(m.roughness??0.75,0.55);
+      if(m.map&&m.color)m.color.setHex(0xffffff);
+    }
+  });
+}
+function fit(T,template,box,turn=0,variant=null){
+  const outer=new T.Group(),m=template.clone(true);
+  m.rotation.order='YXZ';m.rotation.y=turn;
+  if(box.rotateX)m.rotation.x=box.rotateX;
+  if(box.rotateZ)m.rotation.z=box.rotateZ;
+  m.updateMatrixWorld(true);
+  const b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),
+  scale=Math.min(box.w/Math.max(s.x,.001),box.d/Math.max(s.z,.001),box.h/Math.max(s.y,.001));
+  m.position.set(-c.x,-b.min.y,-c.z);
+  if(box.fill){outer.scale.set(box.w/Math.max(s.x,.001),box.h/Math.max(s.y,.001),box.d/Math.max(s.z,.001));}
+  else{outer.scale.setScalar(scale);if(box.building)outer.scale.y=box.h/Math.max(s.y,.001);}
+  outer.add(m);
+  outer.userData.modelScale=scale;
+  outer.userData.importedPBR=true;
+  fixMaterials(outer);
+  if(variant)applyVariant(T,outer,variant.id,variant.index);
+  return outer;
+}
 function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p===vm)return true;return false;}
-function limits(q){return q==='high'?{near:1100,resident:14}:q==='medium'?{near:850,resident:10}:{near:650,resident:6};}
+function limits(q){return q==='high'?{near:1200,resident:18}:q==='medium'?{near:950,resident:14}:{near:750,resident:10};}
 if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
 
 const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;
@@ -136,34 +166,27 @@ function placeholder(id,box,options={}){
 
 function replaceHost(id,host,box,turn,variant=null){if(host.userData.importedAdapter)return;host.userData.importedAdapter=true;const fallback=new THREE.Group(),keep=host.userData.muzzle;for(const child of [...host.children])if(child!==keep)fallback.add(child);host.add(placeholder(id,box,{fallback,turn,variant}));}
 
+const CITY_BLOCK_MODELS=['abandoned','warehouse','bayou-cafe','trust-bank','fresh-market','bonnie-showroom','creole-apothecary','iron-gym','police-station','fire-station','bayou-university'];
+const HOME_MODELS=['modern-house','wooden-house','safe-house'];
+
 function assignBuildings(c){
   let n=0;
   const reserved=[c.zoo,c.farm,c.themePark?.rect,c.airportParcel,c.militaryBase].filter(Boolean);
   for(const b of c.buildings){
-    if(b.venue||b.kind!=='normal'||b.w<70||b.h<70||reserved.some(r=>b.x<r.x+r.w&&b.x+b.w>r.x&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;
-    b.uploadAsset=['abandoned','warehouse'][n++];
-    if(n===2)break;
-  }
-  if(n<3&&window.level29DistrictPlanning){
-    const industrial=c.southernVenues?.find(v=>v.southern==='scrap')?.b||{x:4600,y:1900,w:128,h:128};
-    for(;n<3;n++){
-      const id=['abandoned','warehouse','upload-bf86'][n],reserved2=[...c.buildings,...c.features,c.farm,c.zoo,c.beach,c.militaryBase,c.themePark?.rect,c.airportParcel,c.recreationParcel].filter(b=>b&&b.w&&b.h),r=level29DistrictPlanning.nearest(c,128,96,{x:industrial.x,y:industrial.y+industrial.h+150},reserved2,{padding:24,maxDistance:2200});
-      if(!r)break;
-      const b={...r,H:id==='upload-bf86'?256/2.4:28,kind:'normal',col:'#82796b',baseY:0,seed:908+n,uploadAsset:id};
-      c.buildings.push(b);
-      for(let y=Math.floor(b.y/32);y<Math.ceil((b.y+b.h)/32);y++)for(let x=Math.floor(b.x/32);x<Math.ceil((b.x+b.w)/32);x++)c.g[y*c.width+x]=T_BLD;
-    }
+    if(b.venue||b.kind!=='normal'||b.w<48||b.h<48||reserved.some(r=>b.x<r.x+r.w&&b.x+b.w>r.x&&b.y<r.y+r.h&&b.y+b.h>r.y))continue;
+    b.uploadAsset=b.H>=60?'apartment':CITY_BLOCK_MODELS[n%CITY_BLOCK_MODELS.length];
+    n++;
   }
   const homes=c.neighborhood?.homes||[];
   let small=0,apartment=0;
   for(const h of homes){
     if(h.apartment){h.H=288;h.uploadFloors=9;}
-    h.uploadAsset=h.apartment?(apartment++%2?'upload-2cd':'apartment'):small<2?['modern-house','wooden-house'][small++]:null;
+    h.uploadAsset=h.apartment?(apartment++%2?'upload-2cd':'apartment'):HOME_MODELS[small++%HOME_MODELS.length];
   }
 }
 
 const gen=genCity;genCity=function(){const c=gen.apply(this,arguments);if(c.world)assignBuildings(c);return c;};
-const building=buildingBox;buildingBox=function(b,h){if(!b.uploadAsset)return building.apply(this,arguments);const old=building.apply(this,arguments),g=placeholder(b.uploadAsset,{w:b.w,h:h,d:b.h,building:true},{fallback:old,variant:variantIndex(b.x+':'+b.y)});g.position.set(b.x+b.w/2,0,b.y+b.h/2);old.position.set(0,h/2,0);return g;};
+const building=buildingBox;buildingBox=function(b,h){if(!b.uploadAsset)return building.apply(this,arguments);const old=building.apply(this,arguments),g=placeholder(b.uploadAsset,{w:b.w,h:h,d:b.h,building:true,fill:true},{fallback:old,variant:variantIndex(b.x+':'+b.y)});g.position.set(b.x+b.w/2,0,b.y+b.h/2);old.position.set(0,h/2,0);return g;};
 
 const build=buildCity;buildCity=function(){
   clear(true);
@@ -175,7 +198,7 @@ const build=buildCity;buildCity=function(){
   cityGroup.add(root);
 
   for(const h of (city.neighborhood?.homes||[]).filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
-    const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true},{variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
+    const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true,fill:true},{variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
     g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);
     g.userData.apartment=h.apartment;
     root.add(g);
@@ -262,15 +285,15 @@ function process(){
       }
       continue;
     }
-    if(active>=3||failed.has(e.id))continue;
+    if(active>=4||failed.has(e.id))continue;
     active++;const sourceCity=city,token=epoch,id=e.id;
     loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{if(token!==epoch||city!==sourceCity||cache.size>=q.resident){release(d.scene);return;}cache.set(id,{template:d.scene});}).catch(err=>{failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}).finally(()=>active--);
   }
-  if(active<3)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1400).sort((a,b)=>distance(a)-distance(b))){
+  if(active<4)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1600).sort((a,b)=>distance(a)-distance(b))){
     if(lodCache.has(e.id)||failed.has(e.id+'-lod'))continue;
     active++;const token=epoch,id=e.id;
     loader.loadAsync('models/optimized/'+id+'-lod.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>failed.add(id+'-lod')).finally(()=>active--);
-    if(active>=3)break;
+    if(active>=4)break;
   }
 }
 
