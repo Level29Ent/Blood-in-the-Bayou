@@ -85,7 +85,7 @@ function fit(T,template,box,turn=0,variant=null){const outer=new T.Group(),m=tem
 function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p===vm)return true;return false;}
 function limits(q){return q==='high'?{near:900,resident:10}:q==='medium'?{near:700,resident:6}:{near:500,resident:3};}
 if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
-if(window.level29OriginalModels){return;}
+
 
 const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;
 const loader=new BayouAssets.GLTFLoader(THREE.DefaultLoadingManager);
