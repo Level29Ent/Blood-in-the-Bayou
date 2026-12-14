@@ -32,7 +32,7 @@ function mounting(v){
  const roof=v.roof,roofDepth=roof?.geometry?.parameters?.height;
  const underside=Number.isFinite(roofDepth)?roof.position.y-roofDepth/2:52;
  const height=7,base=v.id==='mall'?103:underside-7;
- return {x:v.doorX,y:base,z:v.doorY+4.8,width:Math.max(20,v.b.w-18),height};
+ return {x:v.doorX,y:base,z:v.doorY+.3,width:Math.max(20,v.b.w-18),height};
 }
 if(typeof module!=='undefined')module.exports={shapes};if(typeof window==='undefined')return;
 const builder=buildVenue;

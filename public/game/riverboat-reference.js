@@ -34,7 +34,13 @@ B(white,37,16,32,52,105,0);B(wood,43,2,37,52,114,0);for(const side of[-1,1])for(
 // Open-spoked wheel retains the existing isolated animation root.
 for(const x of[-92,102]){B(white,.7,23,.7,x,103,0);for(let i=0;i<7;i++)B(i%2?white:red,15,1.1,.15,x-7.5,111-i*1.1,0);B(mat('#344c72'),6,4,.25,x-11,109.5,.15);for(let i=0;i<6;i++)B(white,.5,.5,.3,x-13+i%3*1.5,110.5-Math.floor(i/3)*1.5,.3);}
 const wheel=new T.Group();wheel.name='Natchez stern paddlewheel';wheel.position.set(-140,14,0);boat.add(wheel);const W=kit(T,wheel);for(const z of[-39,39]){W.emit(W.torus,red,22,22,22,0,0,z);for(let i=0;i<12;i++){const a=i*Math.PI/6;W.rod(red,[0,0,z],[Math.cos(a)*22,Math.sin(a)*22,z],.55);}}for(let i=0;i<16;i++){const a=i*Math.PI/8;W.emit(W.cube,red,3,5,82,Math.cos(a)*22,Math.sin(a)*22,0,0,0,a);}W.finish();
-const gangway=new T.Mesh(new T.BoxGeometry(66,2,24),wood);gangway.name='Natchez boarding gangway';gangway.position.set(158,2,0);boat.add(gangway);for(const z of[-11,11]){B(white,66,.8,.8,158,12,z);for(let x=128;x<190;x+=7)B(white,.6,10,.6,x,7,z);}for(const z of[-43,43]){const label=options.label?.(boat,'NATCHEZ',138,12,0,59,z,'#a7352b');if(label&&z<0)label.rotation.y=Math.PI;}
+const gangway=new T.Mesh(new T.BoxGeometry(66,2,24),wood);gangway.name='Natchez boarding gangway';gangway.position.set(158,2,0);boat.add(gangway);for(const z of[-11,11]){B(white,66,.8,.8,158,12,z);for(let x=128;x<190;x+=7)B(white,.6,10,.6,x,7,z);}
+// Fixed cabin fascia: the first cabin wall is at ±40.5, the second at ±36.5.
+for(const side of[-1,1]){
+ const name=options.label?.(boat,'NATCHEZ',138,6,0,62,side*36.8,'#a7352b');
+ const company=options.label?.(boat,'NATCHEZ SHRIMP CO.',96,5,0,33,side*40.8,'#e4cf9b');
+ for(const label of [name,company])if(label&&side<0)label.rotation.y=Math.PI;
+}
 K.finish();boat.userData={floors,wheel,natchezReference:true};return boat;}
 const api={plan,buildDeck,buildExterior};if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.level29RiverboatReference=api;
 })();
