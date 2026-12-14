@@ -3,9 +3,18 @@
 function mood({night=false,heat=0,enemies=0,clubDistance=Infinity,swamp=false}={}){return {crickets:night&&swamp?.045:0,siren:heat>=2?.025:0,bass:Math.max(0,1-clubDistance/220)*.035,intensity:Math.max(0,Math.min(1,heat/5+enemies*.07))};}
 const api={mood};if(typeof module!=='undefined')module.exports=api;if(typeof window==='undefined')return;
 let terrainMap=null,forCity=null,route=null,routeKey='',nextRoute=0,clock=0,channels=null,context=null,last=performance.now(),bustHold=0,lastBust=-Infinity,intensity=0;
-const mapEnabled=()=>!window.level29UX?.minimal&&(window.level29UX?.trackers??true);
-const mapActive=()=>mapEnabled()&&!!player&&!player.dead&&state==='play'&&!window.level29Prologue?.active&&!window.level29NolaActivities?.match;
-const mini=document.createElement('canvas');mini.width=180;mini.height=180;mini.id='nolaRouteMap';mini.style.cssText='display:none;position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--hud-status-bottom,200px) + 12px);width:145px;height:145px;background:#183239dd;border:1px solid #aa9b69;z-index:30;touch-action:manipulation';mini.setAttribute('role','button');mini.setAttribute('aria-label','Open interactive city map and set a GPS route');mini.tabIndex=0;mini.onclick=()=>level29Nola.openMap();mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();level29Nola.openMap();}};document.body.appendChild(mini);
+// Navigation is primary HUD, independent of optional arcade/secondary trackers.
+const mapEnabled=()=>!window.level29UX?.minimal;
+const mapActive=()=>mapEnabled()&&!!player&&!player.dead&&state==='play'&&!(typeof showMap!=='undefined'&&showMap)&&!window.level29UX?.modalOpen&&!window.bayouAdActive&&!window.level29NolaActivities?.match;
+const mini=document.createElement('canvas');mini.width=180;mini.height=180;mini.id='nolaRouteMap';mini.style.cssText='display:none;position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--hud-status-bottom,200px) + 12px);width:145px;height:145px;background:#183239dd;border:1px solid #aa9b69;z-index:30;touch-action:manipulation';mini.setAttribute('role','button');mini.setAttribute('aria-label','Open interactive city map and set a GPS route');mini.tabIndex=0;function openHudMap(){
+ if(!mapActive())return;
+ if(typeof mouse!=='undefined')mouse.down=false;
+ if(typeof releaseTouchGesture==='function')releaseTouchGesture();
+ window.level29Bindings?.release?.();
+ level29Nola.openMap();
+}
+mini.onclick=e=>{e.stopPropagation();openHudMap();};mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openHudMap();}};
+for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])mini.addEventListener(type,e=>e.stopPropagation());document.body.appendChild(mini);
 const hint=document.createElement('div');hint.style.cssText='display:none;position:fixed;left:12px;top:190px;z-index:24;color:#e9d7b3;background:#152c31e0;padding:6px;font:11px monospace;max-width:290px;pointer-events:none';document.body.appendChild(hint);
 function clear(){terrainMap=null;route=null;routeKey='';forCity=city;}
 // The generated city's terrain is static. Rasterize one pixel per tile once,
@@ -28,7 +37,7 @@ const music=updateMusic;updateMusic=function(){music.apply(this,arguments);audio
 addEventListener('keydown',e=>{if(e.key==='Tab'&&state==='play'&&!e.repeat&&!e.target?.closest?.('input,textarea,select,button')&&!mpRole){e.preventDefault();e.stopImmediatePropagation();level29Nola.openMap();}},true);
 const draw=render;render=function(){
  const active=mapActive();
- document.documentElement?.style.setProperty('--hud-navigation-height',active?'159px':'0px');
+ document.documentElement?.style.setProperty('--hud-navigation-height',active?'var(--hud-map-space,159px)':'0px');
  draw.apply(this,arguments);
  mini.style.display='none';hint.style.display=bustHold>0&&state==='play'?'block':'none';
  if(!active)return;

@@ -184,7 +184,7 @@
         " Minimalist HUD — health, armor, ammo and action prompts only",
         "minimal",
       );
-      check(" Show secondary trackers, minimap and arcade panels", "trackers");
+      check(" Show secondary trackers and arcade panels", "trackers");
       const pause = document.getElementById("pauseControls");
       if (pause) {
         text("Aim and camera");

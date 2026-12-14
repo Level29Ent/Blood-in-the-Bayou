@@ -1,0 +1,46 @@
+/* Navigation remains primary HUD when secondary trackers are collapsed. */
+:root { --hud-map-space: 159px; }
+#hudMapActions { top: calc(var(--hud-status-bottom, 200px) + var(--hud-navigation-height, 0px) + 8px) !important; }
+#nolaRouteMap { box-sizing: border-box; cursor: pointer; }
+#nolaRouteMap:focus-visible { outline: 3px solid #f1cb70; outline-offset: 2px; }
+body.ux-modal #nolaRouteMap, body.ux-shop #nolaRouteMap,
+body.ux-modal #mobileActionsToggle, body.ux-shop #mobileActionsToggle {
+  visibility: hidden !important;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  :root { --hud-map-space: 124px; }
+  #nolaRouteMap {
+    width: 112px !important; height: 112px !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    top: calc(var(--hud-status-bottom, 162px) + 8px) !important;
+  }
+  #mobileActionsToggle { min-width: 72px; min-height: 44px !important; }
+  #hudPromptStack #interactionTutorial {
+    position: static !important; inset: auto !important; transform: none !important;
+    width: 100% !important; max-height: 24dvh !important;
+    padding: 8px !important; font-size: 12px !important;
+  }
+  /* Never stack two independent teaching cards over the movement controls. */
+  body:has(#interactionTutorial:not([hidden])) #contextTip { display: none !important; }
+  #experienceButton { max-width: 42vw; font-size: 11px; }
+  #hudPromptStack button { min-height: 44px; }
+}
+@media (max-height: 500px) and (max-width: 1100px), (pointer: coarse) and (max-height: 500px) {
+  :root { --hud-map-space: 0px; }
+  #nolaRouteMap {
+    width: 88px !important; height: 88px !important;
+    top: max(48px, env(safe-area-inset-top)) !important;
+    left: calc(50% - 44px) !important; right: auto !important;
+  }
+  #mobileActionsToggle {
+    top: max(48px, env(safe-area-inset-top)) !important;
+    left: calc(50% + 52px) !important; right: auto !important;
+  }
+  #hudPromptStack {
+    width: max(140px, calc(100vw - 400px)) !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    max-height: 30dvh !important;
+  }
+  #contextTip { left: max(10px, env(safe-area-inset-left)) !important; top: 100px; max-width: 25vw; }
+  #experienceButton { bottom: auto !important; top: 8px; left: calc(50% + 52px); right: auto; min-height: 36px; }
+}

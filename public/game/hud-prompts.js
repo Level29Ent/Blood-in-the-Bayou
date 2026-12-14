@@ -15,6 +15,9 @@ for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','touc
 for(const id of ['prologueAction','riverboatControls']){const el=document.getElementById(id);if(el)dock.appendChild(el);}
 const nearby=document.createElement('div');
 nearby.className='hud-prompt-row';nearby.hidden=true;dock.appendChild(nearby);
+// A mobile tutorial is another prompt row, not a fixed card over the joystick.
+const tutorial=document.getElementById('interactionTutorial');
+if(tutorial&&window.matchMedia?.('(max-width:760px),(pointer:coarse)').matches)dock.appendChild(tutorial);
 const rows=new Map();
 window.level29HudPrompts={set(id,text){if(text)rows.set(id,{id,text});}};
 const draw=render;
