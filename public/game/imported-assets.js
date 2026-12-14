@@ -81,18 +81,17 @@ function schemes(id){return VARIANT_BUILDINGS.has(id)?BUILDING_SCHEMES:VARIANT_V
 function variantIndex(seed,count=4){let h=2166136261;for(const ch of String(seed)){h=Math.imul(h^ch.charCodeAt(0),16777619);}return (h>>>0)%count;}
 function applyVariant(T,root,id,index){const list=schemes(id),scheme=list[((index%list.length)+list.length)%list.length];if(!scheme)return root;root.userData.variantName=scheme.name;root.userData.variantIndex=index;root.userData.variantMaterials=[];if(scheme.name==='original')return root;const owned=new Map();root.traverse(o=>{if(!o.isMesh||!o.material)return;const clone=m=>{if(owned.has(m))return owned.get(m);const v=m.clone();if(v.color&&!v.transparent&&!/glass|window|tire|wheel|lamp|light/i.test(v.name)){v.color.multiply(new T.Color(scheme.tint));if(scheme.roughness!==undefined&&'roughness'in v)v.roughness=scheme.roughness;}owned.set(m,v);return v;};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material);});root.userData.variantMaterials=[...owned.values()];return root;}
 function disposeVariant(root){for(const m of root?.userData.variantMaterials||[])m.dispose();if(root)root.userData.variantMaterials=[];}
-function fit(T,template,box,turn=0,variant=null){const outer=new T.Group(),m=template.clone(true);m.rotation.order='YXZ';m.rotation.y=turn;if(box.rotateX)m.rotation.x=box.rotateX;if(box.rotateZ)m.rotation.z=box.rotateZ;m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=Math.min(box.w/Math.max(s.x,.001),box.d/Math.max(s.z,.001),box.h/Math.max(s.y,.001));m.position.set(-c.x,-b.min.y,-c.z);outer.scale.setScalar(scale);if(box.building)outer.scale.y=box.h/Math.max(s.y,.001);outer.add(m);outer.userData.modelScale=scale;outer.userData.importedPBR=true;outer.traverse(o=>{if(o.isMesh){o.userData.noBatch=true;o.castShadow=false;}});if(variant)applyVariant(T,outer,variant.id,variant.index);return outer;}
+function fit(T,template,box,turn=0,variant=null){const outer=new T.Group(),m=template.clone(true);m.rotation.order='YXZ';m.rotation.y=turn;if(box.rotateX)m.rotation.x=box.rotateX;if(box.rotateZ)m.rotation.z=box.rotateZ;m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=Math.min(box.w/Math.max(s.x,.001),box.d/Math.max(s.z,.001),box.h/Math.max(s.y,.001));m.position.set(-c.x,-b.min.y,-c.z);if(box.fill){outer.scale.set(box.w/Math.max(s.x,.001),box.h/Math.max(s.y,.001),box.d/Math.max(s.z,.001));}else{outer.scale.setScalar(scale);if(box.building)outer.scale.y=box.h/Math.max(s.y,.001);}outer.add(m);outer.userData.modelScale=scale;outer.userData.importedPBR=true;outer.traverse(o=>{if(o.isMesh){o.userData.noBatch=true;o.castShadow=false;}});if(variant)applyVariant(T,outer,variant.id,variant.index);return outer;}
 function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p===vm)return true;return false;}
-function limits(q){return q==='high'?{near:900,resident:10}:q==='medium'?{near:700,resident:6}:{near:500,resident:3};}
+function limits(q){return q==='high'?{near:1100,resident:14}:q==='medium'?{near:850,resident:10}:{near:650,resident:6};}
 if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
-
 
 const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;
 const loader=new BayouAssets.GLTFLoader(THREE.DefaultLoadingManager);
 
 function release(template){const geos=new Set(),mats=new Set(),textures=new Set();template.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures)x.dispose();}
 function retire(id){const item=cache.get(id);if(!item)return;for(const e of entries)if(e.id===id&&e.asset){e.asset.parent?.remove(e.asset);disposeVariant(e.asset);e.asset=null;if(e.fallback)e.fallback.visible=!e.lod;if(e.lod)e.lod.visible=true;}release(item.template);cache.delete(id);}
-function clear(preserveWeapon=false){epoch++;for(const id of [...cache.keys()])retire(id);for(const e of entries)if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);}for(const t of lodCache.values())release(t);lodCache.clear();const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];for(const e of entries)if(!kept.includes(e)&&e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.length=0;entries.push(...kept);owner=city;}
+function clear(preserveWeapon=false){epoch++;for(const id of [...cache.keys()])retire(id);for(const e of entries){if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);}if(e.venue?.mesh)e.venue.mesh.visible=true;}for(const t of lodCache.values())release(t);lodCache.clear();const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];for(const e of entries)if(!kept.includes(e)&&e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.length=0;entries.push(...kept);owner=city;}
 
 function placeholder(id,box,options={}){
   const g=new THREE.Group();
@@ -129,7 +128,8 @@ function placeholder(id,box,options={}){
     turn:options.turn??PLACEMENTS[id]?.turn??0,
     enterableRect:options.enterableRect||null,
     door:options.door||null,
-    isStreamed:!!options.isStreamed
+    isStreamed:!!options.isStreamed,
+    venue:options.venue||null
   });
   return g;
 }
@@ -174,8 +174,7 @@ const build=buildCity;buildCity=function(){
   root.name='Imported Hi3D buildings and venues';
   cityGroup.add(root);
 
-  // Neighborhood homes and apartments (enterable via streamed-interiors)
-  for(const h of city.neighborhood.homes.filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
+  for(const h of (city.neighborhood?.homes||[]).filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
     const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true},{variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
     g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);
     g.userData.apartment=h.apartment;
@@ -192,12 +191,13 @@ const build=buildCity;buildCity=function(){
     const b=v.b;
     const h=Math.max(PLACEMENTS[modelId]?.height||48,v.extended&&v.id==='hospital'?180:v.id==='mall'?110:b.H||48);
     const baseY=b.baseY||city.heightAt?.(b.x+b.w/2,b.y+b.h/2)||0;
-    const g=placeholder(modelId,{w:b.w+6,h,d:b.h+6,building:true},{
+    const g=placeholder(modelId,{w:b.w+6,h,d:b.h+6,building:true,fill:true},{
       noFallback:true,
       variant:variantIndex((v.id||'v')+':'+b.x+':'+b.y),
       enterableRect:b,
       door:Number.isFinite(v.doorX)?{x:v.doorX,y:v.doorY}:null,
-      isStreamed:v.depth==='studio'||v.id==='hospital'
+      isStreamed:v.depth==='studio'||v.id==='hospital',
+      venue:v
     });
     g.position.set(b.x+b.w/2,baseY,b.y+b.h/2);
     root.add(g);
@@ -236,15 +236,17 @@ function process(){
   for(const id of [...cache.keys()])if(!wanted.has(id)&&!attached.some(e=>e.id===id&&distance(e)<q.near*1.25))retire(id);
   if(cache.size>=q.resident)for(const id of [...cache.keys()])if(!wanted.has(id)){retire(id);break;}
   for(const e of attached){
-    const hiddenInterior=isPlayerEnteringOrInside(e),full=selected.includes(e)&&!!e.asset&&!hiddenInterior;
+    const hiddenInterior=isPlayerEnteringOrInside(e),full=selected.includes(e)&&!!e.asset&&!hiddenInterior,hasLod=!!e.lod&&!hiddenInterior;
     if(e.asset)e.asset.visible=full;
-    if(e.lod)e.lod.visible=!full&&!hiddenInterior;
+    if(e.lod)e.lod.visible=!full&&hasLod;
     if(e.fallback)e.fallback.visible=!full&&!e.lod&&!hiddenInterior;
+    if(e.venue?.mesh)e.venue.mesh.visible=hiddenInterior||(!full&&!hasLod);
     if(!e.lod&&lodCache.has(e.id)){
       e.lod=fit(THREE,lodCache.get(e.id),e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
       e.g.add(e.lod);
       e.lod.visible=!full&&!hiddenInterior;
       if(e.fallback)e.fallback.visible=false;
+      if(e.venue?.mesh&&!hiddenInterior)e.venue.mesh.visible=false;
     }
   }
   for(const e of selected){
@@ -252,21 +254,23 @@ function process(){
       if(!e.asset){
         e.asset=fit(THREE,cache.get(e.id).template,e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
         e.g.add(e.asset);
+        const hiddenInterior=isPlayerEnteringOrInside(e);
+        e.asset.visible=!hiddenInterior;
         if(e.lod)e.lod.visible=false;
         if(e.fallback)e.fallback.visible=false;
+        if(e.venue?.mesh)e.venue.mesh.visible=hiddenInterior;
       }
       continue;
     }
-    if(active||failed.has(e.id))continue;
+    if(active>=3||failed.has(e.id))continue;
     active++;const sourceCity=city,token=epoch,id=e.id;
     loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{if(token!==epoch||city!==sourceCity||cache.size>=q.resident){release(d.scene);return;}cache.set(id,{template:d.scene});}).catch(err=>{failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}).finally(()=>active--);
-    break;
   }
-  if(!active)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1200).sort((a,b)=>distance(a)-distance(b))){
+  if(active<3)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1400).sort((a,b)=>distance(a)-distance(b))){
     if(lodCache.has(e.id)||failed.has(e.id+'-lod'))continue;
     active++;const token=epoch,id=e.id;
     loader.loadAsync('models/optimized/'+id+'-lod.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>failed.add(id+'-lod')).finally(()=>active--);
-    break;
+    if(active>=3)break;
   }
 }
 
