@@ -274,7 +274,7 @@ function frameRoom(g,b,y,col){part(g,b.w,2,b.h,b.x+b.w/2,y,b.y+b.h/2,col);}
 function wall(g,q,floor,h,col){part(g,q.w,h,q.h,q.x+q.w/2,floor+h/2,q.y+q.h/2,col);}
 function tower(c){
   resident=c.residence;if(!resident)return;
-  const b=resident.b,g=new THREE.Group();g.name='level29-residence';cityGroup.add(g);
+  const b=resident.b,g=new THREE.Group();g.name='level29-residence';cityGroup.add(g);if(b.importedReplacement)window.level29ImportedAssets?.protectLot(g,b);
   const glass=canvasTex(512,512,(ctx,w,h)=>{ctx.fillStyle='#29424f';ctx.fillRect(0,0,w,h);for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){ctx.fillStyle=(x/32+y/32)%3?'#476975':'#d5b674';ctx.fillRect(x+2,y+3,28,26);ctx.fillStyle='#1e343f';ctx.fillRect(x+2,y+3,10,26);}});
   const glassMat=h=>{const t=glass.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,Math.max(.2,h/340));return new THREE.MeshStandardMaterial({map:t,roughness:.3,metalness:.45,emissive:0x1b1608,emissiveMap:t,emissiveIntensity:isNight()?1.4:.25});};
   const gm=glassMat(420);
@@ -393,7 +393,7 @@ function batchStatic(root,skip,target){
   root.updateMatrixWorld(true);
   const buckets=new Map(),rep=new Map(),remove=[];const _v=new THREE.Vector3(),_n=new THREE.Matrix3(),_m=new THREE.Matrix4();
   const keep=new Set(skip);
-  function ancestorKept(o){for(let p=o;p&&p!==root;p=p.parent)if(keep.has(p))return true;return false;}
+  function ancestorKept(o){for(let p=o;p&&p!==root;p=p.parent)if(keep.has(p)||p.userData.importedLot)return true;return false;}
   function add(geo,matrix,material,cx,cz){
     const sig=matSig(material);if(!rep.has(sig))rep.set(sig,material);
     const key=sig+'#'+Math.floor(cx/1100)+','+Math.floor(cz/1100);let b=buckets.get(key);if(!b){b={sig,pos:[],nor:[],uv:[],indices:[]};buckets.set(key,b);}
@@ -402,7 +402,7 @@ function batchStatic(root,skip,target){
     return emit;
   }
   root.traverse(o=>{
-    if(!o.isMesh||o===root||ancestorKept(o)||o.name.startsWith('hidden:')||o.userData.noBatch)return;
+    if(!o.isMesh||o===root||root.userData.importedLot||ancestorKept(o)||o.name.startsWith('hidden:')||o.userData.noBatch)return;
     // Keep authored cube instances compact on mobile; the final spatial pass partitions them.
     if(window.level29MobileBudget?.mobile&&o.userData.staticWorldBatch)return;
     const mats=Array.isArray(o.material)?o.material:[o.material];
