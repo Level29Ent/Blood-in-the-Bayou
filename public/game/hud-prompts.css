@@ -12,10 +12,10 @@
   width: min(440px, calc(100vw - 32px));
   max-height: 38dvh;
   overflow: auto;
-  pointer-events: auto;
+  pointer-events: none;
 }
 #hudPromptStack[hidden], #hudPromptStack [hidden] { display: none !important; }
-#hudPromptStack > * { flex: 0 0 auto; box-sizing: border-box; }
+#hudPromptStack > * { flex: 0 0 auto; box-sizing: border-box; pointer-events: auto; }
 #hudPromptStack #prologueAction,
 #hudPromptStack #riverboatControls {
   position: static !important;

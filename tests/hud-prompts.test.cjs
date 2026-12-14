@@ -9,11 +9,11 @@ test('only one nearby action occupies a row; story contact takes priority over b
  rows.delete('downtown');assert.deepEqual(select(rows,false).map(r=>r.id),['boat']);
  rows.delete('boat');assert.deepEqual(select(rows,false),[]);
 });
-function setup(){
+function setup(mobile=false){
  const nodes={};function node(){return {children:[],hidden:false,style:{},setAttribute(){},addEventListener(){},appendChild(n){this.children.push(n);},textContent:''};}
  const action=nodes.prologueAction=node(),casino=nodes.riverboatControls=node();
- action.hidden=true;
- const c={window:null,document:{createElement:node,getElementById:id=>nodes[id],body:{appendChild(n){nodes[n.id]=n;}}},getComputedStyle:el=>({display:el.hidden?'none':'block'}),state:'play',showMap:false,player:{dead:false},render(){for(const [k,v] of c.submissions)c.level29HudPrompts.set(k,v);},submissions:[]};
+ action.hidden=true;nodes.interactionTutorial=node();
+ const c={window:null,matchMedia:()=>({matches:mobile}),document:{createElement:node,getElementById:id=>nodes[id],body:{appendChild(n){nodes[n.id]=n;}}},getComputedStyle:el=>({display:el.hidden?'none':'block'}),state:'play',showMap:false,player:{dead:false},render(){for(const [k,v] of c.submissions)c.level29HudPrompts.set(k,v);},submissions:[]};
  c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/hud-prompts.js','utf8'),c);
  return {c,dock:nodes.hudPromptStack,action,casino};
 }
@@ -34,4 +34,11 @@ test('remaining nearby canvas hints submit to the same layout owner',()=>{
   const s=fs.readFileSync('public/game/'+file+'.js','utf8');assert.ok(s.includes("level29HudPrompts?.set('"+id+"'"));
  }
  const page=fs.readFileSync('public/game/index.html','utf8');assert.ok(page.indexOf('hud-prompts.js')>page.indexOf('landing-polish.js'));
+});
+
+test('mobile tutorial shares the prompt flow instead of covering controls; desktop stays independent',()=>{
+ const mobile=setup(true),desktop=setup(false);
+ assert.equal(mobile.dock.children.length,4);
+ assert.equal(mobile.dock.children[3],mobile.c.document.getElementById('interactionTutorial'));
+ assert.equal(desktop.dock.children.length,3);
 });

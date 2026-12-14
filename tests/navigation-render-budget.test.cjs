@@ -9,7 +9,7 @@ function harness(route=null){
  function canvas(){
   const paints=[];
   const ctx={fillRect(...rect){stats.tiles++;if(paints.length<12)paints.push({color:this.fillStyle,rect});},drawImage(...args){stats.images.push(args);},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},fillText(){}};
-  const node={style:{},paints,ctx,setAttribute(){},getContext:()=>ctx};canvases.push(node);return node;
+  const node={style:{},paints,ctx,setAttribute(){},addEventListener(){},getContext:()=>ctx};canvases.push(node);return node;
  }
  const c={window:null,document:{createElement:canvas,body:{appendChild(){}},documentElement:{style:{setProperty(){}}}},performance:{now:()=>0},addEventListener(){},render(){},update(){},updateMusic(){},player:{x:3200,y:3200},state:'play',city:{width:240,height:208,get(){stats.reads++;return 1;}},missionTarget:()=>null,level29Nola:{sites:[],waypoint:route?{x:6000,y:3200}:null},level29UX:{trackers:true},level29NolaActivityCore:{route(){stats.paths++;return route;}},survivors:[],terrainHeight(){stats.heights++;return 0;},project(){stats.projects++;return {x:1,y:1};},cx:{save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}};
  c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/nola-navigation-audio.js','utf8'),c);
@@ -34,7 +34,7 @@ test('new city invalidates the terrain cache and inactive maps do no work',()=>{
  c.state='play';c.render();const old=stats.images.at(-1)?.[0];
  c.city={width:4,height:3,get(){stats.reads++;return 4;}};c.render();
  assert.equal(stats.reads,240*208+12);assert.notEqual(stats.images.at(-1)[0],old);
- c.level29UX.trackers=false;c.render();assert.equal(stats.images.length,2);
+ c.level29UX.minimal=true;c.render();assert.equal(stats.images.length,2);
 });
 test('distant GPS segments never query terrain or project into the 3D HUD',()=>{
  const route=Array.from({length:1000},(_,i)=>({x:3200+i*32,y:3200}));
