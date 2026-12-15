@@ -94,3 +94,26 @@ test('mobile action menu closes and resumes before opening the interactive city 
  nodes.find(n=>n.textContent==='MAP').onclick({stopPropagation(){}});
  assert.equal(opened,1);assert.equal(c.state,'shop');assert.equal(c.showMap,false);assert.equal(c.mouse.down,false);assert.equal(c.keys.w,false);
 });
+
+test('mobile menu switches on-foot view both ways using the saved camera preference',()=>{
+ const nodes=[];function node(){const n={children:[],style:{},hidden:false,setAttribute(){},addEventListener(){},appendChild(child){this.children.push(child);},replaceChildren(){this.children=[];},querySelectorAll:()=>[]};nodes.push(n);return n;}
+ const c={window:null,document:{createElement:node,head:node(),body:node(),querySelector:()=>null,getElementById:()=>null,exitPointerLock(){}},MutationObserver:class{observe(){}},matchMedia:()=>({matches:true}),addEventListener(){},update(){},state:'play',mouse:{down:true},keys:{w:true},mpRole:null};
+ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/mobile-layout-fix.js','utf8'),c);
+ // Camera loads after the mobile layout module: discover it when the menu opens.
+ let toggles=0;c.level29ThirdPerson={enabled:false,toggle(){assert.equal(c.state,'play');this.enabled=!this.enabled;toggles++;}};
+ const section=nodes.find(n=>n.children.some(child=>child.id==='mobileActionsPanel')).children.find(n=>n.id==='mobileActionsPanel').children[0];
+ for(const target of ['THIRD','FIRST']){
+  c.level29MobileLayout.open();assert.equal(c.state,'pause');
+  const buttons=section.children.filter(n=>n.textContent?.startsWith('ON-FOOT VIEW'));
+  assert.equal(buttons.length,1);assert.equal(buttons[0].textContent,'ON-FOOT VIEW · SWITCH TO '+target+' PERSON');
+  buttons[0].onclick({stopPropagation(){}});assert.equal(c.state,'play');assert.equal(c.level29ThirdPerson.enabled,target==='THIRD');
+  assert.equal(c.mouse.down,false);assert.equal(c.keys.w,false);
+ }
+ assert.equal(toggles,2);
+ // Multiplayer menus do not pause or change their state when switching.
+ c.mpRole='host';c.level29MobileLayout.open();assert.equal(c.state,'play');
+ section.children.find(n=>n.textContent?.startsWith('ON-FOOT VIEW')).onclick({stopPropagation(){}});
+ assert.equal(c.state,'play');assert.equal(c.level29ThirdPerson.enabled,true);
+ c.level29ThirdPerson=null;c.level29MobileLayout.open();
+ assert.equal(section.children.some(n=>n.textContent?.startsWith('ON-FOOT VIEW')),false);
+});
