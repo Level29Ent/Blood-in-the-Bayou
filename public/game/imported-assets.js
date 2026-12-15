@@ -116,12 +116,30 @@ function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p==
 function limits(q){return q==='high'?{near:1200,resident:18}:q==='medium'?{near:950,resident:14}:{near:750,resident:10};}
 if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
 
-const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set();let active=0,owner=null,last=-1,epoch=0;
+// Keep ownership outside city/save data: geometry must never be serialized into checkpoints.
+const lotRoots=new WeakMap();let buildingLot=null;
+function protectLot(root,lot){
+  if(!root||!lot||root===cityGroup)return;
+  root.userData.importedLot=true;
+  if(!lotRoots.has(lot))lotRoots.set(lot,new Set());
+  lotRoots.get(lot).add(root);
+}
+const entries=[],cache=new Map(),lodCache=new Map(),failed=new Set(),pending=new Set();let active=0,owner=null,last=-1,epoch=0;
 const loader=new BayouAssets.GLTFLoader(THREE.DefaultLoadingManager);
 
 function release(template){const geos=new Set(),mats=new Set(),textures=new Set();template.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures)x.dispose();}
-function retire(id){const item=cache.get(id);if(!item)return;for(const e of entries)if(e.id===id&&e.asset){e.asset.parent?.remove(e.asset);disposeVariant(e.asset);e.asset=null;if(e.fallback)e.fallback.visible=!e.lod;if(e.lod)e.lod.visible=true;}release(item.template);cache.delete(id);}
-function clear(preserveWeapon=false){epoch++;for(const id of [...cache.keys()])retire(id);for(const e of entries){if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);}if(e.venue?.mesh)e.venue.mesh.visible=true;}for(const t of lodCache.values())release(t);lodCache.clear();const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];for(const e of entries)if(!kept.includes(e)&&e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});entries.length=0;entries.push(...kept);owner=city;}
+function restoreProcedural(e){for(const [node,visible]of e.hiddenProcedural){node.visible=visible;}e.hiddenProcedural.clear();}
+function retire(id){const item=cache.get(id);if(!item)return;for(const e of entries)if(e.id===id&&e.asset){e.asset.parent?.remove(e.asset);disposeVariant(e.asset);e.asset=null;syncEntry(e);}release(item.template);cache.delete(id);}
+function clear(preserveWeapon=false){
+  epoch++;
+  for(const e of entries)restoreProcedural(e);
+  for(const id of [...cache.keys()])retire(id);
+  for(const e of entries){if(e.lod){e.lod.parent?.remove(e.lod);disposeVariant(e.lod);e.lod=null;}restoreProcedural(e);}
+  for(const t of lodCache.values())release(t);lodCache.clear();
+  const kept=preserveWeapon?entries.filter(e=>e.id==='rifle'&&typeof vmScene!=='undefined'&&attachedTo(e.g,vmScene,null)):[];
+  for(const e of entries)if(!kept.includes(e)&&e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});
+  entries.length=0;entries.push(...kept);owner=city;
+}
 
 function placeholder(id,box,options={}){
   const g=new THREE.Group();
@@ -159,7 +177,9 @@ function placeholder(id,box,options={}){
     enterableRect:options.enterableRect||null,
     door:options.door||null,
     isStreamed:!!options.isStreamed,
-    venue:options.venue||null
+    venue:options.venue||null,
+    lot:options.lot||options.enterableRect||options.venue?.b||null,
+    detailed:false,hiddenProcedural:new Map()
   });
   return g;
 }
@@ -177,19 +197,48 @@ function assignBuildings(c){
     b.uploadAsset=b.H>=60?'apartment':CITY_BLOCK_MODELS[n%CITY_BLOCK_MODELS.length];
     n++;
   }
+  for(const v of [...(c.venues||[]),...(c.depthVenues||[]),...(c.southernVenues||[])])if(v?.b)v.b.importedReplacement=true;
   const homes=c.neighborhood?.homes||[];
   let small=0,apartment=0;
   for(const h of homes){
     if(h.apartment){h.H=288;h.uploadFloors=9;}
+    if(c.treme?.homes.includes(h)&&!h.apartment){h.uploadAsset=null;continue;}
     h.uploadAsset=h.apartment?(apartment++%2?'upload-2cd':'apartment'):HOME_MODELS[small++%HOME_MODELS.length];
   }
 }
 
 const gen=genCity;genCity=function(){const c=gen.apply(this,arguments);if(c.world)assignBuildings(c);return c;};
-const building=buildingBox;buildingBox=function(b,h){if(!b.uploadAsset)return building.apply(this,arguments);const old=building.apply(this,arguments),g=placeholder(b.uploadAsset,{w:b.w,h:h,d:b.h,building:true,fill:true},{fallback:old,variant:variantIndex(b.x+':'+b.y)});g.position.set(b.x+b.w/2,0,b.y+b.h/2);old.position.set(0,h/2,0);return g;};
+const building=buildingBox;buildingBox=function(b,h){
+  if(!b.uploadAsset)return building.apply(this,arguments);
+  const before=new Set(typeof cityGroup==='undefined'?[]:cityGroup?.children),old=building.apply(this,arguments);
+  const g=placeholder(b.uploadAsset,{w:b.w,h,d:b.h,building:true,fill:true},{fallback:old,lot:b,variant:variantIndex(b.x+':'+b.y)});
+  // Retain the authored facade (including Natchez/building-kit children) as the fallback.
+  // Keep its original relative transform, including ground elevation.
+  g.position.set(b.x+b.w/2,b.baseY||0,b.y+b.h/2);
+  old.position.sub(g.position);
+  if(typeof cityGroup!=='undefined')for(const node of cityGroup?.children||[])if(!before.has(node))protectLot(node,b);
+  return g;
+};
+// Mark venue roots before outer buildCity wrappers can bake them into cityGroup.
+// Capture sibling roofs, frontage walls and standalone signs as well as the interior root.
+if(typeof buildVenue==='function'){
+  const venueBuilder=buildVenue;
+  buildVenue=function(v){
+    if(!city?.world||!v?.b)return venueBuilder.apply(this,arguments);
+    v.b.importedReplacement=true;
+    const before=new Set(cityGroup?.children||[]),previous=buildingLot;buildingLot=v.b;
+    try{return venueBuilder.apply(this,arguments);}
+    finally{
+      buildingLot=previous;
+      for(const node of cityGroup?.children||[])if(!before.has(node))protectLot(node,v.b);
+      protectLot(v.mesh,v.b);protectLot(v.roof,v.b);
+    }
+  };
+}
 
 const build=buildCity;buildCity=function(){
   clear(true);
+  for(const b of [...(city?.buildings||[]),...(city?.neighborhood?.homes||[]),...[...(city?.venues||[]),...(city?.depthVenues||[]),...(city?.southernVenues||[])].map(v=>v.b)])if(b)lotRoots.delete(b);
   if(city)city.uploadPropSolids=[];
   const r=build.apply(this,arguments);
   if(!city.world)return r;
@@ -198,7 +247,7 @@ const build=buildCity;buildCity=function(){
   cityGroup.add(root);
 
   for(const h of (city.neighborhood?.homes||[]).filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
-    const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true,fill:true},{variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
+    const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true,fill:true},{noFallback:true,variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
     g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);
     g.userData.apartment=h.apartment;
     root.add(g);
@@ -236,13 +285,43 @@ const build=buildCity;buildCity=function(){
 };
 
 function isPlayerEnteringOrInside(e){
-  if(e.isStreamed&&window.level29Streamed?.active)return true;
+  const streamed=window.level29Streamed?.active;
+  if(e.isStreamed&&streamed?.site?.b===e.enterableRect)return true;
   if(!e.enterableRect||!player)return false;
-  const b=e.enterableRect;
-  if(player.x>b.x-10&&player.x<b.x+b.w+10&&player.y>b.y-10&&player.y<b.y+b.h+10)return true;
-  if(e.door&&Math.hypot(player.x-e.door.x,player.y-e.door.y)<46)return true;
+  const b=e.enterableRect,p=player.car||player;
+  if(p.x>b.x-10&&p.x<b.x+b.w+10&&p.y>b.y-10&&p.y<b.y+b.h+10)return true;
+  if(e.door&&Math.hypot(p.x-e.door.x,p.y-e.door.y)<46)return true;
   return false;
 }
+function syncEntry(e){
+  const inside=isPlayerEnteringOrInside(e);
+  const full=!!e.asset&&e.detailed&&!inside,lod=!!e.lod&&!full&&!inside;
+  if(e.asset)e.asset.visible=full;
+  if(e.lod)e.lod.visible=lod;
+  if(e.fallback)e.fallback.visible=!full&&!lod&&!inside;
+  const hide=full||lod;
+  // A roof may be assigned or reparented after construction; retain explicit references too.
+  if(e.venue){protectLot(e.venue.mesh,e.lot);protectLot(e.venue.roof,e.lot);}
+  if(hide){
+    for(const node of lotRoots.get(e.lot)||[]){
+      if(!e.hiddenProcedural.has(node))e.hiddenProcedural.set(node,node.visible);
+      node.visible=false;
+    }
+  }else{
+    restoreProcedural(e);
+    if(inside&&e.venue?.mesh)e.venue.mesh.visible=true;
+  }
+}
+function syncVisibility(){for(const e of entries)syncEntry(e);}
+// Run at the actual world draw, after roof/LOD controllers have updated their own flags.
+// This also makes doorway swaps immediate rather than waiting ten simulation ticks.
+let rendererOwner=null;
+function hookRenderer(){
+  if(typeof renderer==='undefined'||!renderer||rendererOwner===renderer)return;
+  rendererOwner=renderer;const draw=renderer.render.bind(renderer);
+  renderer.render=function(world){if(world===scene)syncVisibility();return draw.apply(this,arguments);};
+}
+if(typeof render==='function'){const draw=render;render=function(){hookRenderer();return draw.apply(this,arguments);};}
 
 function process(){
   if(!scene||!player||!city?.world||state!=='play')return;
@@ -250,57 +329,55 @@ function process(){
   for(let i=entries.length-1;i>=0;i--){
     const e=entries[i];
     if(attachedTo(e.g,scene,vmScene))continue;
-    disposeVariant(e.asset);disposeVariant(e.lod);
+    restoreProcedural(e);disposeVariant(e.asset);disposeVariant(e.lod);
     for(const m of [e.asset,e.lod])m?.parent?.remove(m);
     if(e.fallback)e.fallback.traverse(o=>{if(o.userData.importOwned){o.geometry?.dispose();o.material?.dispose();}});
     entries.splice(i,1);
   }
-  const q=limits(level29Graphics.quality),position=new THREE.Vector3(),distance=e=>{if(e.id==='rifle'&&weaponSource?.visible)return 0;e.g.getWorldPosition(position);return Math.max(0,position.distanceTo(camera.position)-Math.max(e.box.w,e.box.d)/2);},attached=entries.filter(e=>attachedTo(e.g,scene,vmScene)),near=attached.filter(e=>distance(e)<q.near).sort((a,b)=>distance(a)-distance(b)),selected=near.slice(0,q.resident),wanted=new Set(selected.map(e=>e.id));
+  const q=limits(level29Graphics.quality),position=new THREE.Vector3(),distances=new Map();
+  const attached=entries.filter(e=>attachedTo(e.g,scene,vmScene));
+  for(const e of attached){e.g.getWorldPosition(position);distances.set(e,e.id==='rifle'&&weaponSource?.visible?0:Math.max(0,position.distanceTo(camera.position)-Math.max(e.box.w,e.box.d)/2));}
+  const distance=e=>distances.get(e),near=attached.filter(e=>distance(e)<q.near).sort((a,b)=>distance(a)-distance(b));
+  // Props have their own slots/cache budget. A held rifle or fleet must not evict apartments.
+  const propLimit=4,selected=near.filter(e=>BUILDINGS.has(e.id)).slice(0,q.resident).concat(near.filter(e=>!BUILDINGS.has(e.id)).slice(0,propLimit));
+  const selectedSet=new Set(selected),wanted=new Set(selected.map(e=>e.id));
+  const categorySize=id=>[...cache.keys()].filter(k=>BUILDINGS.has(k)===BUILDINGS.has(id)).length;
+  const capacity=id=>BUILDINGS.has(id)?q.resident:propLimit;
   for(const id of [...cache.keys()])if(!wanted.has(id)&&!attached.some(e=>e.id===id&&distance(e)<q.near*1.25))retire(id);
-  if(cache.size>=q.resident)for(const id of [...cache.keys()])if(!wanted.has(id)){retire(id);break;}
+  for(const e of selected)if(!cache.has(e.id)&&categorySize(e.id)>=capacity(e.id)){
+    const stale=[...cache.keys()].find(id=>BUILDINGS.has(id)===BUILDINGS.has(e.id)&&!wanted.has(id));if(stale)retire(stale);
+  }
   for(const e of attached){
-    const hiddenInterior=isPlayerEnteringOrInside(e),full=selected.includes(e)&&!!e.asset&&!hiddenInterior,hasLod=!!e.lod&&!hiddenInterior;
-    if(e.asset)e.asset.visible=full;
-    if(e.lod)e.lod.visible=!full&&hasLod;
-    if(e.fallback)e.fallback.visible=!full&&!e.lod&&!hiddenInterior;
-    if(e.venue?.mesh)e.venue.mesh.visible=hiddenInterior||(!full&&!hasLod);
+    e.detailed=selectedSet.has(e);
     if(!e.lod&&lodCache.has(e.id)){
-      e.lod=fit(THREE,lodCache.get(e.id),e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
-      e.g.add(e.lod);
-      e.lod.visible=!full&&!hiddenInterior;
-      if(e.fallback)e.fallback.visible=false;
-      if(e.venue?.mesh&&!hiddenInterior)e.venue.mesh.visible=false;
+      e.lod=fit(THREE,lodCache.get(e.id),e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});e.g.add(e.lod);
     }
   }
   for(const e of selected){
     if(cache.has(e.id)){
-      if(!e.asset){
-        e.asset=fit(THREE,cache.get(e.id).template,e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});
-        e.g.add(e.asset);
-        const hiddenInterior=isPlayerEnteringOrInside(e);
-        e.asset.visible=!hiddenInterior;
-        if(e.lod)e.lod.visible=false;
-        if(e.fallback)e.fallback.visible=false;
-        if(e.venue?.mesh)e.venue.mesh.visible=hiddenInterior;
-      }
+      if(!e.asset){e.asset=fit(THREE,cache.get(e.id).template,e.box,e.turn,e.variant===null?null:{id:e.id,index:e.variant});e.g.add(e.asset);}
       continue;
     }
-    if(active>=4||failed.has(e.id))continue;
-    active++;const sourceCity=city,token=epoch,id=e.id;
-    loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{if(token!==epoch||city!==sourceCity||cache.size>=q.resident){release(d.scene);return;}cache.set(id,{template:d.scene});}).catch(err=>{failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}).finally(()=>active--);
+    if(active>=4||pending.has(e.id)||failed.has(e.id))continue;
+    active++;const sourceCity=city,token=epoch,id=e.id,key=id;pending.add(key);
+    loader.loadAsync('models/optimized/'+id+'.glb').then(d=>{
+      if(token!==epoch||city!==sourceCity||categorySize(id)>=capacity(id)){release(d.scene);return;}
+      cache.set(id,{template:d.scene});
+    }).catch(err=>{if(token===epoch){failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}}).finally(()=>{pending.delete(key);active--;});
   }
   if(active<4)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1600).sort((a,b)=>distance(a)-distance(b))){
-    if(lodCache.has(e.id)||failed.has(e.id+'-lod'))continue;
-    active++;const token=epoch,id=e.id;
-    loader.loadAsync('models/optimized/'+id+'-lod.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>failed.add(id+'-lod')).finally(()=>active--);
+    const key=e.id+'-lod';if(lodCache.has(e.id)||pending.has(key)||failed.has(key))continue;
+    active++;const token=epoch,id=e.id;pending.add(key);
+    loader.loadAsync('models/optimized/'+key+'.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>{if(token===epoch)failed.add(key);}).finally(()=>{pending.delete(key);active--;});
     if(active>=4)break;
   }
+  syncVisibility();
 }
 
 let weaponSource=null;const sync=syncViewModel;syncViewModel=function(){sync.apply(this,arguments);const host=typeof gun!=='undefined'?gun:null;if(host&&host!==weaponSource){weaponSource=host;replaceHost('rifle',host,{w:4,h:7,d:23},-Math.PI/2);}};
 const make=makeCarMesh;makeCarMesh=function(c){const m=make.apply(this,arguments);if(c.type==='truck'){replaceHost('box-truck',m,{w:c.spec.len,h:30,d:c.spec.wid},0,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}if(c.type==='pickup'){replaceHost('pickup',m,{w:c.spec.len,h:22,d:c.spec.wid},Math.PI/2,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}return m;};
 const blocked=blockedCircle;blockedCircle=function(x,y,r){if((city?.uploadPropSolids||[]).some(b=>hitRect(x,y,r,b)))return true;return blocked.apply(this,arguments);};
 const tick=update;update=function(){tick.apply(this,arguments);if(frame-last>=10){last=frame;process();}};
-window.level29ImportedAssets={placeholder,fit,limits,PLACEMENTS,VENUE_MODEL_MAP,modelForVenue,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};
+window.level29ImportedAssets={protectLot,get buildingLot(){return buildingLot;},placeholder,fit,limits,PLACEMENTS,VENUE_MODEL_MAP,modelForVenue,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};
 addEventListener('pagehide',()=>clear());
 })();
