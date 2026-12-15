@@ -5,15 +5,15 @@ const vm=require('node:vm');
 
 function navigation(){
  const elements=[],properties={};
- const ctx={drawImage(){},clearRect(){},fillRect(){},beginPath(){},arc(){},fill(){},fillText(){}};
+ const ctx={drawImage(){},clearRect(){},fillRect(){},beginPath(){},arc(){},fill(){},fillText(){},moveTo(){},lineTo(){},stroke(){}};
  const c={window:null,document:{createElement:()=>({style:{},setAttribute(){},addEventListener(){},getContext:()=>ctx}),body:{appendChild(n){elements.push(n);}},documentElement:{style:{setProperty(k,v){properties[k]=v;}}}},performance:{now:()=>0},addEventListener(){},render(){},update(){},updateMusic(){},player:{x:48,y:48,dead:false},state:'play',city:{width:4,height:4,get:()=>1},missionTarget:()=>null,level29Nola:{sites:[],waypoint:null},level29UX:{trackers:true,minimal:false},level29NolaActivityCore:{route:()=>null},survivors:[]};
  c.window=c;vm.createContext(c);
  vm.runInContext(fs.readFileSync('public/game/nola-navigation-audio.js','utf8'),c);
  return {c,map:elements[0],properties};
 }
-test('navigation map stays visible without secondary trackers and honors minimal/dialog state and reserves space below the complete status stack',()=>{
+test('navigation map stays visible without secondary trackers and honors minimal/dialog state below mission text',()=>{
  const {c,map,properties}=navigation();
- assert.ok(map.style.cssText.includes('var(--hud-status-bottom,200px) + 12px'));
+ assert.ok(map.style.cssText.includes('var(--hud-mission-bottom,128px) + 12px'));
  c.level29UX.trackers=false;c.level29Prologue={active:true};
  c.render();assert.equal(map.style.display,'block');assert.equal(c.level29NolaNavigation.ownsMap,true);assert.equal(properties['--hud-navigation-height'],'var(--hud-map-space,159px)');
  for(const mode of ['minimal','pause','dead','pit']){
@@ -72,18 +72,21 @@ test('HUD map hides for full map, app dialogs, ads, death and shops and releases
   c.render();assert.equal(map.style.display,'none',mode);assert.equal(properties['--hud-navigation-height'],'0px',mode);
  }
 });
-test('late mobile stylesheet reserves map space, safe areas and separate landscape lanes',()=>{
+test('left map clears landscape missions, notches, joystick and touch buttons',()=>{
  const css=fs.readFileSync('public/game/mobile-hud.css','utf8'),html=fs.readFileSync('public/game/index.html','utf8');
  assert.ok(html.indexOf('mobile-hud.css')>html.indexOf('hud-prompts.css'));
- assert.ok(css.includes('--hud-map-space: 124px'));assert.ok(css.includes('--hud-map-space: 0px'));
- assert.ok(css.includes('env(safe-area-inset-right)'));assert.ok(css.includes('env(safe-area-inset-left)'));
+ assert.ok(css.includes('--hud-map-space: 0px'));assert.ok(!css.includes('50% - 44px'));
+ assert.ok(css.includes('left: max(10px, env(safe-area-inset-left)) !important'));
+ assert.ok(css.includes('var(--hud-mission-bottom, 128px) + 128px'));
  assert.ok(css.includes('calc(100vw - 400px)'));assert.ok(css.includes('body:has(#interactionTutorial:not([hidden])) #contextTip'));
- // Landscape map occupies the center upper lane; joystick and touch grid occupy bottom corners.
- for(const [w,h]of [[568,320],[667,375],[844,390],[932,430],[1024,480]]){
-  const map={left:w/2-44,right:w/2+44,top:48,bottom:136};
-  const promptWidth=Math.max(140,w-400),prompt={left:(w-promptWidth)/2,right:(w+promptWidth)/2};
-  assert.ok(map.left>136);assert.ok(map.right<w-190);assert.ok(map.bottom<h-144);
-  assert.ok(prompt.left>=136&&prompt.right<=w-190);
+ const {hudLayout}=require('../public/game/mobile-viewport');
+ for(const [w,h]of [[568,320],[667,375],[844,390],[932,430],[1024,480]])for(const inset of [0,44,59]){
+  const map={left:Math.max(10,inset),right:Math.max(10,inset)+88,top:12,bottom:100},layout=hudLayout(w,h,inset);
+  assert.ok(layout.missionLeft>=map.right+16);
+  assert.ok(layout.missionLeft+layout.missionWidth<w-18-layout.statusWidth);
+  assert.ok(map.bottom<h-132,'map above landscape joystick');
+  assert.ok(map.bottom+8+44<h-132,'menu below map clears joystick');
+  assert.ok(map.right<w-190,'map left of action grid');
  }
 });
 test('mobile action menu closes and resumes before opening the interactive city map',()=>{

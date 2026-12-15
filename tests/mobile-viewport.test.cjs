@@ -12,7 +12,7 @@ test('portrait weapon fits the lower right without changing weapon or muzzle coo
  }
 });
 test('mission text and status occupy separate columns on narrow phones and in landscape',()=>{
- for(const [w,h]of [[320,568],[360,740],[390,760],[430,844],[844,390]]){const l=hudLayout(w,h);assert.ok(18+l.missionWidth<w-18-l.statusWidth);assert.ok(l.missionWidth>=100);assert.ok(l.lineHeight>=l.missionFont);}
+ for(const [w,h]of [[320,568],[360,740],[390,760],[430,844],[844,390]]){const l=hudLayout(w,h);assert.ok(l.missionLeft+l.missionWidth<w-18-l.statusWidth);assert.ok(l.missionWidth>=100);assert.ok(l.lineHeight>=l.missionFont);}
  assert.equal(hudLayout(1280,800).statusWidth,190);
 });
 test('long mission, area and banner labels fit their allotted width',()=>{
@@ -20,4 +20,14 @@ test('long mission, area and banner labels fit their allotted width',()=>{
  for(const text of ['FRENCH QUARTER','FRENCH QUARTER · CHARTRES ST & ST. CHARLES AVE','A LONG MISSION TITLE']){
   const size=fitText(ctx,text,32,280,'900 ');assert.ok(size<=32);ctx.font='900 '+size+'px font';assert.ok(ctx.measureText(text).width<=280.001);
  }
+});
+
+test('notch clearance refreshes on rotation without a computed-style read per HUD frame',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),events={};let inset=44,reads=0;
+ const c={window:{},document:{documentElement:{style:{setProperty(){}}}},getComputedStyle(){reads++;return {getPropertyValue:()=>String(inset)+'px'};},addEventListener(type,fn){events[type]=fn;}};
+ vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/mobile-viewport.js','utf8'),c);
+ const layout=c.window.level29MobileViewport.hudLayout;
+ for(let i=0;i<60;i++)assert.equal(layout(844,390).missionLeft,148);
+ assert.equal(reads,1);inset=59;events.resize();assert.equal(layout(844,390).missionLeft,163);
+ assert.equal(layout(390,844).missionLeft,18);assert.equal(reads,2);
 });

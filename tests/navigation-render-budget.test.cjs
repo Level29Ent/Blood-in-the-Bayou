@@ -4,11 +4,11 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 function harness(route=null){
- const stats={reads:0,tiles:0,images:[],heights:0,projects:0,paths:0};
+ const stats={reads:0,tiles:0,images:[],heights:0,projects:0,paths:0,labels:[],arrows:[]};
  const canvases=[];
  function canvas(){
   const paints=[];
-  const ctx={fillRect(...rect){stats.tiles++;if(paints.length<12)paints.push({color:this.fillStyle,rect});},drawImage(...args){stats.images.push(args);},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},fillText(){}};
+  const ctx={fillRect(...rect){stats.tiles++;if(paints.length<12)paints.push({color:this.fillStyle,rect});},drawImage(...args){stats.images.push(args);},clearRect(){},beginPath(){},moveTo(x,y){stats.arrows.push([x,y]);},lineTo(){},stroke(){},arc(){},fill(){},fillText(text){stats.labels.push({text,color:this.fillStyle,font:this.font});}};
   const node={style:{},paints,ctx,setAttribute(){},addEventListener(){},getContext:()=>ctx};canvases.push(node);return node;
  }
  const c={window:null,document:{createElement:canvas,body:{appendChild(){}},documentElement:{style:{setProperty(){}}}},performance:{now:()=>0},addEventListener(){},render(){},update(){},updateMusic(){},player:{x:3200,y:3200},state:'play',city:{width:240,height:208,get(){stats.reads++;return 1;}},missionTarget:()=>null,level29Nola:{sites:[],waypoint:route?{x:6000,y:3200}:null},level29UX:{trackers:true},level29NolaActivityCore:{route(){stats.paths++;return route;}},survivors:[],terrainHeight(){stats.heights++;return 0;},project(){stats.projects++;return {x:1,y:1};},cx:{save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}};
@@ -49,4 +49,13 @@ test('cached terrain preserves road, bridge, water and land colors at tile coord
  const layer=stats.images[0][0];assert.equal(layer.width,3);assert.equal(layer.height,2);
  assert.deepEqual(layer.paints.map(p=>p.color),['#6c7c7b','#6c7c7b','#235870','#294c3d','#294c3d','#294c3d']);
  assert.deepEqual(layer.paints.map(p=>p.rect),[[0,0,1,1],[1,0,1,1],[2,0,1,1],[0,1,1,1],[1,1,1,1],[2,1,1,1]]);
+});
+
+test('north-up map shows walking and vehicle headings with readable compact labels',()=>{
+ const {c,stats}=harness();c.view={yaw:0};c.render();assert.deepEqual(stats.arrows.at(-1),[99,90]);
+ assert.ok(stats.labels.some(l=>l.text==='N'&&l.font==='bold 16px sans-serif'));
+ assert.ok(stats.labels.some(l=>l.text==='MAP · TAP TO OPEN'&&l.font==='bold 13px sans-serif'));
+ c.view.yaw=Math.PI/2;c.render();assert.ok(Math.abs(stats.arrows.at(-1)[0]-90)<1e-8);assert.equal(stats.arrows.at(-1)[1],99);
+ c.player.car={x:3300,y:3400,a:Math.PI};c.render();assert.deepEqual(stats.arrows.at(-1),[81,90]);
+ c.player.car.a=NaN;c.render();assert.ok(stats.arrows.at(-1).every(Number.isFinite));
 });

@@ -17,10 +17,12 @@ function fitViewmodel(camera,width,height){
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
  return scale;
 }
-function hudLayout(width,height){
+let safeLeft=0;
+function hudLayout(width,height,leftInset=safeLeft){
  const small=width<700||height<500;
  const statusWidth=small?Math.min(140,Math.max(100,width*.34)):190;
- return {statusWidth,missionWidth:small?Math.max(100,width-statusWidth-44):430,missionFont:small?12:14,lineHeight:small?16:18};
+ const missionLeft=height<500?Math.max(10,leftInset)+104:18;
+ return {missionLeft,statusWidth,missionWidth:small?Math.max(100,width-statusWidth-missionLeft-26):430,missionFont:small?12:14,lineHeight:small?16:18};
 }
 function fitText(ctx,text,size,maxWidth,font='800 ',family='Barlow Condensed'){
  ctx.font=font+size+"px '"+family+"'";
@@ -29,5 +31,11 @@ function fitText(ctx,text,size,maxWidth,font='800 ',family='Barlow Condensed'){
 function labelClear(x,y,width,height,missionBottom=160){return x>10&&x<width-10&&y>Math.max(missionBottom+48,height<500?110:190)&&y<height-(height<500?120:230);}
 const api={viewportSize,fitViewmodel,hudLayout,fitText,labelClear};
 if(typeof module!=='undefined')module.exports=api;
-if(typeof window!=='undefined')window.level29MobileViewport=api;
+if(typeof window!=='undefined'){
+ window.level29MobileViewport=api;
+ // Resolve the CSS safe area only on resize, not during every canvas frame.
+ document.documentElement.style.setProperty('--hud-safe-left','env(safe-area-inset-left, 0px)');
+ const readInset=()=>{safeLeft=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-safe-left'))||0;};
+ readInset();addEventListener('resize',readInset);
+}
 })();
