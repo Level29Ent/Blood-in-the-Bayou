@@ -6,7 +6,7 @@ let terrainMap=null,forCity=null,route=null,routeKey='',nextRoute=0,clock=0,chan
 // Navigation is primary HUD, independent of optional arcade/secondary trackers.
 const mapEnabled=()=>!window.level29UX?.minimal;
 const mapActive=()=>mapEnabled()&&!!player&&!player.dead&&state==='play'&&!(typeof showMap!=='undefined'&&showMap)&&!window.level29UX?.modalOpen&&!window.bayouAdActive&&!window.level29NolaActivities?.match;
-const mini=document.createElement('canvas');mini.width=180;mini.height=180;mini.id='nolaRouteMap';mini.style.cssText='display:none;position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--hud-status-bottom,200px) + 12px);width:145px;height:145px;background:#183239dd;border:1px solid #aa9b69;z-index:30;touch-action:manipulation';mini.setAttribute('role','button');mini.setAttribute('aria-label','Open interactive city map and set a GPS route');mini.tabIndex=0;function openHudMap(){
+const mini=document.createElement('canvas');mini.width=180;mini.height=180;mini.id='nolaRouteMap';mini.style.cssText='display:none;position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(var(--hud-mission-bottom,128px) + 12px);width:145px;height:145px;background:#183239dd;border:1px solid #aa9b69;z-index:30;touch-action:manipulation';mini.setAttribute('role','button');mini.setAttribute('aria-label','Open interactive city map and set a GPS route');mini.tabIndex=0;function openHudMap(){
  if(!mapActive())return;
  if(typeof mouse!=='undefined')mouse.down=false;
  if(typeof releaseTouchGesture==='function')releaseTouchGesture();
@@ -68,8 +68,14 @@ const draw=render;render=function(){
   }
  }
  for(const s of level29Nola.sites){const x=90+(s.x-p.x)*scale,y=90+(s.y-p.y)*scale;if(x<3||y<3||x>177||y>177)continue;ctx.fillStyle=s.color;ctx.fillRect(x-2,y-2,4,4);}
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(90,90,3,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#f2db9d';ctx.font='10px sans-serif';ctx.fillText(route?'ROAD / WALK GPS · TAB':target?'NO CONNECTED ROUTE':'CITY MAP · TAP / TAB',6,173);
+ // North stays fixed; the arrow shows the current walking/driving heading.
+ const yaw=player.car?player.car.a:(typeof view!=='undefined'?view.yaw:player.aim),angle=Number.isFinite(yaw)?yaw:0,co=Math.cos(angle),si=Math.sin(angle);
+ ctx.fillStyle='#fff';ctx.strokeStyle='#10212b';ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(90+co*9,90+si*9);ctx.lineTo(90-co*5-si*5,90-si*5+co*5);ctx.lineTo(90-co*2,90-si*2);ctx.lineTo(90-co*5+si*5,90-si*5-co*5);ctx.lineTo(90+co*9,90+si*9);ctx.fill();ctx.stroke();
+ // Opaque label bands stay readable over roads, sites and the GPS line.
+ ctx.fillStyle='#10212b';ctx.fillRect(0,0,25,23);ctx.fillRect(0,155,180,25);
+ ctx.fillStyle='#f2db9d';ctx.font='bold 16px sans-serif';ctx.fillText('N',7,18);
+ ctx.font='bold 13px sans-serif';ctx.fillText(route?'GPS · TAP TO OPEN':target?'NO ROAD ROUTE':'MAP · TAP TO OPEN',6,172);
 };
 const tick=update;update=function(){tick.apply(this,arguments);const now=performance.now(),dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(state!=='play'||!player||player.dead)return;clock+=dt;if(level29Nola.waypoint&&Math.hypot(player.x-level29Nola.waypoint.x,player.y-level29Nola.waypoint.y)<25)level29Nola.setWaypoint(null);if(!mpRole&&heat>=4&&!player.car&&!window.level29Prologue?.active&&!window.level29NolaActivities?.active&&!level29Nola.active&&clock-lastBust>60){const police=city.venues.find(v=>v.id==='police'&&insideVenue(v,player));if(police){bustHold+=dt;hint.style.display='block';hint.textContent='SURRENDER · REMAIN IN STATION '+Math.max(0,3-Math.ceil(bustHold))+'s · LOSE 10% POCKET CASH, BANK SAFE';if(bustHold>=3){const fine=Math.floor(cash*.1);cash-=fine;heat=0;lastBust=clock;bustHold=0;window.level29Save?.save();toast('BUSTED · SURRENDER FINE $'+fine+' · BANK / LOCKERS PROTECTED');}}else bustHold=0;}else bustHold=0;
  // Respectful intimidation is non-lethal: civilian bystanders give the tattooed player space at high heat.

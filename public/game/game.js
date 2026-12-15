@@ -1458,14 +1458,14 @@ function drawHUD(){
   }
   // mission panel top-left
   if (mission&&!minimal&&trackers){
-    const info = mission.info;
-    hudText(info.prologue?'PROLOGUE · OPENING STORY':'MISSION ' + (info.i+1) + ' / ' + CAMPAIGN_TOTAL, 18, 14, 14, '#f4c355');
-    hudText(info.title.toUpperCase(), 18, 30, window.level29MobileViewport.fitText(cx,info.title.toUpperCase(),small?22:28,layout.missionWidth), '#fff');
+    const info = mission.info, missionX = layout.missionLeft;
+    hudText(info.prologue?'PROLOGUE · OPENING STORY':'MISSION ' + (info.i+1) + ' / ' + CAMPAIGN_TOTAL, missionX, 14, 14, '#f4c355');
+    hudText(info.title.toUpperCase(), missionX, 30, window.level29MobileViewport.fitText(cx,info.title.toUpperCase(),small?22:28,layout.missionWidth), '#fff');
     cx.font = "600 " + layout.missionFont + "px 'IBM Plex Mono'";
     const lines = wrap(objective, layout.missionWidth);
-    lines.forEach((l, i) => { cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillText(l, 20, (small ? 58 : 66) + i*layout.lineHeight + 2); cx.fillStyle = '#d7dde0'; cx.fillText(l, 18, (small ? 58 : 66) + i*layout.lineHeight); });
+    lines.forEach((l, i) => { cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillText(l, missionX+2, (small ? 58 : 66) + i*layout.lineHeight + 2); cx.fillStyle = '#d7dde0'; cx.fillText(l, missionX, (small ? 58 : 66) + i*layout.lineHeight); });
     document.documentElement.style.setProperty('--hud-mission-bottom', ((small ? 58 : 66) + lines.length*layout.lineHeight + (mission.phase==='active' && mission.timer>0 ? 30 : 8)) + 'px');
-    if (mission.phase==='active' && mission.timer > 0 && !(info.type==='race' && !mission.started)){ const s = Math.ceil(mission.timer / 60); hudText(Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), 18, (small ? 62 : 72) + lines.length*layout.lineHeight, small ? 22 : 30, s < 20 && frame % 30 < 15 ? '#ff5a4a' : '#fff'); }
+    if (mission.phase==='active' && mission.timer > 0 && !(info.type==='race' && !mission.started)){ const s = Math.ceil(mission.timer / 60); hudText(Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), missionX, (small ? 62 : 72) + lines.length*layout.lineHeight, small ? 22 : 30, s < 20 && frame % 30 < 15 ? '#ff5a4a' : '#fff'); }
   }
   // boss bar
   if (boss && !boss.dead){ const w = Math.min(560, SW - 60), x = (SW - w)/2, by = SH - (small ? 150 : 58); cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillRect(x - 4, by - 22, w + 8, 38); hudText(boss.name, SW/2, by - 20, 14, '#ff8a8a', 'center'); cx.fillStyle = '#3a0a0a'; cx.fillRect(x, by - 2, w, 10); cx.fillStyle = boss.hp < boss.maxHp*.4 ? '#ffea00' : '#e83a3a'; cx.fillRect(x, by - 2, w * boss.hp / boss.maxHp, 10); }
