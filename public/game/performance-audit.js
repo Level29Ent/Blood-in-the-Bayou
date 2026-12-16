@@ -20,15 +20,22 @@ function sampler(){
 if(typeof module!=='undefined')module.exports={sampler};if(typeof window==='undefined')return;
 const history=[];
 const sample=sampler();let previous=0,reported=0,latest=null,context='',contextKey='',panel=null;
+function positionPanel(){
+ if(!panel)return;
+ const settings=state==='menu'?document.getElementById?.('main-view-3'):null,target=settings||document.body;
+ if(target&&panel.parentElement!==target)target.appendChild(panel);
+ panel.style.position=settings?'static':'fixed';panel.style.top='auto';panel.style.bottom='12px';
+ panel.className=settings?'performance-inline':'';
+}
 function setVisible(on){
  if(!panel&&on){panel=document.createElement('pre');panel.id='performanceAudit';panel.style.cssText='position:fixed;left:8px;top:160px;z-index:80;pointer-events:none;background:#08141be0;color:#e4dcad;font:11px monospace;padding:8px;max-width:280px;white-space:pre-wrap';document.body.appendChild(panel);}
- if(panel){panel.hidden=!on;panel.textContent=latest?JSON.stringify(latest,null,2):'Measuring active gameplay · results every 10 seconds';}
+ if(panel){positionPanel();panel.hidden=!on;panel.textContent=latest?JSON.stringify(latest,null,2):'Measuring active gameplay · results every 10 seconds';}
 }
 setVisible(new URLSearchParams(location.search).get('performance')==='1');
 function activity(){return (typeof player!=='undefined'&&player?.car?'driving':typeof player!=='undefined'&&Math.hypot(player?.vx||0,player?.vy||0)>.25?'walking':'standing')+' / '+(window.level29OpenWorld?.interior||window.level29Streamed?.active||window.level29Riverboat?.active?'interior':'outdoors')+' / '+(typeof lightMode!=='undefined'?lightMode:'unknown');}
 const draw=render;
 render=function(){
- const t=performance.now();
+ positionPanel();const t=performance.now();
  try{return draw.apply(this,arguments);}finally{
   const end=performance.now();
   if(state!=='play'||document.hidden||window.bayouAdActive||window.level29UX?.modalOpen||window.level29FirstFrame?.starting){if(previous)sample.take();previous=reported=0;}

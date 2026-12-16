@@ -567,8 +567,8 @@ const spotifyScript=document.createElement('script');spotifyScript.src='https://
 spotifyScript.onerror=mountSpotifyFallback;document.head.appendChild(spotifyScript);
 setTimeout(()=>{if(!spotifyCtl)mountSpotifyFallback();},6000);
 let spotifyWanted=false;
-function spotifyWantedNow(){return stage1RadioEnabled&&soundMode===0&&['play','shop'].includes(state)&&player&&(player.car||window.level29CityLife?.inClub)&&!player.dead;}
-let stage1RadioEnabled=true;window.level29RadioMenu={show(){mountSpotifyFallback();},setEnabled(v){stage1RadioEnabled=!!v;if(!v&&spotifyCtl)spotifyCtl.pause();}};
+function spotifyWantedNow(){return spotifySelected&&stage1RadioEnabled&&soundMode===0&&['play','shop'].includes(state)&&player&&(player.car||window.level29CityLife?.inClub)&&!player.dead;}
+let stage1RadioEnabled=true,spotifySelected=false;window.level29RadioMenu={get active(){return spotifySelected&&stage1RadioEnabled;},show(){spotifySelected=true;mountSpotifyFallback();},setEnabled(v){stage1RadioEnabled=!!v;if(!v&&spotifyCtl)spotifyCtl.pause();}};
 const _baseRadio=updateRadio;
 updateRadio=function(){
   _baseRadio();

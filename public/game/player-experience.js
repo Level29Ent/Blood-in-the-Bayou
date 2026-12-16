@@ -253,7 +253,7 @@
         draw();
       });
       text(
-        "Advanced: U legacy use, Q weapon wheel (hold), T cheat console, F6 bounty dispatch, F7 heist dispatch, F8 flashbang, F9 smoke. These cannot be rebound in this version.",
+        "Advanced: U legacy use, Q weapon wheel (hold), T cheat console, F6 phone texts, F7 scanner leads, F8 flashbang, F9 smoke. These cannot be rebound in this version.",
       );
     }
     if (page === "journal") {
@@ -412,7 +412,7 @@
     if (window.level29CityEvents?.dispatch)
       note(
         "dispatch",
-        "F6 bounty dispatch · F7 heist dispatch. See Journal for routes.",
+        "F6 phone texts · F7 scanner leads. Accept a side job from your phone.",
       );
   };
   const renderBase = render;
