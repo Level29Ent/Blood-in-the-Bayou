@@ -8,7 +8,7 @@ test('prologue follows every requested errand, film and outbreak before original
  assert.deepEqual(S.STAGES.filter(s=>s.video).map(s=>s.video),['dyg3Wbx4iSc','vAZoEoBmff0','jy8lyAr8620']);
 });
 test('legacy campaigns are not forced into the prologue and malformed progress cannot unlock it',()=>{
- for(const v of [null,{}, {v:2,stage:0},{v:1,stage:-1},{v:1,stage:20},{v:1,stage:1.5},{v:1,stage:'18'}])assert.equal(S.restore(v),null);
+ for(const v of [null,{}, {v:3,stage:0},{v:1,stage:-1},{v:1,stage:20},{v:1,stage:1.5},{v:1,stage:'18'}])assert.equal(S.restore(v),null);
  assert.equal(S.active(S.restore(null)),false);assert.equal(S.restore({v:1,stage:19}).stage,19);
 });
 test('interaction cannot remotely collect items or finish escort; Ronnie triggers at about six feet',()=>{

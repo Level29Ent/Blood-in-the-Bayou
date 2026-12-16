@@ -1,5 +1,9 @@
 'use strict';
 (function(){
+const screenplay=typeof window!=='undefined'?window.level29ScreenplayStory:require('./screenplay-story.js');
+const isScreenplay=s=>s?.v===2;
+const stages=s=>isScreenplay(s)?screenplay.STAGES:STAGES;
+const stage=s=>stages(s)[s?.stage]||null;
 const STAGES=[
  {id:'sam',title:'Before the Bayou',site:'samCasino',action:'Talk to Sam Butcher',speaker:'SAM BUTCHER',line:"This city's election is a fuckin' goof. I've got something special planned for this city, and I need your help. Find Ahmad Ervins in Tremé. He's out with the second line."},
  {id:'festival',title:'Find Ahmad',site:'festival',action:'Find Ahmad Ervins in the moving Tremé parade',speaker:'AHMAD ERVINS',line:'Sam needs my help? All right. First, I left my phone at the apartments by the mall. Pick it up and bring it back here.'},
@@ -31,6 +35,7 @@ const BEATS=[
  {first:17,last:18,title:'Survive the outbreak',goal:'Reach Ronniebaby and unlock the main campaign.'}
 ];
 function guidance(s){
+ if(isScreenplay(s))return screenplay.guidance(s);
  if(!active(s))return null;
  const i=BEATS.findIndex(b=>s.stage>=b.first&&s.stage<=b.last),beat=BEATS[i];
  const hints={0:'Board the casino at its landing. Sam is on the gaming deck.',1:'Ahmad moves with the parade; follow the gold marker.',2:'Look outside the apartments by the mall. You must approach on foot.',3:'Return the phone to Ahmad in the parade.',4:'Use the story action to call Sam from here. No return trip needed.',5:'Enter the public library and approach the science shelf.',6:'Take the book back to Sam on the casino deck.',7:'Enter the university and speak to Ahmad.',8:'Walk with Ahmad. If he stops, move closer; he cannot ride with you.',9:'Return to the university for the coat and goggles.',10:'The Science Kit is inside Greenmart, by the checkout.',11:'Speak to Chief Jojo at his service point.',12:'Return all four supplies to Ahmad in the garage alley.',13:'Wait for Ahmad to reach the garage door, then follow him.',14:'Play the garage video, or choose Skip to continue.',15:'Look for Ahmad beside the seated person near the mall entrance.',16:'Play the mall video, or choose Skip to continue.',17:'Stay moving and reach Ronniebaby. His marker is on the second neighborhood street.',18:'Play Ronniebaby’s video to finish the opening, or choose Skip.'};
@@ -38,13 +43,13 @@ function guidance(s){
  return {beat:i+1,total:BEATS.length,title:beat.title,goal:beat.goal,hint:hints[s.stage],supplies:s.stage>=9&&s.stage<=12?needed.map(id=>({id,owned:bag.includes(id)})):[],radio:s.stage===4};
 }
 const ITEMS={2:['phone'],3:[],5:['book'],6:[],9:['coat','goggles'],10:['kit'],11:['honey'],12:[]};
-function restore(value){if(!value||value.v!==1||!Number.isInteger(value.stage)||value.stage<0||value.stage>STAGES.length)return null;return {v:1,stage:value.stage};}
-function fresh(){return {v:1,stage:0};}
+function restore(value){if(!value||![1,2].includes(value.v)||!Number.isInteger(value.stage)||value.stage<0||value.stage>STAGES.length)return null;return {v:value.v,stage:value.stage};}
+function fresh(version=1){return {v:version===2?2:1,stage:0};}
 function active(s){return !!s&&s.stage<STAGES.length;}
 function peaceful(s){return active(s)&&s.stage<17;}
-function step(s,event){if(!active(s))return s;const stage=STAGES[s.stage];if(event!==(stage.video?'videoDone':'interact'))return s;return {v:1,stage:s.stage+1};}
-function inventory(s){const bag=new Set();if(!s)return [];for(let i=0;i<s.stage;i++){if(i===3)bag.delete('phone');else if(i===6)bag.delete('book');else if(i===12)bag.clear();else for(const name of ITEMS[i]||[])bag.add(name);}return [...bag];}
-function canInteract(s,player,target,escort){if(!active(s)||!player||player.dead||player.car||!target)return false;const distance=Math.hypot(player.x-target.x,player.y-target.y);return distance<=(STAGES[s.stage].radius||36)&&(!STAGES[s.stage].escort||!!escort&&Math.hypot(escort.x-target.x,escort.y-target.y)<55);}
+function step(s,event){if(!active(s))return s;const current=stage(s);if(event!==(current.video?'videoDone':'interact'))return s;return {v:s.v,stage:s.stage+1};}
+function inventory(s){if(isScreenplay(s))return [];const bag=new Set();if(!s)return [];for(let i=0;i<s.stage;i++){if(i===3)bag.delete('phone');else if(i===6)bag.delete('book');else if(i===12)bag.clear();else for(const name of ITEMS[i]||[])bag.add(name);}return [...bag];}
+function canInteract(s,player,target,escort){if(!active(s)||!player||player.dead||player.car||!target)return false;const distance=Math.hypot(player.x-target.x,player.y-target.y);return distance<=(stage(s).radius||36)&&(!stage(s).escort||!!escort&&Math.hypot(escort.x-target.x,escort.y-target.y)<55);}
 function embedURL(id,origin){if(!STAGES.some(s=>s.video===id))return null;return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin='+encodeURIComponent(origin);}
 function videoEnded(event,source){if(event.source!==source||event.origin!=='https://www.youtube-nocookie.com')return false;let d=event.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(_){return false;}return d?.event==='onStateChange'&&d.info===0||d?.event==='infoDelivery'&&d.info?.playerState===0;}
 function nearestOpen(point,blocked,max=160){if(!point)return null;for(let r=0;r<=max;r+=8)for(let k=0;k<(r?16:1);k++){const a=k*Math.PI/8,p={x:point.x+Math.cos(a)*r,y:point.y+Math.sin(a)*r};if(!blocked(p.x,p.y,10))return p;}return null;}
@@ -82,6 +87,6 @@ function paradeRoute(nav,start,width,limit=24,extraBlocks=0){
 }
 
 function routePoint(route,distance){if(!route.length)return null;let length=0;const edges=route.map((p,i)=>{const q=route[(i+1)%route.length],n=Math.hypot(q.x-p.x,q.y-p.y);length+=n;return n;});if(!length)return {...route[0],a:0};let d=((distance%length)+length)%length;for(let i=0;i<route.length;i++){if(d<=edges[i]&&edges[i]){const p=route[i],q=route[(i+1)%route.length],t=d/edges[i];return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:Math.atan2(q.y-p.y,q.x-p.x)};}d-=edges[i];}return {...route[0],a:0};}
-const api={BEATS,guidance,STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
+const api={isScreenplay,stages,stage,BEATS,guidance,STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
 if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.level29PrologueStory=api;
 })();
