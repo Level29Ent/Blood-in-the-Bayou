@@ -116,10 +116,12 @@ function attachedTo(root,scene,vm){for(let p=root;p;p=p.parent)if(p===scene||p==
 function limits(q){return q==='high'?{near:1200,resident:18}:q==='medium'?{near:950,resident:14}:{near:750,resident:10};}
 if(typeof module!=='undefined')module.exports={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};if(typeof window==='undefined')return;if(window.level29ImportedReview){window.level29ImportedReview={fit,limits,PLACEMENTS,attachedTo,schemes,variantIndex,applyVariant,disposeVariant,modelForVenue};return;}
 
+// The live game uses authored procedural architecture; prop/vehicle imports remain independent.
+const importBuildings=window.level29ImportedBuildings!==false;
 // Keep ownership outside city/save data: geometry must never be serialized into checkpoints.
 const lotRoots=new WeakMap();let buildingLot=null;
 function protectLot(root,lot){
-  if(!root||!lot||root===cityGroup)return;
+  if(!importBuildings||!root||!lot||root===cityGroup)return;
   root.userData.importedLot=true;
   if(!lotRoots.has(lot))lotRoots.set(lot,new Set());
   lotRoots.get(lot).add(root);
@@ -190,6 +192,11 @@ const CITY_BLOCK_MODELS=['abandoned','warehouse','bayou-cafe','trust-bank','fres
 const HOME_MODELS=['modern-house','wooden-house','safe-house'];
 
 function assignBuildings(c){
+  if(!importBuildings){
+    // Strip transient replacement tags if a generator reuses lot objects.
+    for(const b of [...(c.buildings||[]),...(c.neighborhood?.homes||[]),...[...(c.venues||[]),...(c.depthVenues||[]),...(c.southernVenues||[])].map(v=>v.b)])if(b){delete b.uploadAsset;delete b.importedReplacement;}
+    return;
+  }
   let n=0;
   const reserved=[c.zoo,c.farm,c.themePark?.rect,c.airportParcel,c.militaryBase].filter(Boolean);
   for(const b of c.buildings){
@@ -209,7 +216,7 @@ function assignBuildings(c){
 
 const gen=genCity;genCity=function(){const c=gen.apply(this,arguments);if(c.world)assignBuildings(c);return c;};
 const building=buildingBox;buildingBox=function(b,h){
-  if(!b.uploadAsset)return building.apply(this,arguments);
+  if(!importBuildings||!b.uploadAsset)return building.apply(this,arguments);
   const before=new Set(typeof cityGroup==='undefined'?[]:cityGroup?.children),old=building.apply(this,arguments);
   const g=placeholder(b.uploadAsset,{w:b.w,h,d:b.h,building:true,fill:true},{fallback:old,lot:b,variant:variantIndex(b.x+':'+b.y)});
   // Retain the authored facade (including Natchez/building-kit children) as the fallback.
@@ -224,7 +231,7 @@ const building=buildingBox;buildingBox=function(b,h){
 if(typeof buildVenue==='function'){
   const venueBuilder=buildVenue;
   buildVenue=function(v){
-    if(!city?.world||!v?.b)return venueBuilder.apply(this,arguments);
+    if(!importBuildings||!city?.world||!v?.b)return venueBuilder.apply(this,arguments);
     v.b.importedReplacement=true;
     const before=new Set(cityGroup?.children||[]),previous=buildingLot;buildingLot=v.b;
     try{return venueBuilder.apply(this,arguments);}
@@ -243,10 +250,10 @@ const build=buildCity;buildCity=function(){
   const r=build.apply(this,arguments);
   if(!city.world)return r;
   const root=new THREE.Group();
-  root.name='Imported Hi3D buildings and venues';
+  root.name=importBuildings?'Imported Hi3D buildings and venues':'Imported props';
   cityGroup.add(root);
 
-  for(const h of (city.neighborhood?.homes||[]).filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
+  if(importBuildings)for(const h of (city.neighborhood?.homes||[]).filter(h=>h.uploadAsset&&!(city.treme?.homes.includes(h)&&!h.apartment))){
     const g=placeholder(h.uploadAsset,{w:h.w,h:h.H,d:h.h,building:true,fill:true},{noFallback:true,variant:variantIndex(h.x+':'+h.y),isStreamed:!!h.apartment,enterableRect:h});
     g.position.set(h.x+h.w/2,h.baseY||0,h.y+h.h/2);
     g.userData.apartment=h.apartment;
@@ -256,7 +263,7 @@ const build=buildCity;buildCity=function(){
   // Upgrade ALL enterable venues, businesses, and safehouses with Hi3D .glb exteriors
   const seenVenues=new Set();
   const allVenues=[...(city.venues||[]),...(city.depthVenues||[]),...(city.southernVenues||[])];
-  for(const v of allVenues){
+  if(importBuildings)for(const v of allVenues){
     if(!v||!v.b||seenVenues.has(v.b))continue;
     seenVenues.add(v.b);
     const modelId=modelForVenue(v);
@@ -337,7 +344,7 @@ function process(){
   const q=limits(level29Graphics.quality),position=new THREE.Vector3(),distances=new Map();
   const attached=entries.filter(e=>attachedTo(e.g,scene,vmScene));
   for(const e of attached){e.g.getWorldPosition(position);distances.set(e,e.id==='rifle'&&weaponSource?.visible?0:Math.max(0,position.distanceTo(camera.position)-Math.max(e.box.w,e.box.d)/2));}
-  const distance=e=>distances.get(e),near=attached.filter(e=>distance(e)<q.near).sort((a,b)=>distance(a)-distance(b));
+  const distance=e=>distances.get(e),near=attached.filter(e=>(importBuildings||!BUILDINGS.has(e.id))&&distance(e)<q.near).sort((a,b)=>distance(a)-distance(b));
   // Props have their own slots/cache budget. A held rifle or fleet must not evict apartments.
   const propLimit=4,selected=near.filter(e=>BUILDINGS.has(e.id)).slice(0,q.resident).concat(near.filter(e=>!BUILDINGS.has(e.id)).slice(0,propLimit));
   const selectedSet=new Set(selected),wanted=new Set(selected.map(e=>e.id));
@@ -365,7 +372,7 @@ function process(){
       cache.set(id,{template:d.scene});
     }).catch(err=>{if(token===epoch){failed.add(id);console.warn('Imported asset fallback: '+id,err.message);}}).finally(()=>{pending.delete(key);active--;});
   }
-  if(active<4)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1600).sort((a,b)=>distance(a)-distance(b))){
+  if(importBuildings&&active<4)for(const e of attached.filter(e=>BUILDINGS.has(e.id)&&distance(e)<1600).sort((a,b)=>distance(a)-distance(b))){
     const key=e.id+'-lod';if(lodCache.has(e.id)||pending.has(key)||failed.has(key))continue;
     active++;const token=epoch,id=e.id;pending.add(key);
     loader.loadAsync('models/optimized/'+key+'.glb').then(d=>{if(token!==epoch){release(d.scene);return;}lodCache.set(id,d.scene);}).catch(()=>{if(token===epoch)failed.add(key);}).finally(()=>{pending.delete(key);active--;});
