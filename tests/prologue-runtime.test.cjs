@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),T=require('three');
 const S=require('../public/game/prologue-story.js'),C=require('../public/game/prologue-crowd.js');
 function node(tag='div'){return {tagName:tag.toUpperCase(),style:{},children:[],hidden:false,textContent:'',setAttribute(){},addEventListener(){},appendChild(n){this.children.push(n);n.parentNode=this;return n;},replaceChildren(){this.children=[];},remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(n=>n!==this);},querySelectorAll(selector){return this.children.flatMap(n=>[...(selector==='iframe'&&n.tagName==='IFRAME'?[n]:[]),...n.querySelectorAll(selector)]);},querySelector(selector){return this.querySelectorAll(selector)[0]||null;},getContext(){return {fillRect(){},fillText(){}};},contentWindow:{postMessage(){}}};}
-function harness({boat=false}={}){
+function harness({boat=false,screenplay=false}={}){
  const elements={},events={},saved=[];let now=0,boarded=false,spawnCalls=0,handoffs=0;
  const venue=(id,x,y,other={})=>({id,b:{x,y,w:128,h:128},doorX:x+64,doorY:y+128,stationX:x+64,stationY:y+70,...other});
  const casino=venue('casino',128,128),garage=venue('garage',640,320),university=venue('classroom',320,128,{lotId:'university'}),jojo=venue('cafe',640,640,{storyRole:'jojo'}),mall=venue('mall',128,640);
@@ -9,6 +9,7 @@ function harness({boat=false}={}){
  const nav={mask:new Uint8Array(1600).fill(1),point:k=>({x:(k%40+.5)*32,y:(Math.floor(k/40)+.5)*32}),nearest:(x,y)=>Math.floor(y/32)*40+Math.floor(x/32),walkable:()=>true,goal:(a,x,y)=>({x,y})};
  const scene=new T.Scene(),group=new T.Group();scene.add(group);
  const c={cars:[],level29PedestrianVehicles:require('../public/game/pedestrian-vehicles.js'),THREE:T,URL,window:null,innerWidth:390,innerHeight:760,location:{origin:'https://fixture.test'},performance:{now:()=>now},document:{head:node(),body:node(),createElement(tag){const n=node(tag);Object.defineProperty(n,'id',{set(v){elements[v]=n;},get(){return Object.keys(elements).find(k=>elements[k]===n);}});return n;},querySelectorAll:()=>[],exitPointerLock(){}},addEventListener:(type,fn)=>{(events[type]||=[]).push(fn);},mouse:{down:true},keys:{w:true},touch:{shoot:true},stick:{x:1,y:1},gp:{fire:true},soundMode:0,setSoundMode(v){c.soundMode=v;},rbStopVoice(){},state:'menu',mpRole:null,city,builtCity:city,scene,cityGroup:group,camera:new T.PerspectiveCamera(74,390/760,1,1500),player:{x:0,y:0,maxHp:100,hp:100},view:{},zombies:[],parts:[],heat:3,ronnie:{active:true},rbMesh:null,mission:null,banner:null,missionIdx:0,objective:'',cash:321,up:{rapid:2},console,actx:null,musicBus:null,addSign(){},tileAt:()=>2,blockedCircle:()=>false,snapCamera(){},toast(){},CAMO:['#4b5320'],MAT:{eye:new T.MeshBasicMaterial()},lam:color=>new T.MeshLambertMaterial({color}),level29MobileViewport:require('../public/game/mobile-viewport.js'),level29PrologueStory:S,level29PrologueCrowd:C,level29Navigation:{graph:nav},level29People:{nameplateScale:()=>1},level29TimeOfDay:{setHour(v){c.finalHour=v;}},level29Save:{save(){saved.push(c.level29Prologue?.snapshot);return true;}},level29Riverboat:{get active(){return boarded;},enter(){boarded=true;return true;},leave(){boarded=false;}},level29RonnieReference:{load:()=>Promise.resolve(new T.Group()),install(T,actor,template){actor.userData.referenceModel=template;return true;}},startGame(){c.state='play';c.player={x:0,y:0,maxHp:100,hp:100};c.spawnZombieAt(0,0);c.placeMissionStart();},placeMissionStart(){c.mission={info:{i:0,title:'Original campaign'},phase:'start'};},extraBlips:()=>[],missionTarget(){return c.mission?.start||null;},updateMission(){c.originalMissionTicks=(c.originalMissionTicks||0)+1;},beginMission(){},serviceVenue(){},killPlayer(){c.originalDeath=true;},fireWeapon(){c.fired=true;},spawnZombieAt(x,y){spawnCalls++;const z={x,y,alive:true};c.zombies.push(z);return z;},ambientSpawn(){c.spawnZombieAt(1,1);},render(){c.worldDraws=(c.worldDraws||0)+1;},syncViewModel(){},vmScene:new T.Scene(),syncRonnie(){c.originalRonnie=true;},zombieGoal:(z,x,y)=>({x,y}),update(){c.updateMission();c.ambientSpawn();},buildCity(){},travelTo(){handoffs++;c.zombies=[{alive:true}];c.placeMissionStart();}};
+ if(screenplay)c.level29ScreenplayStory=require('../public/game/screenplay-story');
  c.window=c;vm.createContext(c);const fp=fs.readFileSync('public/game/fp.js','utf8');vm.runInContext(fp.slice(fp.indexOf('let FIG = null;'),fp.indexOf('function makeBoss(')),c);vm.runInContext(fp.slice(fp.indexOf('function poseFigure('),fp.indexOf('// ---------- Cars ----------')),c);c.makeRonnie=()=>c.makeFigure(false);
  vm.runInContext(fs.readFileSync('public/game/prologue-director.js','utf8'),c);
  function update(count=1){for(let i=0;i<count;i++){now+=50;c.update();}}
@@ -98,4 +99,32 @@ test('synchronous startup failure leaves retry available without retaining a fai
 test('buttons retained from a previous game cannot alter a new opening',()=>{
  const h=harness();h.c.startGame(0);h.update();h.moveToTarget();h.c.level29Prologue.interact();const previous=h.elements.prologueModal.children[0].children.find(n=>n.textContent==='CONTINUE');
  h.c.startGame(0);h.update();h.moveToTarget();h.c.level29Prologue.interact();previous.onclick();assert.equal(h.c.level29Prologue.snapshot.stage,0);h.click('CONTINUE');assert.equal(h.c.level29Prologue.snapshot.stage,1);
+});
+
+test('screenplay campaign keeps Ronniebaby playable, retains the moving parade and confirms all movie beats in order',()=>{
+ const h=harness({screenplay:true}),c=h.c;let videos=0;c.level29YouTubeScenes={start(){videos++;throw Error('unrelated video');}};
+ c.startGame(0);h.update();assert.equal(c.level29Prologue.snapshot.v,2);const originalPlayer=c.player;
+ const ids=[],source=require('../public/game/screenplay-story');
+ for(let i=0;i<source.STAGES.length;i++){
+  h.update();assert.equal(c.level29Prologue.snapshot.stage,i);ids.push(c.level29Prologue.stage.id);
+  assert.equal(c.player,originalPlayer);assert.match(c.objective,/YOU ARE RONNIEBABY/);
+  if(i<17){assert.equal(c.level29Prologue.peaceful,true);assert.equal(c.zombies.length,0);}
+  if(i===1){assert.ok(c.level29Prologue.route.length>4);assert.ok(c.level29Prologue.spectators.length>0);assert.equal(c.level29Prologue.actors.ahmad.visible,true);}
+  if(i===16)assert.equal(c.level29Prologue.actors.seated.visible,true);
+  if(i>=17){assert.ok(c.zombies.some(z=>z.storyOperation==='screenplay-first-turn'));assert.equal(c.level29Prologue.peaceful,false);assert.ok(c.zombies.length>0);assert.equal(c.level29Prologue.actors.ronnie,undefined);}
+  c.player.x=-1000;c.player.y=-1000;assert.equal(c.level29Prologue.interact(),false,'remote scene '+i);
+  h.moveToTarget();assert.equal(c.level29Prologue.interact(),true,'scene '+i);assert.equal(c.state,'shop');
+  const old=c.level29Prologue.snapshot.stage;
+  const button=h.elements.prologueModal.children[0].children.find(n=>n.textContent==='CONTINUE');assert.ok(button);button.onclick();button.onclick();assert.equal(c.level29Prologue.snapshot.stage,old+1);
+ }
+ assert.deepEqual(ids,source.STAGES.map(s=>s.id));assert.equal(videos,0);assert.equal(h.handoffs,1);assert.equal(c.level29Prologue.active,false);assert.equal(c.level29Prologue.snapshot.v,2);assert.equal(c.cash,321);assert.equal(c.up.rapid,2);assert.match(c.banner.small,/SURVIVAL CONTINUATION/);
+});
+test('screenplay Continue restores its exact versioned objective while legacy saves retain original errands/videos',()=>{
+ const h=harness({screenplay:true}),c=h.c;
+ for(const n of [0,4,8,13,16,17,19]){c.startGame(0,{resume:true,prologue:{v:2,stage:n}});h.update();assert.equal(c.level29Prologue.snapshot.v,2);assert.equal(c.level29Prologue.snapshot.stage,n);if(n<19)assert.equal(c.level29Prologue.stage.id,require('../public/game/screenplay-story').STAGES[n].id);}
+ c.startGame(0,{resume:true,prologue:{v:1,stage:5}});h.update();assert.equal(c.level29Prologue.stage.id,'book');assert.deepEqual(JSON.parse(JSON.stringify(c.level29Prologue.snapshot)),{v:1,stage:5});
+ c.startGame(0,{resume:true});assert.equal(c.level29Prologue.active,false);c.mpRole='host';c.startGame(0);assert.equal(c.level29Prologue.active,false);
+});
+test('screenplay death recovery retains the screenplay checkpoint without granting legacy errand supplies',()=>{
+ const h=harness({screenplay:true}),c=h.c;c.startGame(0,{resume:true,prologue:{v:2,stage:12}});h.update();c.player.hp=0;c.killPlayer();assert.equal(c.player.hp,100);assert.equal(c.originalDeath,undefined);assert.deepEqual(JSON.parse(JSON.stringify(c.level29Prologue.snapshot)),{v:2,stage:12});assert.deepEqual([...c.level29Prologue.inventory],[]);assert.match(c.objective,/No Leash/);
 });
