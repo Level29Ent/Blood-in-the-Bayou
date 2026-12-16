@@ -5,6 +5,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
+    "test:playability": "node scripts/check-playability.cjs",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "next start",
     "build:postprocessing": "node scripts/build-postprocessing.cjs",

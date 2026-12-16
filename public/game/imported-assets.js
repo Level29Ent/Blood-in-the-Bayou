@@ -378,6 +378,20 @@ let weaponSource=null;const sync=syncViewModel;syncViewModel=function(){sync.app
 const make=makeCarMesh;makeCarMesh=function(c){const m=make.apply(this,arguments);if(c.type==='truck'){replaceHost('box-truck',m,{w:c.spec.len,h:30,d:c.spec.wid},0,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}if(c.type==='pickup'){replaceHost('pickup',m,{w:c.spec.len,h:22,d:c.spec.wid},Math.PI/2,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}return m;};
 const blocked=blockedCircle;blockedCircle=function(x,y,r){if((city?.uploadPropSolids||[]).some(b=>hitRect(x,y,r,b)))return true;return blocked.apply(this,arguments);};
 const tick=update;update=function(){tick.apply(this,arguments);if(frame-last>=10){last=frame;process();}};
-window.level29ImportedAssets={protectLot,get buildingLot(){return buildingLot;},placeholder,fit,limits,PLACEMENTS,VENUE_MODEL_MAP,modelForVenue,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};
+function audit(){
+ const issues=[],worldVisible=node=>{for(let p=node;p;p=p.parent)if(!p.visible)return false;return !!node;};
+ for(const e of entries){
+  const full=worldVisible(e.asset),lod=worldVisible(e.lod),inside=isPlayerEnteringOrInside(e);
+  const report=type=>issues.push({type,model:e.id,lot:e.lot?{x:e.lot.x,y:e.lot.y,w:e.lot.w,h:e.lot.h}:null});
+  if(full&&lod)report('both-detail-levels');
+  if((full||lod)&&worldVisible(e.fallback))report('fallback-overlap');
+  if((full||lod)&&inside)report('import-blocks-entry');
+  if(full||lod)for(const node of lotRoots.get(e.lot)||[])if(worldVisible(node)){report('procedural-overlap');break;}
+  if(inside&&e.venue?.mesh&&!worldVisible(e.venue.mesh))report('interior-hidden');
+  if(e.door&&![e.door.x,e.door.y].every(Number.isFinite))report('invalid-door');
+ }
+ return issues;
+}
+window.level29ImportedAssets={audit,protectLot,get buildingLot(){return buildingLot;},placeholder,fit,limits,PLACEMENTS,VENUE_MODEL_MAP,modelForVenue,get entries(){return entries;},get resident(){return [...cache.keys()];},get failures(){return [...failed];},get distant(){return [...lodCache.keys()];}};
 addEventListener('pagehide',()=>clear());
 })();

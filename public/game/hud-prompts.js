@@ -17,13 +17,17 @@ const nearby=document.createElement('div');
 nearby.className='hud-prompt-row';nearby.hidden=true;dock.appendChild(nearby);
 // A mobile tutorial is another prompt row, not a fixed card over the joystick.
 const tutorial=document.getElementById('interactionTutorial');
-if(tutorial&&window.matchMedia?.('(max-width:760px),(pointer:coarse)').matches)dock.appendChild(tutorial);
+if(tutorial){
+ const parent=tutorial.parentElement,media=window.matchMedia?.('(max-width:760px),(pointer:coarse)');
+ const relocate=()=>{const target=media?.matches?dock:parent;if(target&&tutorial.parentElement!==target)target.appendChild(tutorial);};
+ relocate();media?.addEventListener?.('change',relocate);
+}
 const rows=new Map();
 window.level29HudPrompts={set(id,text){if(text)rows.set(id,{id,text});}};
 const draw=render;
 render=function(){
  rows.clear();const result=draw.apply(this,arguments);
- dock.hidden=state!=='play'||!!showMap||!!player?.dead||!!window.level29UX?.modalOpen;
+ dock.hidden=window.level29HudState?!window.level29HudState.playable({state,player,map:!!showMap,modal:!!window.level29UX?.modalOpen,hidden:document.hidden,ad:!!window.bayouAdActive}):state!=='play'||!!showMap||!!player?.dead||!!window.level29UX?.modalOpen;
  const action=document.getElementById('prologueAction');
  const storyAction=!!action&&!action.hidden&&getComputedStyle(action).display!=='none';
  const row=select(rows,storyAction)[0];

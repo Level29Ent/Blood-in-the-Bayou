@@ -57,3 +57,10 @@ body.ux-modal #mobileActionsToggle, body.ux-shop #mobileActionsToggle {
   #contextTip { left: calc(max(10px, env(safe-area-inset-left)) + 104px) !important; top: 100px; max-width: 25vw; }
   #experienceButton { bottom: auto !important; top: 8px; left: calc(50% + 52px); right: auto; min-height: 36px; }
 }
+
+@media (max-width:760px), (pointer:coarse) {
+ body.touch-left #touch { left:max(10px,env(safe-area-inset-left)) !important; right:auto !important; }
+ body.touch-left #joy { right:max(16px,env(safe-area-inset-right)) !important; left:auto !important; }
+ #touch .group button { min-height:44px !important; }
+ #performanceAudit { top:auto !important; bottom:max(8px,env(safe-area-inset-bottom)); left:calc(50% - 100px) !important; max-width:200px !important; max-height:24dvh; overflow:hidden; font-size:9px !important; }
+}
