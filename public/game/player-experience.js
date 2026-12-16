@@ -178,6 +178,12 @@
       s.onchange = () => { level29Graphics.setQuality(s.value); refreshQualityStatus(); };
       refreshQualityStatus();
       add("SHOW / HIDE PERFORMANCE STATS", () => window.level29PerformanceAudit?.setVisible(!window.level29PerformanceAudit.visible));
+      add("DOWNLOAD PERFORMANCE REPORT", () => window.level29PerformanceAudit?.download());
+      add("CHECK BUILDING VISIBILITY", () => {
+        if (typeof city === "undefined" || !city?.world || !window.level29ImportedAssets?.audit) { qualityStatus.textContent = "Enter the city before checking building visibility."; return; }
+        const issues = window.level29ImportedAssets.audit();
+        qualityStatus.textContent = issues.length ? issues.length + " building-state issues detected. Download a performance report for details." : "No building-state conflicts detected in the current loaded scene.";
+      });
       l.appendChild(s);
       dialog.appendChild(l);
       check(
@@ -423,7 +429,7 @@
     document.body.classList.toggle("ux-shop", state === "shop");
     button.hidden = !["play", "pause", "menu"].includes(state);
     tip.hidden =
-      state !== "play" || performance.now() > tipUntil || settings.minimal;
+      state !== "play" || performance.now() > tipUntil || settings.minimal || !!window.level29Prologue?.active;
   };
   addEventListener("keydown", (e) => {
     if (

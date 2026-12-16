@@ -24,7 +24,7 @@ test('long mission, area and banner labels fit their allotted width',()=>{
 
 test('notch clearance refreshes on rotation without a computed-style read per HUD frame',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),events={};let inset=44,reads=0;
- const c={window:{},document:{documentElement:{style:{setProperty(){}}}},getComputedStyle(){reads++;return {getPropertyValue:()=>String(inset)+'px'};},addEventListener(type,fn){events[type]=fn;}};
+ const c={window:{},document:{createElement:()=>({style:{},setAttribute(){}}),documentElement:{appendChild(){}}},getComputedStyle(){reads++;return {paddingLeft:String(inset)+'px',getPropertyValue:()=> 'env(safe-area-inset-left, 0px)'};},addEventListener(type,fn){events[type]=fn;}};
  vm.createContext(c);vm.runInContext(fs.readFileSync('public/game/mobile-viewport.js','utf8'),c);
  const layout=c.window.level29MobileViewport.hudLayout;
  for(let i=0;i<60;i++)assert.equal(layout(844,390).missionLeft,148);

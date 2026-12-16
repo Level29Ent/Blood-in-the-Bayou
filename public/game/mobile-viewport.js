@@ -33,9 +33,12 @@ const api={viewportSize,fitViewmodel,hudLayout,fitText,labelClear};
 if(typeof module!=='undefined')module.exports=api;
 if(typeof window!=='undefined'){
  window.level29MobileViewport=api;
- // Resolve the CSS safe area only on resize, not during every canvas frame.
- document.documentElement.style.setProperty('--hud-safe-left','env(safe-area-inset-left, 0px)');
- const readInset=()=>{safeLeft=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-safe-left'))||0;};
+ // getPropertyValue on an untyped custom property retains the env() token.
+ // Measure a real computed length on resize, never during gameplay frames.
+ const probe=document.createElement('div');probe.setAttribute('aria-hidden','true');
+ probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px)';
+ document.documentElement.appendChild(probe);
+ const readInset=()=>{safeLeft=parseFloat(getComputedStyle(probe).paddingLeft)||0;};
  readInset();addEventListener('resize',readInset);
 }
 })();
