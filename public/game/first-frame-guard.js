@@ -31,6 +31,7 @@ function fail(error){
  window.level29SessionRecovery?.record('first-frame-failed',message);
  mouse.down=false;if(!mpRole)state='pause';
  document.exitPointerLock?.();
+ if(window.level29Failure){loading.style.display='none';window.level29Failure.show(message);return;}
  loading.textContent='THE CITY COULD NOT DRAW ITS FIRST FRAME\n'+message.slice(0,250)+'\nSaved progress has not been cleared.\n';
  const retry=document.createElement('button');retry.type='button';retry.textContent='Reload to retry';
  retry.onclick=()=>location.reload();loading.appendChild(retry);

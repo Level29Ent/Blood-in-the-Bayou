@@ -19,7 +19,7 @@ function dress(m,loadout=saved){const u=m.userData,old=u.wardrobe;u.shirt.color.
  }
  m.traverse(o=>{if(o.isMesh)o.userData.noBatch=true;});if(typeof window!=='undefined')window.level29CharacterMaterials?.apply(THREE,m);return m;
 }
-function avatar(){const m=typeof makeJester==='function'?makeJester('#f2b51c',{local:true}):makeFigure(false);if(!m.userData.isJester)setFigureColors(m,'#b1815c','#525975','#354757','#242123');return dress(m);}
+function avatar(){const m=makeFigure(false);setFigureColors(m,'#b1815c','#525975','#354757','#242123');m.name='Ronniebaby wardrobe fallback';return dress(m);}
 const gen=genCity;genCity=function(){const c=gen.apply(this,arguments);if(!c.world)return c;const v=c.venues.find(v=>v.id==='business'&&!v.storyRole&&v.name!=='GOLDEN HILLS TALENT AGENCY');if(!v)throw Error('No wardrobe store site');Object.assign(v,{id:'retail',kind:'clothing',name:'SHELDON’S THREADS',short:'SHELDON · CLOTHING',letter:'S',col:'#d6bd7e',extended:false});v.b.venue='retail';c.clothingStore=v;c.storySites.sheldon=v;return c;};
 const build=buildVenue;buildVenue=function(v){build.apply(this,arguments);if(v.kind!=='clothing'||!v.mesh||v.mesh.userData.wardrobeStore)return;v.mesh.userData.wardrobeStore=true;const b=v.b,{box}=level29StoryScenes,g=new THREE.Group();v.mesh.add(g);
  const owner=level29StoryScenes.figure('sheldon');poseFigure(owner,b.x+b.w*.7,b.y+22,Math.PI/2,0,'stand');g.add(owner);v.sheldon=owner;
