@@ -6,7 +6,7 @@ const vm=require('node:vm');
 function navigation(){
  const elements=[],properties={};
  const ctx={drawImage(){},clearRect(){},fillRect(){},beginPath(){},arc(){},fill(){},fillText(){},moveTo(){},lineTo(){},stroke(){}};
- const c={window:null,document:{createElement:()=>({style:{},setAttribute(){},addEventListener(){},getContext:()=>ctx}),body:{appendChild(n){elements.push(n);}},documentElement:{style:{setProperty(k,v){properties[k]=v;}}}},performance:{now:()=>0},addEventListener(){},render(){},update(){},updateMusic(){},player:{x:48,y:48,dead:false},state:'play',city:{width:4,height:4,get:()=>1},missionTarget:()=>null,level29Nola:{sites:[],waypoint:null},level29UX:{trackers:true,minimal:false},level29NolaActivityCore:{route:()=>null},survivors:[]};
+ const c={window:null,document:{addEventListener(){},createElement:()=>({style:{},setAttribute(){},addEventListener(){},getContext:()=>ctx}),body:{appendChild(n){elements.push(n);}},documentElement:{style:{setProperty(k,v){properties[k]=v;}}}},performance:{now:()=>0},addEventListener(){},render(){},update(){},updateMusic(){},player:{x:48,y:48,dead:false},state:'play',city:{width:4,height:4,get:()=>1},missionTarget:()=>null,level29Nola:{sites:[],waypoint:null},level29UX:{trackers:true,minimal:false},level29NolaActivityCore:{route:()=>null},survivors:[]};
  c.window=c;vm.createContext(c);
  vm.runInContext(fs.readFileSync('public/game/nola-navigation-audio.js','utf8'),c);
  return {c,map:elements[0],properties};
