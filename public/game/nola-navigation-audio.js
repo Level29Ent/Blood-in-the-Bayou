@@ -1,6 +1,6 @@
 'use strict';
 (function(){
-function mood({night=false,heat=0,enemies=0,clubDistance=Infinity,swamp=false}={}){return {crickets:night&&swamp?.045:0,siren:heat>=2?.025:0,bass:Math.max(0,1-clubDistance/220)*.035,intensity:Math.max(0,Math.min(1,heat/5+enemies*.07))};}
+function mood({night=false,heat=0,enemies=0,clubDistance=Infinity,swamp=false}={}){return {crickets:0,siren:heat>=2?.025:0,bass:Math.max(0,1-clubDistance/220)*.035,intensity:Math.max(0,Math.min(1,heat/5+enemies*.07))};}
 const api={mood};if(typeof module!=='undefined')module.exports=api;if(typeof window==='undefined')return;
 let terrainMap=null,forCity=null,route=null,routeKey='',nextRoute=0,clock=0,channels=null,context=null,last=performance.now(),bustHold=0,lastBust=-Infinity,intensity=0;
 // Navigation is primary HUD, independent of optional arcade/secondary trackers.
@@ -31,8 +31,33 @@ function mapTerrain(){
  terrainMap=layer;return layer;
 }
 function pathTo(p){if(!p)return null;return level29NolaActivityCore.route(city,player.car||player,p,[1,2,9],(x,y)=>!blockedCircle(x,y,5)&&Math.abs(city.heightAt(x,y))<5);}
-function audio(){if(typeof actx==='undefined'||!actx||!sfxBus||actx.state==='closed')return;if(context===actx)return;context=actx;channels=[];for(const [frequency,type]of[[3100,'sine'],[430,'sine'],[65,'sine']]){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=frequency;g.gain.value=0;o.connect(g);g.connect(sfxBus);o.start();channels.push({o,g});}}
-const music=updateMusic;updateMusic=function(){music.apply(this,arguments);audio();if(!channels)return;const quiet=state!=='play'||player?.dead||window.bayouAdActive||soundMode===2,club=city?.venues?.filter(v=>v.id==='nightclub')||[],p=player?.car||player;const m=p?mood({night:isNight(),heat,enemies:zombies.filter(z=>z.alive&&Math.hypot(z.x-p.x,z.y-p.y)<140).length,clubDistance:Math.min(Infinity,...club.map(v=>Math.hypot(v.doorX-p.x,v.doorY-p.y))),swamp:!!city.neighborhood&&p.x>city.neighborhood.bayou?.x||city.farm&&Math.hypot(p.x-city.farm.x,p.y-city.farm.y)<600}):mood();const now=actx.currentTime;[m.crickets*(.25+.75*Math.max(0,Math.sin(clock*17))),m.siren,m.bass*(.3+.7*Math.max(0,Math.sin(clock*7)))].forEach((v,i)=>channels[i].g.gain.setTargetAtTime(quiet?0:v,now,.45));channels[1].o.frequency.setTargetAtTime(430+Math.sin(clock*2)*140,now,.15);if(typeof mus!=='undefined'){intensity+=(m.intensity-intensity)*.04;mus.tempo=quiet?1:1+intensity*.12;}};
+// Do not synthesize crickets as a never-ending 3.1kHz pure tone: it sounds
+// like tinnitus. Keep only contextual low bass and wanted-level siren ambience.
+function stopAudio(){
+ for(const ch of channels||[]){try{ch.g.gain.cancelScheduledValues?.(context.currentTime);ch.g.gain.value=0;ch.o.stop();}catch(_){}ch.o.disconnect?.();ch.g.disconnect?.();}
+ channels=null;context=null;
+}
+function audio(){
+ if(typeof actx==='undefined'||!actx||typeof sfxBus==='undefined'||!sfxBus||actx.state!=='running')return;
+ if(context===actx)return;
+ stopAudio();context=actx;channels=[];
+ for(const frequency of [430,65]){
+  const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=frequency;g.gain.value=0;o.connect(g);g.connect(sfxBus);o.start();channels.push({o,g});
+ }
+}
+const music=updateMusic;updateMusic=function(){
+ music.apply(this,arguments);
+ const quiet=state!=='play'||!player||player.dead||window.bayouAdActive||document.hidden||soundMode===2||typeof actx==='undefined'||!actx||actx.state!=='running';
+ if(quiet){stopAudio();if(typeof mus!=='undefined')mus.tempo=1;return;}
+ audio();if(!channels)return;
+ const club=city?.venues?.filter(v=>v.id==='nightclub')||[],p=player.car||player;
+ const m=mood({heat,enemies:zombies.filter(z=>z.alive&&Math.hypot(z.x-p.x,z.y-p.y)<140).length,clubDistance:Math.min(Infinity,...club.map(v=>Math.hypot(v.doorX-p.x,v.doorY-p.y)))}),now=actx.currentTime;
+ [m.siren,m.bass*(.3+.7*Math.max(0,Math.sin(clock*7)))].forEach((v,i)=>channels[i].g.gain.setTargetAtTime(v,now,.45));
+ channels[0].o.frequency.setTargetAtTime(430+Math.sin(clock*2)*140,now,.15);
+ if(typeof mus!=='undefined'){intensity+=(m.intensity-intensity)*.04;mus.tempo=1+intensity*.12;}
+};
+addEventListener('pagehide',stopAudio);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio();});
 // Tab is navigation while playing; normal Tab focus traversal remains untouched inside menus.
 addEventListener('keydown',e=>{if(e.key==='Tab'&&state==='play'&&!e.repeat&&!e.target?.closest?.('input,textarea,select,button')&&!mpRole){e.preventDefault();e.stopImmediatePropagation();level29Nola.openMap();}},true);
 const draw=render;render=function(){
