@@ -497,15 +497,17 @@ function applyVehicleTuning(c){const q=c.custom||{},base=CAR_SPECS[c.type]||CAR_
   c.spec={...base,max:base.max*(1+(q.engine||0)*.12),acc:base.acc*(1+(q.engine||0)*.15),grip:Math.min(.96,base.grip+(q.tires||0)*.025)};
   c.maxHp=base.hp*(1+(q.armor||0)*.25);c.hp=Math.min(c.maxHp,c.hp);
 }
-function saveCar(){if(!save.apartment){toast('BUY AN APARTMENT FIRST');return;}const c=player.car;if(!c||c.boat||c.dead){toast('DRIVE A LAND VEHICLE TO YOUR GARAGE');return;}
-  if(Math.abs(c.v)>1){toast('STOP YOUR VEHICLE BEFORE STORING IT');return;}if(dist(c.x,c.y,resident.garage.x,resident.garage.y)>210){toast('DRIVE TO THE PRIVATE GARAGE AT RESIDENCES');return;}
+function garagePoint(){if(save.apartment&&resident?.garage&&(interior==='apartment'||dist(player.x,player.y,resident.garage.x,resident.garage.y)<150))return resident.garage;return window.level29Home?.garage()||resident?.garage;}
+function garageAccess(){return !!window.level29Home?.venue||save.apartment;}
+function saveCar(){if(!garagePoint()||!garageAccess()){toast('BUY AN APARTMENT FIRST');return;}const c=player.car;if(!c||c.boat||c.dead){toast('DRIVE A LAND VEHICLE TO YOUR GARAGE');return;}
+  if(Math.abs(c.v)>1){toast('STOP YOUR VEHICLE BEFORE STORING IT');return;}if(dist(c.x,c.y,garagePoint().x,garagePoint().y)>210){toast('DRIVE TO RONNIEBABY’S SAFE HOUSE GARAGE OR YOUR OWNED PROPERTY');return;}
   const rec=carRecord(c),idx=save.garage.findIndex(q=>q.id===rec.id);if(idx<0&&save.garage.length>=12){toast('GARAGE FULL · 12 VEHICLE SLOTS');return;}if(idx<0)save.garage.push(rec);else save.garage[idx]=rec;
-  player.car=null;cars=cars.filter(q=>q!==c);player.x=resident.lobby.x;player.y=resident.lobby.y;c.driven=false;customCar=null;persist();toast('VEHICLE STORED · CUSTOMIZATIONS SAVED');showStore('garage');
+  const arrival=resident&&garagePoint()===resident.garage?resident.lobby:window.level29Home?.spawn()||resident?.lobby;player.car=null;cars=cars.filter(q=>q!==c);if(arrival){player.x=arrival.x;player.y=arrival.y;}c.driven=false;customCar=null;persist();toast('VEHICLE STORED · CUSTOMIZATIONS SAVED');showStore('garage');
 }
-function retrieveCar(id){const rec=save.garage.find(q=>q.id===id);if(!rec||!resident)return;
-  if(dist(player.x,player.y,resident.garage.x,resident.garage.y)>250&&interior!=='apartment'){toast('RETURN TO YOUR PRIVATE GARAGE');return;}
+function retrieveCar(id){const rec=save.garage.find(q=>q.id===id);if(!rec||!garagePoint())return;
+  if(dist(player.x,player.y,garagePoint().x,garagePoint().y)>250&&interior!=='apartment'){toast('RETURN TO YOUR PRIVATE GARAGE');return;}
   const old=cars.find(c=>c.saveId===id&&!c.dead);if(old){toast('THIS VEHICLE IS ALREADY OUTSIDE');closeStore();return;}
-  interior=null;const c=makeCar(resident.garage.x,resident.garage.y+20,Math.PI/2,rec.type);c.col=rec.col;c.custom={...rec.custom};c.saveId=rec.id;applyVehicleTuning(c);c.hp=c.maxHp;c.driven=true;cars.push(c);
+  interior=null;const gp=garagePoint();if(window.level29Home?.venue&&!window.level29Home.garageClear(rec.type,gp)){toast('GARAGE EXIT BLOCKED · CLEAR THE DRIVEWAY');return;}const c=makeCar(gp.x,gp.y,Math.PI/2,rec.type);c.col=rec.col;c.custom={...rec.custom};c.saveId=rec.id;applyVehicleTuning(c);c.hp=c.maxHp;c.driven=true;cars.push(c);
   player.x=c.x;player.y=c.y;player.car=c;closeStore();toast('SAVED VEHICLE RETRIEVED');snapCamera();
 }
 function enterApartment(){if(!resident||!save.apartment)return;
@@ -532,15 +534,15 @@ function showStore(tab='home'){
   openTab=tab;state='shop';mouse.down=false;for(const k in keys)keys[k]=false;
   let html='';
   if(tab==='home'){
-    html=card('RESIDENCES','Floor 29 · One bedroom, living room, kitchen, bathroom and Gulf views. Includes a private 12-vehicle garage. All purchases use earned in-game cash.',save.apartment?'ENTER APARTMENT':'BUY APARTMENT · $25,000',save.apartment?'enter-home':'buy-home',!save.apartment&&cash<25000);
+    html=card('OPTIONAL MARINA PROPERTY','Ronniebaby’s Safe House is your main home. This optional property has Floor 29 · One bedroom, living room, kitchen, bathroom and Gulf views. Includes a private 12-vehicle garage. All purchases use earned in-game cash.',save.apartment?'ENTER APARTMENT':'BUY APARTMENT · $25,000',save.apartment?'enter-home':'buy-home',!save.apartment&&cash<25000);
     html+=card('Your private garage','Keep your saved vehicles and their custom parts. Use the motorcourt garage downstairs to store or retrieve a vehicle.','OPEN GARAGE','tab-garage',!save.apartment);
     if(interior==='apartment')html+=card('Elevator','Return to the lobby and private garage.','GO DOWNSTAIRS','leave-home');
-    else html+=card('Find the tower','Residences is in the Marina District, east of the Gulf pier. The H marker on the map shows the lobby, and the F marker shows the fishing pier.','CLOSE AND EXPLORE','close');
+    else html+=card('Find the tower','Residences is in the Marina District, east of the Gulf pier. The P property marker on the map shows the optional lobby, and the F marker shows the fishing pier.','CLOSE AND EXPLORE','close');
   }
   if(tab==='garage'){
-    html=card('Store current vehicle','Stop at the private garage. Vehicles stay here with every customization. Up to 12 saved cars.','STORE VEHICLE','store-car',!save.apartment||!player.car);
+    html=card('Store current vehicle','Stop at the private garage. Vehicles stay here with every customization. Up to 12 saved cars.','STORE VEHICLE','store-car',!garageAccess()||!player.car);
     for(const rec of save.garage){html+='<div class="card"><h3>'+CAR_SPECS[rec.type].name+'</h3><p>Paint '+rec.col+' · Engine '+(rec.custom.engine||0)+' · Tires '+(rec.custom.tires||0)+' · Armor '+(rec.custom.armor||0)+'</p><div class="editrow"><button data-action="retrieve:'+rec.id+'">RETRIEVE</button><button data-action="edit:'+rec.id+'">CUSTOMIZE</button></div></div>';}
-    if(!save.garage.length)html+='<div class="card"><h3>No saved vehicles yet</h3><p>Buy an apartment, then drive a vehicle into its private garage and store it here.</p></div>';
+    if(!save.garage.length)html+='<div class="card"><h3>No saved vehicles yet</h3><p>Drive a vehicle to Ronniebaby’s Safe House garage to store it. Purchased apartments are optional properties.</p></div>';
   }
   if(tab==='custom'){
     const c=carTarget();
@@ -693,7 +695,7 @@ function updateWorld(){
 }
 let nearResidence=null,warmed=false;
 const prevBlips=extraBlips;
-extraBlips=function(){const out=prevBlips();if(city&&city.world){if(city.residence)out.push({x:city.residence.lobby.x,y:city.residence.lobby.y,col:'#e8e1cf',label:'H'});
+extraBlips=function(){const out=prevBlips();if(city&&city.world){if(city.residence)out.push({x:city.residence.lobby.x,y:city.residence.lobby.y,col:'#e8e1cf',label:'P'});
   if(city.pier)out.push({x:city.pier.x1-60,y:city.pier.y+16,col:'#39c6d6',label:'F'});}return out;};
 function warmAssets(){
   if(warmed)return;warmed=true;

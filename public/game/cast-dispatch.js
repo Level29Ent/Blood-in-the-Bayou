@@ -11,7 +11,7 @@ function distance(p){return player&&p?Math.hypot(player.x-p.x,player.y-p.y):Infi
 function voice(text){if(!voices||soundMode===2||typeof SpeechSynthesisUtterance==='undefined'||!window.speechSynthesis||spoken||document.hidden)return;const u=new SpeechSynthesisUtterance(text);u.volume=.55;u.rate=.95;spoken=u;u.onend=u.onerror=()=>{if(spoken===u)spoken=null;};speechSynthesis.speak(u);}
 function stopVoice(){if(spoken&&window.speechSynthesis)speechSynthesis.cancel();spoken=null;}
 function clear(){root?.parent?.remove(root);for(const c of contacts){if(c.actor){window.level29RuntimePolicy?.figureOwnership(c.actor);window.level29RuntimePolicy?.disposeOwned(c.actor);}}root=null;contacts=[];crew=null;noise=null;}
-function build(){clear();owner=city;if(!city?.world)return;root=new THREE.Group();root.name='Cast neighborhood contacts';scene.add(root);const safe=(city.venues||[]).find(v=>v.id==='safe'&&!v.privateResidence),base=safe?{x:safe.doorX,y:safe.doorY+40}:{x:player.x,y:player.y};
+function build(){clear();owner=city;if(!city?.world)return;root=new THREE.Group();root.name='Cast neighborhood contacts';scene.add(root);const safe=window.level29Home?.venue||(city.venues||[]).find(v=>v.id==='safe'&&!v.privateResidence),base=safe?{x:safe.doorX,y:safe.doorY+40}:{x:player.x,y:player.y};
  for(const [i,cast]of C.CAST.entries()){
   const v=(city.venues||[]).find(v=>v.storyRole===cast.id)||(cast.id==='ahmad'?(city.venues||[]).find(v=>v.lotId==='university'):null);
   const anchor=cast.id==='anthony'?window.level29AnthonyStory?.points?.ant:cast.id==='sam'?window.level29Prologue?.points?.samGarage:cast.id==='ronnie'?base:v?{x:v.doorX,y:v.doorY+38}:null;
