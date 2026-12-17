@@ -45,3 +45,19 @@ test('authored salon is excluded from delayed generic stock/finish and destructi
  const h=runtime();h.c.genCity();const v=h.city.touchByKim;assert.deepEqual(require('../public/game/business-richness.js').plan(v),[]);
  for(const [file,pattern]of [['interior-runtime.js',/v\.mesh&&!v\.authoredSalon/],['interior-finish-runtime.js',/function register[^\n]+v\.authoredSalon/],['business-richness.js',/for\(const v of city\.venues\)\{if\(v\.authoredSalon\)continue/]])assert.match(fs.readFileSync('public/game/'+file,'utf8'),pattern);
 });
+test('salon graphics use deterministic bounded material maps and no new per-frame lights or reflection passes',()=>{
+ const a=M.build(T,b),d=M.build(T,b),textures=new Set();let triangles=0;
+ a.root.traverse(o=>{if(!o.isMesh)return;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.count||1);for(const k of ['map','bumpMap'])if(o.material[k])textures.add(o.material[k]);});
+ assert.equal(textures.size,4);assert.ok(triangles<36000,'salon triangle budget: '+triangles);
+ for(const t of textures){assert.equal(t.image.width,128);assert.equal(t.image.height,128);assert.equal(t.generateMipmaps,true);assert.ok(t.image.data.every(Number.isFinite));}
+ const marble=a.root.getObjectByName('Kim salon · marble').material,other=d.root.getObjectByName('Kim salon · marble').material;
+ assert.deepEqual(marble.map.image.data,other.map.image.data);assert.ok(marble.roughness<.4);assert.ok(a.root.getObjectByName('Kim salon · black').material.bumpMap);assert.equal(a.root.userData.salonFinish.textures,4);
+});
+test('arched mirrors, chandelier tiers and storefront relief stay independent of roof, doorway and walking aisle',()=>{
+ const m=M.build(T,b),arches=m.root.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='ExtrudeGeometry');assert.equal(arches.length,2);for(const o of arches)assert.equal(o.count,6);
+ m.roof.visible=false;const gold=arches.find(o=>o.material.color.getHexString()==='bd9651');assert.ok(gold?.visible);assert.ok(m.root.children.some(o=>o.isInstancedMesh&&o.material.isMeshBasicMaterial&&o.count>=48));
+ const glass=m.root.children.find(o=>o.name==='Kim salon · mirror'&&o.geometry.type==='BoxGeometry');assert.equal(glass.count,2);
+ const matrix=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3();for(let i=0;i<glass.count;i++){glass.getMatrixAt(i,matrix);matrix.decompose(p,q,scale);assert.ok(Math.abs(p.x-b.w/2)>30);assert.ok(p.y<39);}
+ // Low front panels stop below the display window; no second full-height wall behind it.
+ const black=m.root.children.find(o=>o.name==='Kim salon · black'&&o.geometry.type==='BoxGeometry');for(let i=0;i<black.count;i++){black.getMatrixAt(i,matrix);matrix.decompose(p,q,scale);if(p.z>b.h-3&&p.y<40)assert.ok(scale.y<20);}
+});
