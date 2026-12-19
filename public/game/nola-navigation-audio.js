@@ -4,7 +4,7 @@ function mood({night=false,heat=0,enemies=0,clubDistance=Infinity,swamp=false}={
 const api={mood};if(typeof module!=='undefined')module.exports=api;if(typeof window==='undefined')return;
 let terrainMap=null,forCity=null,route=null,routeKey='',nextRoute=0,clock=0,channels=null,context=null,last=performance.now(),bustHold=0,lastBust=-Infinity,intensity=0;
 // Navigation is primary HUD, independent of optional arcade/secondary trackers.
-const mapEnabled=()=>!window.level29UX?.minimal;
+const mapEnabled=()=>!window.level29UX?.minimal&&!window.level29Riverboat?.active&&!window.level29OpenWorld?.fish;
 const mapActive=()=>mapEnabled()&&(window.level29HudState?window.level29HudState.playable({state,player,map:typeof showMap!=='undefined'&&showMap,modal:!!window.level29UX?.modalOpen,hidden:document.hidden,ad:!!window.bayouAdActive}):!!player&&!player.dead&&state==='play'&&!(typeof showMap!=='undefined'&&showMap)&&!window.level29UX?.modalOpen&&!window.bayouAdActive)&&!window.level29NolaActivities?.match;
 const mini=document.createElement('canvas');mini.width=180;mini.height=180;mini.id='nolaRouteMap';mini.style.cssText='display:none;position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(var(--hud-mission-bottom,128px) + 12px);width:145px;height:145px;background:#183239dd;border:1px solid #aa9b69;z-index:30;touch-action:manipulation';mini.setAttribute('role','button');mini.setAttribute('aria-label','Open interactive city map and set a GPS route');mini.tabIndex=0;function openHudMap(){
  if(!mapActive())return;

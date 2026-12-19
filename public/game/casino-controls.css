@@ -11,3 +11,7 @@
 /* The playable table/slot panels use the downtown dialog, not the boarding drawer. */
 #l29Panel button{min-height:44px;touch-action:manipulation}
 #l29Panel .bx{padding-bottom:max(22px,env(safe-area-inset-bottom))}
+
+#riverboatExit[hidden]{display:none!important}
+#riverboatExit{min-height:44px;padding:10px 14px;background:#315446;color:#fff1bf;border:1px solid #d3bd7a;font:700 12px monospace;touch-action:manipulation}
+#hudPromptStack #riverboatExit{width:100%;max-width:100%}
