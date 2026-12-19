@@ -20,7 +20,7 @@ test('zombie protection accounts for radius outside threshold',()=>{
 });
 function fishing({boat=false,rod=false,caught=0}={}){
  const source=fs.readFileSync('public/game/gulf.js','utf8');
- const bar={style:{},textContent:'',innerHTML:'',querySelector:()=>({style:{}})};
+ const bar={style:{},children:[],addEventListener(){},appendChild(n){this.children.push(n);},textContent:'',innerHTML:'',querySelector:()=>({style:{}})};
  const ctx=vm.createContext({window:{},dispatchEvent:()=>{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},city:{world:true},state:'play',player:{x:100,y:100,dead:false,car:boat?{x:100,y:100,boat:true,v:0}:null},T_WATER:2,tileAt:()=>2,cash:0,frame:0,save:{owned:{rod},fishCaught:caught},sfx:()=>{},toast:()=>{},persist:()=>{},dist:Math.hypot.bind(Math),document:{createElement:()=>bar,body:{appendChild:()=>{}}},fishingBar:null,fish:null,Math:Object.assign(Object.create(Math),{random:()=>.5})});
  vm.runInContext(source.slice(source.indexOf('const fishTable='),source.indexOf('function cacheTick()')),ctx);
  vm.runInContext('drawFishingVisual=()=>{};dist=(x,y,a,b)=>Math.hypot(x-a,y-b)',ctx);
@@ -78,3 +78,9 @@ test('secondary neighborhood safehouses clear their solid tile footprints',()=>{
 test('landed fish are stocked for market sales as well as catch rewards',()=>{
  const {run}=fishing();run('startFishing();catchFish()');assert.equal(run('save.fishStock'),1);
 });
+test('water under the casino, other interiors and through solid walls cannot start fishing',()=>{
+ for(const setup of ['window.level29Riverboat={active:true}','window.level29Streamed={active:true}','window.level29Estate={penthouse:{active:true}}','city.venues=[{}];globalThis.insideVenue=()=>true','globalThis.interior="apartment"','globalThis.solidAt=()=>true']){const h=fishing();h.run(setup);h.run('startFishing()');assert.equal(h.run('fish'),null,setup);}
+});
+test('invalid casino fishing action sets marina directions rather than remotely starting or teleporting',()=>{const h=fishing();h.run('city.pier={x0:200,y:400};window.level29Riverboat={active:true};window.level29Nola={setWaypoint(p){window.waypoint=p}};globalThis.toast=t=>window.message=t;reel()');assert.equal(h.run('fish'),null);assert.match(h.run('window.message'),/EXIT CASINO/);assert.equal(h.run('window.waypoint.label'),'F');assert.equal(h.run('player.x'),100);});
+test('entering casino immediately cancels an old line, removes meter and yields no reward',()=>{const h=fishing();h.run('startFishing();window.level29Riverboat={active:true};fishTick()');assert.equal(h.run('fish'),null);assert.equal(h.run('fishingBar.style.display'),'none');assert.equal(h.run('cash'),0);});
+test('outdoor cast shows an actionable cancel control without paying rewards',()=>{const h=fishing();h.run('startFishing();fishingBar.children.at(-1).onclick({stopPropagation(){}})');assert.equal(h.run('fish'),null);assert.equal(h.run('fishingBar.style.display'),'none');assert.equal(h.run('cash'),0);});

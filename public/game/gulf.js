@@ -463,7 +463,7 @@ const style=document.createElement('style');style.textContent=`
 #worldStore .card>button{margin-top:auto}#worldStore input[type=color]{width:62px;height:40px;padding:0;border:1px solid #53626b;background:transparent}
 #worldStore .editrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#worldStore .cash{color:#e3c485;font-size:24px;margin:0;font-variant-numeric:tabular-nums}
 #worldStore .save-code{box-sizing:border-box;width:100%;min-height:100px;color:#d7e0e3;background:#0c1820;border:1px solid #40515e;font-size:13px;padding:10px;margin-top:12px}
-#fishPanel{position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:8;background:#10232be8;border:1px solid #a8cdd0;color:#d7eff1;min-width:280px;padding:16px;text-align:center;font:600 17px 'Barlow Condensed',sans-serif;pointer-events:none}
+#fishPanel{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 145px);bottom:auto;max-height:30dvh;overflow:auto;box-sizing:border-box;width:min(360px,calc(100vw - 32px));transform:translateX(-50%);z-index:8;background:#10232be8;border:1px solid #a8cdd0;color:#d7eff1;min-width:280px;padding:16px;text-align:center;font:600 17px 'Barlow Condensed',sans-serif;pointer-events:auto}
 #fishPanel .track{height:14px;margin-top:12px;position:relative;background:#244b57}#fishPanel .sweet{position:absolute;left:37%;width:26%;height:100%;background:#b99757}#fishPanel .needle{position:absolute;top:-3px;width:3px;height:20px;background:#fff}
 @media(max-width:620px){#worldStore{padding:10px}#worldStore .ws{padding:18px;max-height:94vh}#worldStore .ws-grid{grid-template-columns:1fr}#worldStore h2{font-size:28px}#worldStore .ws-head{gap:10px}#worldStore .tabs button{padding:8px 11px;font-size:13px}}
 `;document.head.appendChild(style);
@@ -574,18 +574,31 @@ function zombieDoors(){}
 
 // ---------------------------------------------------------------- fishing and hidden cash
 const fishTable=[['Redfish',70,.22],['Speckled trout',55,.18],['Flounder',90,.13],['Red snapper',140,.10],['Mahi-mahi',220,.08],['Blue marlin',420,.04],['Sealed dockside lockbox',850,.01],['Channel catfish',95,.15],['Louisiana crawfish',45,.09]];
+function fishingIndoors(){
+  if((typeof interior!=='undefined'&&interior)||window.level29Riverboat?.active||window.level29Streamed?.active||window.level29MetroTravel?.underground||window.level29Estate?.penthouse?.active)return true;
+  return !player?.car&&(city?.venues||[]).some(v=>typeof insideVenue==='function'&&insideVenue(v,player));
+}
 function nearWaterSpot(){
-  const p=player;if(!p||p.dead)return null;
+  const p=player;if(!p||p.dead||fishingIndoors())return null;
   const baseX=p.car&&p.car.boat?p.car.x:p.x,baseY=p.car&&p.car.boat?p.car.y:p.y;
   if(p.car&&!p.car.boat)return null;if(p.car&&Math.abs(p.car.v)>1.2)return null;
-  for(let a=0;a<Math.PI*2;a+=Math.PI/8)for(const r of [28,52,80]){const x=baseX+Math.cos(a)*r,y=baseY+Math.sin(a)*r;if(tileAt(x,y)===T_WATER)return {x,y};}
+  for(let a=0;a<Math.PI*2;a+=Math.PI/8)for(const r of [28,52,80]){const x=baseX+Math.cos(a)*r,y=baseY+Math.sin(a)*r;if(tileAt(x,y)!==T_WATER)continue;
+    // Water beneath a deck or behind a building wall is not an outdoor cast.
+    let clear=true;for(let d=8;d<r;d+=8){const xx=baseX+(x-baseX)*d/r,yy=baseY+(y-baseY)*d/r;if(typeof solidAt==='function'&&solidAt(xx,yy)){clear=false;break;}}
+    if(clear)return {x,y};}
   return null;
 }
+function fishingDirections(){
+  if(window.level29Riverboat?.active){toast('FISHING IS OUTSIDE · USE EXIT CASINO, THEN FOLLOW F TO THE MARINA');}
+  else toast('FISHING IS OUTSIDE · FOLLOW F TO THE MARINA, THEN CAST BESIDE THE WATER');
+  const p=city?.pier;if(p&&window.level29Nola?.setWaypoint)window.level29Nola.setWaypoint({x:p.x0+88,y:p.y+59,label:'F',color:'#39c6d6'});
+}
+function cancelFishingControl(){if(!fishingBar)return;const b=document.createElement('button');b.type='button';b.textContent='CANCEL FISHING';b.style.cssText='display:block;margin:8px auto 0;min-height:44px;pointer-events:auto';b.onclick=e=>{e.stopPropagation();stopFishing('LINE PUT AWAY');};for(const t of ['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(t,e=>e.stopPropagation());fishingBar.appendChild(b);}
 function startFishing(){
   if(!city||!city.world||state!=='play'||fish)return;
-  const spot=nearWaterSpot();if(!spot){toast('GO TO THE PIER, BEACH OR A BOAT TO FISH');return;}
+  const spot=nearWaterSpot();if(!spot){fishingDirections();return;}
   fish={phase:'cast',t:60+Math.random()*130,x:spot.x,y:spot.y,needle:0,dir:1,hold:0,boat:!!(player.car&&player.car.boat),originX:player.x,originY:player.y,progress:0,tension:.25};sfx('door');toast('LINE CAST · WAIT FOR A BITE');
-  if(!fishingBar){fishingBar=document.createElement('div');fishingBar.id='fishPanel';document.body.appendChild(fishingBar);}fishingBar.style.display='block';fishingBar.textContent='Waiting for a bite...';
+  if(!fishingBar){fishingBar=document.createElement('div');fishingBar.id='fishPanel';for(const type of ['click','pointerdown','pointerup','touchstart','touchend','wheel'])fishingBar.addEventListener(type,e=>e.stopPropagation());document.body.appendChild(fishingBar);}fishingBar.style.display='block';fishingBar.textContent='Waiting for a bite...';cancelFishingControl();
 }
 let fishingVisual=null;
 function clearFishingVisual(){if(!fishingVisual)return;scene.remove(fishingVisual);fishingVisual.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});fishingVisual=null;}
@@ -607,8 +620,10 @@ function fishingUI(){
   const width=save.owned.rod?34:24;
   if(fish.phase==='bite')fishingBar.innerHTML='BITE! I / FISH in the gold zone to hook.<div class="track"><div class="sweet" style="left:'+(50-width/2)+'%;width:'+width+'%"></div><div class="needle"></div></div>';
   else if(fish.phase==='fight')fishingBar.innerHTML='HOOKED · Tap I / FISH to reel. Rest to cool tension.<br>Catch '+Math.round(fish.progress*100)+'% · Tension '+Math.round(fish.tension*100)+'%<div class="track"><div style="height:100%;width:'+(fish.progress*100)+'%;background:#9ed5c1"></div></div>';
+  cancelFishingControl();
 }
 function reel(){
+  if(fish&&!nearWaterSpot()){stopFishing('FISHING CANCELLED · OUTDOOR WATER REQUIRED');return;}
   if(state!=='play'||!player||player.dead)return;
   if(!fish)return startFishing();
   if(fish.phase==='cast'){stopFishing('YOU REELED IN TOO SOON');return;}
@@ -688,6 +703,7 @@ function updateWorld(){
   if(panel.style.display!=='none'&&state!=='shop')closeStore();
   if(frame%6===0&&city.residence){const l=city.residence.lobby;nearResidence=interior==='apartment'?'apartment':dist(player.x,player.y,l.x,l.y)<150?'lobby':dist(player.x,player.y,city.residence.garage.x,city.residence.garage.y)<150?'garage':null;}
   if(state!=='play'){if(fish)stopFishing();return;}
+  const fishButton=document.getElementById('fishBtn');if(fishButton&&(frame%15===0||fish)){fishButton.textContent=fish?'REEL':nearWaterSpot()?'CAST LINE':'FISHING · GPS';}
   warmAssets();zombieDoors();fishTick();cacheTick();boatWakeTick();
   // The tower's elevator only works inside the lobby; high-floor camera uses terrainHeight.
   if(!resident)resident=city.residence;
@@ -728,8 +744,8 @@ addEventListener('keydown',e=>{
 },true);
 function nearVenueStation(){for(const v of city.venues||[])if(dist(player.x,player.y,v.stationX,v.stationY)<60)return true;return false;}
 const touchGroup2=document.querySelector('#touch .group');
-if(touchGroup2){for(const [id,label,fn] of [['storeBtn','STORE',()=>state==='play'&&showStore(nearResidence==='garage'?'garage':nearResidence?'home':'upgrades')],['fishBtn','FISH',reel]]){const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;touchGroup2.appendChild(b);}}
-window.level29OpenWorld={waterSpot:nearWaterSpot,get fish(){return fish;},get near(){return nearResidence;},nearStation:()=>nearVenueStation(),get save(){return save;},zones:ZONE_NAMES,showStore,startFishing,reel,get interior(){return interior;},get drawCalls(){return renderer.info.render.calls;},get city(){return city;},teleport:(x,y)=>{if(player){player.x=x;player.y=y;snapCamera();}}};
+if(touchGroup2){for(const [id,label,fn] of [['storeBtn','STORE',()=>state==='play'&&showStore(nearResidence==='garage'?'garage':nearResidence?'home':'upgrades')],['fishBtn','FISH',reel]]){const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=e=>{e.stopPropagation();document.body.classList.remove('hud-drawer-open');fn();};touchGroup2.appendChild(b);}}
+window.level29OpenWorld={waterSpot:nearWaterSpot,stopFishing,get fish(){return fish;},get near(){return nearResidence;},nearStation:()=>nearVenueStation(),get save(){return save;},zones:ZONE_NAMES,showStore,startFishing,reel,get interior(){return interior;},get drawCalls(){return renderer.info.render.calls;},get city(){return city;},teleport:(x,y)=>{if(player){player.x=x;player.y=y;snapCamera();}}};
 // ---------------------------------------------------------------- vehicle customization visuals
 function decorate(m,c){
   const u=m.userData,q=c.custom||{},p=u.profile;if(!p)return;
