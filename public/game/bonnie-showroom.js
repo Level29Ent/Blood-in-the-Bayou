@@ -6,11 +6,12 @@ function plan(b){
  const reception=rect(24,59,106,13,'reception');
  const offices=[118,198].flatMap(z=>[36,110].map(x=>rect(x-27,z-26,54,52,'office')));
  const cars=b.w>=300&&b.h>=220?[['supercar',214,48,'#131b23'],['sedan',308,48,'#73afd3'],['muscle',214,126,'#c83931'],['suv',308,126,'#e3dfd4'],['slab',214,204,'#11864f'],['pickup',308,204,'#f1eee2']].map(([type,x,z,color])=>({type,x:b.x+x*sx,y:b.y+z*sz,color,hero:type==='slab',w:76,h:54})):[];
+ const preview=rect(72,12,38,30,'preview');
  const columns=[rect(142,92,2,2,'column'),rect(142,173,2,2,'column')];
  const officeSolids=offices.flatMap(r=>[{x:r.x,y:r.y,w:1*sx,h:r.h},{x:r.x+r.w-sx,y:r.y,w:sx,h:r.h},{x:r.x,y:r.y,w:r.w,h:sz},{x:r.x+9*sx,y:r.y+13.5*sz,w:36*sx,h:15*sz},...[-9,9].map(dx=>({x:r.x+(27+dx-4.5)*sx,y:r.y+31.5*sz,w:9*sx,h:9*sz})),{x:r.x+22.5*sx,y:r.y+4.5*sz,w:9*sx,h:9*sz}]);
  const lounge=[rect(14,29,22,14,'sofa'),rect(113,26,22,14,'sofa'),...[[13,84],[334,16],[333,243]].map(([x,z])=>rect(x-4,z-4,8,8,'planter'))];
- const solids=[reception,...officeSolids,...lounge,...columns,...cars.map(c=>({x:c.x-c.w/2,y:c.y-c.h/2,w:c.w,h:c.h,kind:'display-car'}))];
- return {reception,offices,cars,columns,solids,entry:{x:b.x+b.w/2,y:b.y+b.h},bonnie:{x:b.x+64*sx,y:b.y+38*sz}};
+ const solids=[reception,preview,...officeSolids,...lounge,...columns,...cars.map(c=>({x:c.x-c.w/2,y:c.y-c.h/2,w:c.w,h:c.h,kind:'display-car'}))];
+ return {reception,offices,cars,columns,preview,solids,entry:{x:b.x+b.w/2,y:b.y+b.h},bonnie:{x:b.x+64*sx,y:b.y+38*sz}};
 }
 function build(T,b,options={}){
  const p=plan(b),root=new T.Group(),batches=new Map();root.name='Bonnie De Vette · reference showroom';root.userData.mobileStaticScenery=true;const sx=b.w/352,sz=b.h/256;

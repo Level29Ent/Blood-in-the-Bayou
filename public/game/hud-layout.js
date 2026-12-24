@@ -5,6 +5,8 @@ const style=document.createElement('style');style.textContent=`
 #hudMapActions>button{position:static!important;inset:auto!important;margin:0!important;transform:none!important;min-height:44px;max-width:100%;font-size:10px!important;white-space:normal;box-sizing:border-box}
 @media(pointer:coarse){#nolaEquipmentActions{bottom:calc(env(safe-area-inset-bottom,0px) + 222px)!important;max-width:48vw!important}#nolaEquipmentActions button{font-size:11px!important}}
 @media(pointer:coarse) and (max-height:500px){#nolaEquipmentActions{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)!important}}
+@media(pointer:coarse) and (min-height:501px){#nolaEquipmentActions{bottom:calc(env(safe-area-inset-bottom,0px) + 274px)!important}}
+@media(max-width:699px){#spotifyPanel{top:228px!important;right:12px!important;width:min(300px,calc(100vw - 24px))!important}}
 @media(max-width:699px){#hudMapActions{width:156px;gap:6px!important;grid-template-columns:1fr 1fr}}
 @media(max-height:500px){#hudMapActions{width:240px;grid-template-columns:repeat(3,1fr);max-height:130px}}
 #dailyChallengesPanel{inset:80px 12px auto auto!important;max-height:calc(100dvh - 110px)!important;z-index:70!important}
