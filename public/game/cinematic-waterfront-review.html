@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Blood in the Bayou | Waterfront graphics preview</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f4eedf;--muted:#c4c5b8;--line:#ffffff40;--gold:#f3ce93}
+    *{box-sizing:border-box}body{margin:0;background:#111e26;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+    #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+    header{position:fixed;z-index:2;inset:0 0 auto;padding:clamp(18px,4vw,52px);pointer-events:none;background:linear-gradient(#0d151ad9,transparent)}
+    h1{margin:0;font:700 clamp(30px,5vw,72px)/1 Georgia,serif;letter-spacing:-.04em}
+    .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+    header p:last-child{color:var(--muted);margin:10px 0 12px}
+    footer{position:fixed;z-index:2;bottom:clamp(12px,3vw,32px);left:clamp(12px,4vw,52px);right:clamp(12px,4vw,52px);display:flex;align-items:end;gap:12px;flex-wrap:wrap;justify-content:space-between}
+    .controls{background:#101b22ed;border:1px solid var(--line);padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    label{padding-left:4px;color:var(--muted);font-size:13px}
+    select{font:inherit;min-height:44px;padding:5px 8px;background:#172631;color:var(--ink);border:1px solid var(--line)}
+    select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    output{display:block;background:#101b22ed;border:1px solid var(--line);padding:8px 11px;font:12px ui-monospace,monospace;color:var(--gold)}
+    @media(max-width:450px){footer{gap:6px}.controls{width:100%;gap:6px;justify-content:space-between}label{padding:0}select{display:block;font-size:14px;width:100%}label:first-child,label:last-child{flex:1}}
+  </style>
+</head>
+<body>
+  <canvas id="gl" aria-label="Three-dimensional Natchez riverboat on the waterfront"></canvas>
+  <header><p class="eyebrow">Blood in the Bayou / Rendering preview</p><h1>Natchez waterfront</h1><p>A live scene using the game’s rendering code and riverboat model. Not the full city.</p></header>
+  <footer>
+    <div class="controls" aria-label="Scene settings">
+      <label>Time and weather
+        <select id="weather"><option value="dusk">Golden hour</option><option value="day">Clear day</option><option value="storm">Storm</option><option value="night">Moonlight</option></select>
+      </label>
+      <label>Graphics preset
+        <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">Cinematic High</option></select>
+      </label>
+    </div>
+    <output id="status" role="status">Loading WebGL scene…</output>
+  </footer>
+  <script src="three.min.js"></script>
+  <script src="graphics-pre.js"></script>
+  <script src="detailed-materials.js"></script>
+  <script src="vendor/postprocessing-r149.js"></script>
+  <script src="riverboat-reference.js"></script>
+  <script>
+    const canvas = document.querySelector('#gl'), status = document.querySelector('#status');
+    const scene = new THREE.Scene(), vmScene = new THREE.Scene(), cityGroup = new THREE.Group();
+    const camera = new THREE.PerspectiveCamera(48, 1, .3, 2200);
+    const sun = new THREE.DirectionalLight(0xffffff,1), hemi = new THREE.HemisphereLight();
+    const T_WATER = 4, TILE = 32, GULF_X = 0, carMeshes = new Map();
+    const city = {width:64,height:64,get:(x,z)=>z<14?0:T_WATER}, player = {x:295,y:630};
+    let renderer, lightMode = 'dusk', frame = 0, state = 'review';
+    function initGL(){
+      renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+      scene.background=new THREE.Color('#788e98');
+      scene.fog=new THREE.Fog('#788e98',60,1400);
+      sun.position.set(100,300,100);scene.add(cityGroup,sun,hemi);
+    }
+    function isNight(){return lightMode==='night';}
+    function isDusk(){return lightMode==='dusk';}
+    function placeCamera(){}
+    function update(){}
+    function makeCarMesh(){}
+    function syncCars(){}
+    function tileAt(x,z){return city.get(Math.floor(x/TILE),Math.floor(z/TILE));}
+    function dist(x,z,a,b){return Math.hypot(x-a,z-b);}
+    function render(){placeCamera();renderer.clear();window.level29Cinematic.drawWorld();}
+  </script>
+  <script src="graphics.js"></script>
+  <script src="world-atmosphere.js"></script>
+  <script src="depth-visibility.js"></script>
+  <script src="cinematic.js"></script>
+  <script src="water-surface.js"></script>
+  <script src="bayou-volumetrics.js"></script>
+  <script>
+    const preset = document.querySelector('#quality'), weather = document.querySelector('#weather');
+    const compact=matchMedia('(pointer: coarse)').matches;
+    window.level29Weather={kind:'clear'};
+    function box(w,h,d,x,y,z,m){
+      const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);cityGroup.add(o);return o;
+    }
+    function start(){
+      initGL();
+      const water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,96,96),new THREE.MeshStandardMaterial({color:'#426267',roughness:.5}));
+      water.position.y=-1;water.rotation.x=-Math.PI/2;cityGroup.add(water);
+      const boat=level29RiverboatReference.buildExterior(THREE,{x:115,y:553});cityGroup.add(boat);
+      const earth=new THREE.MeshStandardMaterial({color:'#344538',roughness:1}), wood=new THREE.MeshStandardMaterial({color:'#735a40',roughness:.86});
+      const iron=new THREE.MeshStandardMaterial({color:'#354249',roughness:.42,metalness:.45});
+      const bulb=new THREE.MeshStandardMaterial({color:'#f7ce8a',emissive:'#ff9f39',emissiveIntensity:1.6});
+      box(3300,13,880,800,-7,0,earth);
+      for(let i=0;i<23;i++){
+        const x=-340+i*47,z=413-35*Math.sin(i*2.73),h=27+24*(.5+.5*Math.sin(i*3.21));
+        box(3,h,3,x,h/2,z,wood);
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),earth);
+        crown.scale.set(h*.34,h*.43,h*.26);crown.position.set(x,h*.78,z);cityGroup.add(crown);
+      }
+      for(let i=0;i<26;i++)box(6,.85,41,108+i*6.1,1,691,wood);
+      for(const x of [116,164,212,251]){
+        box(2.6,27,2.6,x,12,679,iron);box(5,4,5,x,27,679,bulb);
+      }
+      function resize(){
+        const w=innerWidth,h=innerHeight,narrow=w/h<1;
+        renderer.setPixelRatio(Math.min(1,Math.sqrt(900000/(w*h))));
+        renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=narrow?64:48;
+        camera.position.set(narrow?325:404,narrow?92:65,narrow?1120:876);
+        camera.lookAt(narrow?305:302,54,553);camera.updateProjectionMatrix();
+      }
+      function settings(){
+        level29Graphics.setQuality(preset.value);
+        lightMode=weather.value==='storm'||weather.value==='day'?'day':weather.value;
+        level29Weather.kind=weather.value==='storm'?'storm':'clear';
+        level29TimeOfDay.setHour({dusk:17.65,day:11,storm:15,night:23}[weather.value]);
+      }
+      let requested=false;
+      function schedule(){
+        if(requested)return;
+        requested=true;
+        requestAnimationFrame(draw);
+      }
+      function draw(){
+        requested=false;frame++;
+        try{
+          const started=performance.now();
+          state='play';update();state='review';
+          boat.userData.wheel.rotation.z=frame*.014;
+          placeCamera();
+          renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;
+          render();
+          status.textContent=`${level29Graphics.quality.toUpperCase()} · WebGL · ${Math.round(performance.now()-started)} ms CPU draw`;
+        }catch(e){status.textContent='The scene could not render.';console.error(e);}
+      }
+      THREE.DefaultLoadingManager.onLoad=schedule;
+      preset.value=compact?'low':'high';settings();resize();schedule();
+      addEventListener('resize',()=>{resize();schedule();});
+      preset.onchange=weather.onchange=()=>{settings();schedule();};
+    }
+    try{start();}catch(e){status.textContent='WebGL could not start on this device.';console.error(e);}
+  </script>
+</body>
+</html>

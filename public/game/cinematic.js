@@ -1,16 +1,29 @@
 'use strict';
 // r149 composer, SSAO, PBR lighting and grading. World-only: HUD and weapon remain crisp.
 (function(){
+const environmentUrl=(function(){try{const base=(typeof document!=='undefined'&&document.currentScript?.src)||(typeof location!=='undefined'&&location.href);return base?new URL('environments/southern-dusk.hdr',base).href:'environments/southern-dusk.hdr';}catch(_){return 'environments/southern-dusk.hdr';}})();
 let composer=null,ssao=null,renderPass=null,grade=null,width=0,height=0,failed=false,mode='',env=null,aoSupported=false,bloom=null,bokeh=null,hdrLoading=false,exposure=1.2;
 let envPhase='',envBases=new WeakMap();function environmentStrength(m){if(!m?.isMeshStandardMaterial)return;if(!envBases.has(m))envBases.set(m,m.envMapIntensity??1);m.envMapIntensity=envBases.get(m)*(lightMode==='night'?.08:lightMode==='dusk'?.5:1);}
 let prepared=new WeakSet(),converted=new WeakMap(),ticks=0,preparedCity=null;
 const quality=()=>window.level29Graphics?.quality||localStorage.getItem('l29_gfx_quality')|| (matchMedia('(pointer: coarse)').matches?'low':'medium');
-const glassCache=new WeakMap();
+const glassCache=new WeakMap(),authoredGlass=new WeakMap();
 const drawingSize=new THREE.Vector2(),depth=window.level29DepthVisibility?.visibilityCache();
+function tuneGlass(m,q){
+ // r149 transmission needs the PHYSICAL shader define. Never enable it on
+ // skin, fabric or paint just because those materials use the physical class.
+ if(!m?.isMeshPhysicalMaterial||!Object.hasOwn(m.defines||{},'PHYSICAL'))return;
+ if(!authoredGlass.has(m)&&m.transmission>0)authoredGlass.set(m,{transmission:m.transmission,opacity:m.opacity});
+ const authored=authoredGlass.get(m);if(!authored)return;
+ const transmission=q==='high'?authored.transmission:0;
+ const opacity=q==='high'?authored.opacity:Math.min(.27,authored.opacity);
+ if(m.transmission!==transmission){m.transmission=transmission;m.needsUpdate=true;}m.opacity=opacity;
+}
+function tuneSceneGlass(q){scene.traverse(o=>{for(const m of (Array.isArray(o.material)?o.material:[o.material]))tuneGlass(m,q);});}
 function physicalGlass(m){
  if(glassCache.has(m))return glassCache.get(m);
- const g=new THREE.MeshPhysicalMaterial({name:m.name||'glass',color:'#bbd5db',map:m.map||null,roughness:.09,metalness:0,clearcoat:1,clearcoatRoughness:.06,transmission:quality()==='high'?.78:0,thickness:.3,ior:1.45,transparent:true,opacity:quality()==='high'?1:.27,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.7});
- glassCache.set(m,g);return g;
+ const authored=authoredGlass.get(m);
+ const g=new THREE.MeshPhysicalMaterial({name:m.name||'glass',color:'#bbd5db',map:m.map||null,roughness:.09,metalness:0,clearcoat:1,clearcoatRoughness:.06,transmission:authored?.transmission??m.transmission,thickness:.3,ior:1.45,transparent:true,opacity:authored?.opacity??m.opacity,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.7});
+ tuneGlass(g,quality());glassCache.set(m,g);glassCache.set(g,g);return g;
 }
 function standard(m){
  if(m?.isMeshPhysicalMaterial&&['buildingGlass','boatGlass'].includes(m.name))return physicalGlass(m);
@@ -26,14 +39,14 @@ function prepare(root){if(!root)return;root.traverse(o=>{
  o.material=Array.isArray(o.material)?o.material.map(standard):standard(o.material);
  const surfaces=Array.isArray(o.material)?o.material:[o.material];for(const m of surfaces)if(m?.isMeshStandardMaterial)level29SurfaceDetail.apply(m,level29SurfaceDetail.kind(m.color,m.metalness),false);
  const mats=Array.isArray(o.material)?o.material:[o.material];
- for(const m of mats)if(m?.isMeshPhysicalMaterial&&m.transmission>0&&quality()!=='high'){m.transmission=0;if(!['vehiclePaint','boatPaint'].includes(m.name))m.opacity=.27;m.needsUpdate=true;}
+ for(const m of mats)tuneGlass(m,quality());
  for(const m of mats)environmentStrength(m);o.castShadow=mats.some(m=>m?.isMeshStandardMaterial&&!m.transparent&&!(m.transmission>0));o.receiveShadow=mats.some(m=>m?.isMeshStandardMaterial);
  if(o.geometry?.type==='PlaneGeometry'&&mats.some(m=>m?.transparent))o.castShadow=false;
  });}
 function makeEnvironment(){
  if(env||hdrLoading||quality()==='low'||!THREE.PMREMGenerator||!window.BayouPost?.RGBELoader)return;
  hdrLoading=true;const owner=renderer;
- new BayouPost.RGBELoader().setDataType(THREE.HalfFloatType).load('/game/environments/southern-dusk.hdr',texture=>{hdrLoading=false;if(renderer!==owner||quality()==='low'){texture.dispose();return;}texture.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(owner);try{env=pm.fromEquirectangular(texture);scene.environment=env.texture;if(vmScene)vmScene.environment=env.texture;}finally{texture.dispose();pm.dispose();}},undefined,()=>{hdrLoading=false;console.warn('HDR environment unavailable; retaining direct lighting');});
+ new BayouPost.RGBELoader().setDataType(THREE.HalfFloatType).load(environmentUrl,texture=>{hdrLoading=false;if(renderer!==owner||quality()==='low'){texture.dispose();return;}texture.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(owner);try{env=pm.fromEquirectangular(texture);scene.environment=env.texture;if(vmScene)vmScene.environment=env.texture;}finally{texture.dispose();pm.dispose();}},undefined,()=>{hdrLoading=false;console.warn('HDR environment unavailable; retaining direct lighting');});
 }
 function setup(){
  if(quality()==='low'||composer||failed||!window.BayouPost||!renderer)return;
@@ -50,19 +63,21 @@ function setup(){
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,saturation);c=(c-.18)*contrast+.18;c+=vec3(.012,.006,-.008)*smoothstep(.1,.7,l);
  c=mix(c,c*mix(vec3(.93,1.,1.07),vec3(1.06,1.,.92),smoothstep(.05,.6,l)),unreal);c=mix(c,pow(max(c,vec3(0.)),vec3(1.04)),unreal);c*=1.-edge*(.16+.22*unreal);
  // GTA VI-style: lifted blacks, golden-hour warmth, teal shadows, horizon haze and soft highlight glow.
- float g=unreal;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c+vec3(.012,.016,.022),g*(1.-smoothstep(0.,.35,lum)));
- c=mix(c,c*vec3(1.08,1.02,.9),g*smoothstep(.25,.9,lum)*.7);
- float hz=(1.-smoothstep(.5,.62,vUv.y))*smoothstep(.2,.5,vUv.y);c=mix(c,vec3(lum)+vec3(.09,.07,.05),g*hz*.10);
- c+=vec3(1.,.82,.55)*pow(max(lum-.6,0.),1.5)*.18*g;
- c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.12*g);float n=fract(sin(dot(vUv+clock*.001,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*grain;gl_FragColor=LinearTosRGB(vec4(max(c,vec3(0.)),1.));
+ float g=unreal;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c+vec3(.004,.006,.009),g*(1.-smoothstep(0.,.35,lum)));
+ c=mix(c,c*vec3(1.05,1.01,.95),g*smoothstep(.25,.9,lum)*.45);
+ float hz=(1.-smoothstep(.5,.62,vUv.y))*smoothstep(.2,.5,vUv.y);c=mix(c,vec3(lum)+vec3(.05,.045,.035),g*hz*.05);
+ c+=vec3(1.,.86,.62)*pow(max(lum-.72,0.),1.6)*.05*g;
+ c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.06*g);float n=fract(sin(dot(vUv+clock*.001,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*grain;gl_FragColor=LinearTosRGB(vec4(max(c,vec3(0.)),1.));
 }`};
  bloom=new A.UnrealBloomPass(new THREE.Vector2(256,256),.16,.35,.85);bokeh=new A.BokehPass(scene,camera,{focus:80,aperture:.000015,maxblur:.003,width:256,height:256});bokeh.enabled=false;bokeh.needsSwap=true;if(depth)window.level29DepthVisibility.attachBokeh(bokeh,depth);grade=new A.ShaderPass(shader);grade.material.toneMapped=false;composer.addPass(renderPass);composer.addPass(ssao);composer.addPass(bokeh);composer.addPass(bloom);composer.addPass(grade);if(aoSupported&&depth){for(const target of [composer.renderTarget1,composer.renderTarget2,ssao.beautyRenderTarget,bokeh.renderTargetDepth])window.level29DepthVisibility.attachDepth(THREE,target);}makeEnvironment();
  }catch(e){failed=true;dispose();console.warn('Cinematic pipeline unavailable; using direct renderer',e);}
 }
 function dispose(){depth?.clear();if(composer){ssao?.noiseTexture?.dispose();ssao?.ssaoMaterial?.dispose();ssao?.dispose();bloom?.dispose();bokeh?.dispose();grade?.material.dispose();grade?.fsQuad.dispose();renderPass?.dispose();composer.dispose();}composer=ssao=renderPass=grade=bloom=bokeh=null;width=height=0;}
 function configure(){
- const q=quality();if(q!==mode){mode=q;scene.traverse(o=>{for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.isMeshPhysicalMaterial&&m.name!=='vehiclePaint'&&m.name!=='boatPaint'){m.transmission=q==='high'?.78:0;m.opacity=q==='high'?1:.27;m.needsUpdate=true;}});prepared=new WeakSet();converted=new WeakMap();ticks=0;if(ssao)ssao.enabled=q!=='low'&&aoSupported;if(renderPass)renderPass.enabled=q==='low'||!aoSupported;}
- // Follow adaptive pixel ratio and resize; AO renders at capped resolution to bound mobile GPU cost.
+ const q=quality();if(q!==mode){mode=q;tuneSceneGlass(q);prepared=new WeakSet();converted=new WeakMap();ticks=0;if(ssao)ssao.enabled=q!=='low'&&aoSupported;if(renderPass)renderPass.enabled=q==='low'||!aoSupported;}
+ // Follow the adaptive drawing buffer; never supersample the multipass chain.
+ // The grade shader already smooths edges. Extra pixels here multiply beauty,
+ // depth, AO and bloom work precisely when adaptive resolution is trying to save it.
  const size=renderer.getDrawingBufferSize(drawingSize),scale=q==='high'?Math.min(1,1920/Math.max(size.x,size.y)):Math.min(.6,800/Math.max(size.x,size.y));
  const w=Math.max(1,Math.floor(size.x*scale)),h=Math.max(1,Math.floor(size.y*scale));
  if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);if(grade)grade.uniforms.res.value.set(w,h);}
@@ -70,10 +85,10 @@ function configure(){
 }
 function beforeWorld(){
  if(quality()==='low'){if(composer)dispose();if(env){scene.environment=null;if(vmScene)vmScene.environment=null;env.dispose();env=null;}}setup();if(!scene)return;
- if(!composer&&mode!==quality()){mode=quality();prepared=new WeakSet();converted=new WeakMap();ticks=0;scene.traverse(o=>{for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.isMeshPhysicalMaterial&&!['vehiclePaint','boatPaint'].includes(m.name)){m.transmission=0;m.opacity=.27;m.needsUpdate=true;}});}
- if(composer){depth?.refresh(scene,typeof city==='undefined'?null:city,frame);configure();if(bloom){bloom.enabled=true;const ue=quality()==='high';bloom.strength=ue?.5:.16;bloom.radius=ue?.62:.4;bloom.threshold=.85;}if(bokeh){const scoped=!!window.level29Scope?.scoped,cinematic=state==='talk'||!!window.level29CityStories?.cutscene;bokeh.enabled=quality()==='high'&&(cinematic||scoped);bokeh.uniforms.focus.value=scoped?300:80;}if(grade){const ue=quality()==='high';grade.uniforms.unreal.value=ue?1:0;grade.uniforms.contrast.value=ue?1.1:1.035;grade.uniforms.saturation.value=ue?.96:.88;grade.uniforms.grain.value=quality()==='high'?.003:0;grade.uniforms.clock.value=frame/60;}}if(ssao?.ssaoMaterial){const u=ssao.ssaoMaterial.uniforms;u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);u.cameraNear.value=camera.near;u.cameraFar.value=camera.far;}ticks++;if(preparedCity!==(typeof city==='undefined'?null:city)||ticks===1){prepare(scene);prepare(vmScene);preparedCity=typeof city==='undefined'?null:city;}
+ if(!composer&&mode!==quality()){mode=quality();prepared=new WeakSet();converted=new WeakMap();ticks=0;tuneSceneGlass('low');}
+ if(composer){depth?.refresh(scene,typeof city==='undefined'?null:city,frame);configure();if(bloom){bloom.enabled=true;const ue=quality()==='high';bloom.strength=ue?.22:.12;bloom.radius=ue?.45:.35;bloom.threshold=ue?1.0:.95;}if(bokeh){const scoped=!!window.level29Scope?.scoped,cinematic=state==='talk'||!!window.level29CityStories?.cutscene;bokeh.enabled=quality()==='high'&&(cinematic||scoped);bokeh.uniforms.focus.value=scoped?300:80;}if(grade){const ue=quality()==='high';grade.uniforms.unreal.value=ue?1:0;grade.uniforms.contrast.value=ue?1.16:1.06;grade.uniforms.saturation.value=ue?1.03:.95;grade.uniforms.grain.value=quality()==='high'?.003:0;grade.uniforms.clock.value=frame/60;}}if(ssao?.ssaoMaterial){const u=ssao.ssaoMaterial.uniforms;u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);u.cameraNear.value=camera.near;u.cameraFar.value=camera.far;}ticks++;if(preparedCity!==(typeof city==='undefined'?null:city)||ticks===1){prepare(scene);prepare(vmScene);preparedCity=typeof city==='undefined'?null:city;}
  // The time/weather owner supplies exponential haze and the light palette.
- renderer.toneMapping=THREE.ACESFilmicToneMapping;exposure=lightMode==='dusk'?1.15:quality()==='high'?1.28:1.2;renderer.toneMappingExposure=exposure;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;exposure=lightMode==='night'?1.3:lightMode==='dusk'?1.0:quality()==='high'?1.06:1.0;renderer.toneMappingExposure=exposure;
  // One lighting palette for direct rendering and postprocessing; avoid bleaching dark albedo.
  if(window.level29AdvancedLighting?.engine.stats.cascades){sun.intensity=0;sun.castShadow=false;}
  scene.environment=env?.texture||scene.environment;if(vmScene)vmScene.environment=scene.environment;

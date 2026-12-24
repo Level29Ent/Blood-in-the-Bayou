@@ -3,16 +3,17 @@
 const STEPS=['move','look','view','interact','journal','vehicle','combat'];
 function sample(p,v){return {x:p.x,y:p.y,yaw:v.yaw||0,pitch:v.pitch||0};}
 function achieved(step,start,now,events){return step==='move'?Math.hypot(now.x-start.x,now.y-start.y)>=24:step==='look'?Math.abs(now.yaw-start.yaw)+Math.abs(now.pitch-start.pitch)>.25:!!events[step];}
+function offerWelcome({dismissed,shown,state,story=false,modal=false}){return !dismissed&&!shown&&state==='play'&&!story&&!modal;}
 function lesson(step,label,peaceful){return {
  move:['Move around',label('forward')+' / '+label('back')+' / '+label('left')+' / '+label('right')+' to walk; Shift to sprint; Space to jump. On touch, drag the left movement stick. Walk a few steps.'],
- look:['Look and aim','Move the mouse or drag the right-side look area. On a controller use the right stick. Turn to look around.'],
+ look:['Look and aim','Move the mouse or drag empty space on the right to look; map and action buttons do not steer the camera. On a controller use the right stick. Turn to look around.'],
  view:['See your character','Press C or tap VIEW to switch first/third person. Walls may temporarily shorten the camera or return to first person.'],
  interact:['Talk and use objects','Follow the gold mission marker and approach Sam or a marked service. Press '+label('interact')+' (or the onscreen interaction button). The Natchez CASINO button offers BOARD / EXIT and deck controls. Complete one real interaction.'],
- journal:['Find your route','Open SETTINGS / JOURNAL for the controls, objectives and route pages. Escape opens settings; return to the game when ready.'],
+ journal:['Find your route','Tap the HUD map to choose a destination. Open SETTINGS / JOURNAL for controls and the current objective. Escape opens settings; return to the game when ready.'],
  vehicle:['Enter a vehicle','Approach a parked vehicle and press '+label('vehicle')+'. Touch: use the nearby vehicle action. Drive with movement controls; use the same action to exit. This is optional—skip if you want to stay on foot.'],
  combat:['Survive the outbreak',peaceful?'The opening story is peaceful: weapons and firing are intentionally disabled. Continue the story first, or skip this lesson for now.':'Click / tap FIRE to shoot, R to reload. Hold Q for the weapon wheel. Watch health and ammo; use cover. Fire one actual shot.']
 }[step];}
-const api={STEPS,sample,achieved,lesson};if(typeof module!=='undefined')module.exports=api;if(typeof window==='undefined')return;
+const api={STEPS,sample,achieved,lesson,offerWelcome};if(typeof module!=='undefined')module.exports=api;if(typeof window==='undefined')return;
 const KEY='level29.interaction-tutorial.v1';let dismissed=false;try{dismissed=!!JSON.parse(localStorage.getItem(KEY)||'null')?.dismissed;}catch(_){}
 let running=false,welcome=true,index=0,baseline=null,owner=null,events={},shown=false,lastStep='',skipped=0;
 const panel=document.createElement('aside');panel.id='interactionTutorial';panel.hidden=true;panel.setAttribute('aria-label','Interactive controls tutorial');panel.style.cssText='position:fixed;left:12px;bottom:100px;z-index:87;width:min(360px,calc(100vw - 24px));max-height:42dvh;overflow:auto;box-sizing:border-box;background:#10231bea;color:#f4ead2;padding:14px;border:1px solid #bead7b;font:14px/1.45 system-ui';
@@ -30,7 +31,7 @@ control(document.getElementById('pauseControls'));control(document.getElementByI
 const service=serviceVenue;serviceVenue=function(){const before={state,stage:window.level29Prologue?.snapshot?.stage,boat:window.level29Riverboat?.active},result=service.apply(this,arguments);if(result===true||state!==before.state||before.stage!==window.level29Prologue?.snapshot?.stage||before.boat!==window.level29Riverboat?.active)events.interact=true;return result;};
 if(window.level29Riverboat){for(const name of ['enter','leave']){const fn=level29Riverboat[name];level29Riverboat[name]=function(){const before=level29Riverboat.active,r=fn.apply(this,arguments);if(before!==level29Riverboat.active)events.interact=true;return r;};}}
 const shot=fireWeapon;fireWeapon=function(){const before=typeof lastShotFrame==='undefined'?null:lastShotFrame,result=shot.apply(this,arguments);if(before!==null&&lastShotFrame!==before)events.combat=true;return result;};
-const tick=update;update=function(){const r=tick.apply(this,arguments);if(!player)return r;if(owner!==player){owner=player;baseline=sample(player,view);events={};}if(!dismissed&&!shown&&state==='play'){shown=true;running=true;welcome=true;}
+const tick=update;update=function(){const r=tick.apply(this,arguments);if(!player)return r;if(owner!==player){owner=player;baseline=sample(player,view);events={};}if(offerWelcome({dismissed,shown,state,story:!!window.level29Prologue?.active,modal:!!window.level29UX?.modalOpen})){shown=true;running=true;welcome=true;}
  if(running&&!welcome){if(!baseline)baseline=sample(player,view);events.vehicle ||= !!player.car;events.journal ||= !!window.level29UX?.modalOpen;events.view ||= !!window.level29ThirdPerson?.active;if(state==='play'&&achieved(STEPS[index],baseline,sample(player,view),events))next();}
  const stamp=[running,welcome,index,state,!!window.level29UX?.modalOpen,!!window.level29Prologue?.peaceful].join(':');if(stamp!==lastStep){lastStep=stamp;draw();}return r;};
 window.level29InteractionTutorial={...api,begin,get step(){return running&&!welcome?STEPS[index]:null;}};

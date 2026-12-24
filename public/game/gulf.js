@@ -274,7 +274,7 @@ function frameRoom(g,b,y,col){part(g,b.w,2,b.h,b.x+b.w/2,y,b.y+b.h/2,col);}
 function wall(g,q,floor,h,col){part(g,q.w,h,q.h,q.x+q.w/2,floor+h/2,q.y+q.h/2,col);}
 function tower(c){
   resident=c.residence;if(!resident)return;
-  const b=resident.b,g=new THREE.Group();g.name='level29-residence';cityGroup.add(g);
+  const b=resident.b,g=new THREE.Group();g.name='level29-residence';cityGroup.add(g);if(b.importedReplacement)window.level29ImportedAssets?.protectLot(g,b);
   const glass=canvasTex(512,512,(ctx,w,h)=>{ctx.fillStyle='#29424f';ctx.fillRect(0,0,w,h);for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){ctx.fillStyle=(x/32+y/32)%3?'#476975':'#d5b674';ctx.fillRect(x+2,y+3,28,26);ctx.fillStyle='#1e343f';ctx.fillRect(x+2,y+3,10,26);}});
   const glassMat=h=>{const t=glass.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,Math.max(.2,h/340));return new THREE.MeshStandardMaterial({map:t,roughness:.3,metalness:.45,emissive:0x1b1608,emissiveMap:t,emissiveIntensity:isNight()?1.4:.25});};
   const gm=glassMat(420);
@@ -393,7 +393,7 @@ function batchStatic(root,skip,target){
   root.updateMatrixWorld(true);
   const buckets=new Map(),rep=new Map(),remove=[];const _v=new THREE.Vector3(),_n=new THREE.Matrix3(),_m=new THREE.Matrix4();
   const keep=new Set(skip);
-  function ancestorKept(o){for(let p=o;p&&p!==root;p=p.parent)if(keep.has(p))return true;return false;}
+  function ancestorKept(o){for(let p=o;p&&p!==root;p=p.parent)if(keep.has(p)||p.userData.importedLot)return true;return false;}
   function add(geo,matrix,material,cx,cz){
     const sig=matSig(material);if(!rep.has(sig))rep.set(sig,material);
     const key=sig+'#'+Math.floor(cx/1100)+','+Math.floor(cz/1100);let b=buckets.get(key);if(!b){b={sig,pos:[],nor:[],uv:[],indices:[]};buckets.set(key,b);}
@@ -402,7 +402,7 @@ function batchStatic(root,skip,target){
     return emit;
   }
   root.traverse(o=>{
-    if(!o.isMesh||o===root||ancestorKept(o)||o.name.startsWith('hidden:')||o.userData.noBatch)return;
+    if(!o.isMesh||o===root||root.userData.importedLot||ancestorKept(o)||o.name.startsWith('hidden:')||o.userData.noBatch)return;
     // Keep authored cube instances compact on mobile; the final spatial pass partitions them.
     if(window.level29MobileBudget?.mobile&&o.userData.staticWorldBatch)return;
     const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -463,7 +463,7 @@ const style=document.createElement('style');style.textContent=`
 #worldStore .card>button{margin-top:auto}#worldStore input[type=color]{width:62px;height:40px;padding:0;border:1px solid #53626b;background:transparent}
 #worldStore .editrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#worldStore .cash{color:#e3c485;font-size:24px;margin:0;font-variant-numeric:tabular-nums}
 #worldStore .save-code{box-sizing:border-box;width:100%;min-height:100px;color:#d7e0e3;background:#0c1820;border:1px solid #40515e;font-size:13px;padding:10px;margin-top:12px}
-#fishPanel{position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:8;background:#10232be8;border:1px solid #a8cdd0;color:#d7eff1;min-width:280px;padding:16px;text-align:center;font:600 17px 'Barlow Condensed',sans-serif;pointer-events:none}
+#fishPanel{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 145px);bottom:auto;max-height:30dvh;overflow:auto;box-sizing:border-box;width:min(360px,calc(100vw - 32px));transform:translateX(-50%);z-index:8;background:#10232be8;border:1px solid #a8cdd0;color:#d7eff1;min-width:280px;padding:16px;text-align:center;font:600 17px 'Barlow Condensed',sans-serif;pointer-events:auto}
 #fishPanel .track{height:14px;margin-top:12px;position:relative;background:#244b57}#fishPanel .sweet{position:absolute;left:37%;width:26%;height:100%;background:#b99757}#fishPanel .needle{position:absolute;top:-3px;width:3px;height:20px;background:#fff}
 @media(max-width:620px){#worldStore{padding:10px}#worldStore .ws{padding:18px;max-height:94vh}#worldStore .ws-grid{grid-template-columns:1fr}#worldStore h2{font-size:28px}#worldStore .ws-head{gap:10px}#worldStore .tabs button{padding:8px 11px;font-size:13px}}
 `;document.head.appendChild(style);
@@ -497,15 +497,17 @@ function applyVehicleTuning(c){const q=c.custom||{},base=CAR_SPECS[c.type]||CAR_
   c.spec={...base,max:base.max*(1+(q.engine||0)*.12),acc:base.acc*(1+(q.engine||0)*.15),grip:Math.min(.96,base.grip+(q.tires||0)*.025)};
   c.maxHp=base.hp*(1+(q.armor||0)*.25);c.hp=Math.min(c.maxHp,c.hp);
 }
-function saveCar(){if(!save.apartment){toast('BUY AN APARTMENT FIRST');return;}const c=player.car;if(!c||c.boat||c.dead){toast('DRIVE A LAND VEHICLE TO YOUR GARAGE');return;}
-  if(Math.abs(c.v)>1){toast('STOP YOUR VEHICLE BEFORE STORING IT');return;}if(dist(c.x,c.y,resident.garage.x,resident.garage.y)>210){toast('DRIVE TO THE PRIVATE GARAGE AT RESIDENCES');return;}
+function garagePoint(){if(save.apartment&&resident?.garage&&(interior==='apartment'||dist(player.x,player.y,resident.garage.x,resident.garage.y)<150))return resident.garage;return window.level29Home?.garage()||resident?.garage;}
+function garageAccess(){return !!window.level29Home?.venue||save.apartment;}
+function saveCar(){if(!garagePoint()||!garageAccess()){toast('BUY AN APARTMENT FIRST');return;}const c=player.car;if(!c||c.boat||c.dead){toast('DRIVE A LAND VEHICLE TO YOUR GARAGE');return;}
+  if(Math.abs(c.v)>1){toast('STOP YOUR VEHICLE BEFORE STORING IT');return;}if(dist(c.x,c.y,garagePoint().x,garagePoint().y)>210){toast('DRIVE TO RONNIEBABY’S SAFE HOUSE GARAGE OR YOUR OWNED PROPERTY');return;}
   const rec=carRecord(c),idx=save.garage.findIndex(q=>q.id===rec.id);if(idx<0&&save.garage.length>=12){toast('GARAGE FULL · 12 VEHICLE SLOTS');return;}if(idx<0)save.garage.push(rec);else save.garage[idx]=rec;
-  player.car=null;cars=cars.filter(q=>q!==c);player.x=resident.lobby.x;player.y=resident.lobby.y;c.driven=false;customCar=null;persist();toast('VEHICLE STORED · CUSTOMIZATIONS SAVED');showStore('garage');
+  const arrival=resident&&garagePoint()===resident.garage?resident.lobby:window.level29Home?.spawn()||resident?.lobby;player.car=null;cars=cars.filter(q=>q!==c);if(arrival){player.x=arrival.x;player.y=arrival.y;}c.driven=false;customCar=null;persist();toast('VEHICLE STORED · CUSTOMIZATIONS SAVED');showStore('garage');
 }
-function retrieveCar(id){const rec=save.garage.find(q=>q.id===id);if(!rec||!resident)return;
-  if(dist(player.x,player.y,resident.garage.x,resident.garage.y)>250&&interior!=='apartment'){toast('RETURN TO YOUR PRIVATE GARAGE');return;}
+function retrieveCar(id){const rec=save.garage.find(q=>q.id===id);if(!rec||!garagePoint())return;
+  if(dist(player.x,player.y,garagePoint().x,garagePoint().y)>250&&interior!=='apartment'){toast('RETURN TO YOUR PRIVATE GARAGE');return;}
   const old=cars.find(c=>c.saveId===id&&!c.dead);if(old){toast('THIS VEHICLE IS ALREADY OUTSIDE');closeStore();return;}
-  interior=null;const c=makeCar(resident.garage.x,resident.garage.y+20,Math.PI/2,rec.type);c.col=rec.col;c.custom={...rec.custom};c.saveId=rec.id;applyVehicleTuning(c);c.hp=c.maxHp;c.driven=true;cars.push(c);
+  interior=null;const gp=garagePoint();if(window.level29Home?.venue&&!window.level29Home.garageClear(rec.type,gp)){toast('GARAGE EXIT BLOCKED · CLEAR THE DRIVEWAY');return;}const c=makeCar(gp.x,gp.y,Math.PI/2,rec.type);c.col=rec.col;c.custom={...rec.custom};c.saveId=rec.id;applyVehicleTuning(c);c.hp=c.maxHp;c.driven=true;cars.push(c);
   player.x=c.x;player.y=c.y;player.car=c;closeStore();toast('SAVED VEHICLE RETRIEVED');snapCamera();
 }
 function enterApartment(){if(!resident||!save.apartment)return;
@@ -532,15 +534,15 @@ function showStore(tab='home'){
   openTab=tab;state='shop';mouse.down=false;for(const k in keys)keys[k]=false;
   let html='';
   if(tab==='home'){
-    html=card('RESIDENCES','Floor 29 · One bedroom, living room, kitchen, bathroom and Gulf views. Includes a private 12-vehicle garage. All purchases use earned in-game cash.',save.apartment?'ENTER APARTMENT':'BUY APARTMENT · $25,000',save.apartment?'enter-home':'buy-home',!save.apartment&&cash<25000);
+    html=card('OPTIONAL MARINA PROPERTY','Ronniebaby’s Safe House is your main home. This optional property has Floor 29 · One bedroom, living room, kitchen, bathroom and Gulf views. Includes a private 12-vehicle garage. All purchases use earned in-game cash.',save.apartment?'ENTER APARTMENT':'BUY APARTMENT · $25,000',save.apartment?'enter-home':'buy-home',!save.apartment&&cash<25000);
     html+=card('Your private garage','Keep your saved vehicles and their custom parts. Use the motorcourt garage downstairs to store or retrieve a vehicle.','OPEN GARAGE','tab-garage',!save.apartment);
     if(interior==='apartment')html+=card('Elevator','Return to the lobby and private garage.','GO DOWNSTAIRS','leave-home');
-    else html+=card('Find the tower','Residences is in the Marina District, east of the Gulf pier. The H marker on the map shows the lobby, and the F marker shows the fishing pier.','CLOSE AND EXPLORE','close');
+    else html+=card('Find the tower','Residences is in the Marina District, east of the Gulf pier. The P property marker on the map shows the optional lobby, and the F marker shows the fishing pier.','CLOSE AND EXPLORE','close');
   }
   if(tab==='garage'){
-    html=card('Store current vehicle','Stop at the private garage. Vehicles stay here with every customization. Up to 12 saved cars.','STORE VEHICLE','store-car',!save.apartment||!player.car);
+    html=card('Store current vehicle','Stop at the private garage. Vehicles stay here with every customization. Up to 12 saved cars.','STORE VEHICLE','store-car',!garageAccess()||!player.car);
     for(const rec of save.garage){html+='<div class="card"><h3>'+CAR_SPECS[rec.type].name+'</h3><p>Paint '+rec.col+' · Engine '+(rec.custom.engine||0)+' · Tires '+(rec.custom.tires||0)+' · Armor '+(rec.custom.armor||0)+'</p><div class="editrow"><button data-action="retrieve:'+rec.id+'">RETRIEVE</button><button data-action="edit:'+rec.id+'">CUSTOMIZE</button></div></div>';}
-    if(!save.garage.length)html+='<div class="card"><h3>No saved vehicles yet</h3><p>Buy an apartment, then drive a vehicle into its private garage and store it here.</p></div>';
+    if(!save.garage.length)html+='<div class="card"><h3>No saved vehicles yet</h3><p>Drive a vehicle to Ronniebaby’s Safe House garage to store it. Purchased apartments are optional properties.</p></div>';
   }
   if(tab==='custom'){
     const c=carTarget();
@@ -572,18 +574,31 @@ function zombieDoors(){}
 
 // ---------------------------------------------------------------- fishing and hidden cash
 const fishTable=[['Redfish',70,.22],['Speckled trout',55,.18],['Flounder',90,.13],['Red snapper',140,.10],['Mahi-mahi',220,.08],['Blue marlin',420,.04],['Sealed dockside lockbox',850,.01],['Channel catfish',95,.15],['Louisiana crawfish',45,.09]];
+function fishingIndoors(){
+  if((typeof interior!=='undefined'&&interior)||window.level29Riverboat?.active||window.level29Streamed?.active||window.level29MetroTravel?.underground||window.level29Estate?.penthouse?.active)return true;
+  return !player?.car&&(city?.venues||[]).some(v=>typeof insideVenue==='function'&&insideVenue(v,player));
+}
 function nearWaterSpot(){
-  const p=player;if(!p||p.dead)return null;
+  const p=player;if(!p||p.dead||fishingIndoors())return null;
   const baseX=p.car&&p.car.boat?p.car.x:p.x,baseY=p.car&&p.car.boat?p.car.y:p.y;
   if(p.car&&!p.car.boat)return null;if(p.car&&Math.abs(p.car.v)>1.2)return null;
-  for(let a=0;a<Math.PI*2;a+=Math.PI/8)for(const r of [28,52,80]){const x=baseX+Math.cos(a)*r,y=baseY+Math.sin(a)*r;if(tileAt(x,y)===T_WATER)return {x,y};}
+  for(let a=0;a<Math.PI*2;a+=Math.PI/8)for(const r of [28,52,80]){const x=baseX+Math.cos(a)*r,y=baseY+Math.sin(a)*r;if(tileAt(x,y)!==T_WATER)continue;
+    // Water beneath a deck or behind a building wall is not an outdoor cast.
+    let clear=true;for(let d=8;d<r;d+=8){const xx=baseX+(x-baseX)*d/r,yy=baseY+(y-baseY)*d/r;if(typeof solidAt==='function'&&solidAt(xx,yy)){clear=false;break;}}
+    if(clear)return {x,y};}
   return null;
 }
+function fishingDirections(){
+  if(window.level29Riverboat?.active){toast('FISHING IS OUTSIDE · USE EXIT CASINO, THEN FOLLOW F TO THE MARINA');}
+  else toast('FISHING IS OUTSIDE · FOLLOW F TO THE MARINA, THEN CAST BESIDE THE WATER');
+  const p=city?.pier;if(p&&window.level29Nola?.setWaypoint)window.level29Nola.setWaypoint({x:p.x0+88,y:p.y+59,label:'F',color:'#39c6d6'});
+}
+function cancelFishingControl(){if(!fishingBar)return;const b=document.createElement('button');b.type='button';b.textContent='CANCEL FISHING';b.style.cssText='display:block;margin:8px auto 0;min-height:44px;pointer-events:auto';b.onclick=e=>{e.stopPropagation();stopFishing('LINE PUT AWAY');};for(const t of ['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(t,e=>e.stopPropagation());fishingBar.appendChild(b);}
 function startFishing(){
   if(!city||!city.world||state!=='play'||fish)return;
-  const spot=nearWaterSpot();if(!spot){toast('GO TO THE PIER, BEACH OR A BOAT TO FISH');return;}
+  const spot=nearWaterSpot();if(!spot){fishingDirections();return;}
   fish={phase:'cast',t:60+Math.random()*130,x:spot.x,y:spot.y,needle:0,dir:1,hold:0,boat:!!(player.car&&player.car.boat),originX:player.x,originY:player.y,progress:0,tension:.25};sfx('door');toast('LINE CAST · WAIT FOR A BITE');
-  if(!fishingBar){fishingBar=document.createElement('div');fishingBar.id='fishPanel';document.body.appendChild(fishingBar);}fishingBar.style.display='block';fishingBar.textContent='Waiting for a bite...';
+  if(!fishingBar){fishingBar=document.createElement('div');fishingBar.id='fishPanel';for(const type of ['click','pointerdown','pointerup','touchstart','touchend','wheel'])fishingBar.addEventListener(type,e=>e.stopPropagation());document.body.appendChild(fishingBar);}fishingBar.style.display='block';fishingBar.textContent='Waiting for a bite...';cancelFishingControl();
 }
 let fishingVisual=null;
 function clearFishingVisual(){if(!fishingVisual)return;scene.remove(fishingVisual);fishingVisual.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});fishingVisual=null;}
@@ -605,8 +620,10 @@ function fishingUI(){
   const width=save.owned.rod?34:24;
   if(fish.phase==='bite')fishingBar.innerHTML='BITE! I / FISH in the gold zone to hook.<div class="track"><div class="sweet" style="left:'+(50-width/2)+'%;width:'+width+'%"></div><div class="needle"></div></div>';
   else if(fish.phase==='fight')fishingBar.innerHTML='HOOKED · Tap I / FISH to reel. Rest to cool tension.<br>Catch '+Math.round(fish.progress*100)+'% · Tension '+Math.round(fish.tension*100)+'%<div class="track"><div style="height:100%;width:'+(fish.progress*100)+'%;background:#9ed5c1"></div></div>';
+  cancelFishingControl();
 }
 function reel(){
+  if(fish&&!nearWaterSpot()){stopFishing('FISHING CANCELLED · OUTDOOR WATER REQUIRED');return;}
   if(state!=='play'||!player||player.dead)return;
   if(!fish)return startFishing();
   if(fish.phase==='cast'){stopFishing('YOU REELED IN TOO SOON');return;}
@@ -686,6 +703,7 @@ function updateWorld(){
   if(panel.style.display!=='none'&&state!=='shop')closeStore();
   if(frame%6===0&&city.residence){const l=city.residence.lobby;nearResidence=interior==='apartment'?'apartment':dist(player.x,player.y,l.x,l.y)<150?'lobby':dist(player.x,player.y,city.residence.garage.x,city.residence.garage.y)<150?'garage':null;}
   if(state!=='play'){if(fish)stopFishing();return;}
+  const fishButton=document.getElementById('fishBtn');if(fishButton&&(frame%15===0||fish)){fishButton.textContent=fish?'REEL':nearWaterSpot()?'CAST LINE':'FISHING · GPS';}
   warmAssets();zombieDoors();fishTick();cacheTick();boatWakeTick();
   // The tower's elevator only works inside the lobby; high-floor camera uses terrainHeight.
   if(!resident)resident=city.residence;
@@ -693,7 +711,7 @@ function updateWorld(){
 }
 let nearResidence=null,warmed=false;
 const prevBlips=extraBlips;
-extraBlips=function(){const out=prevBlips();if(city&&city.world){if(city.residence)out.push({x:city.residence.lobby.x,y:city.residence.lobby.y,col:'#e8e1cf',label:'H'});
+extraBlips=function(){const out=prevBlips();if(city&&city.world){if(city.residence)out.push({x:city.residence.lobby.x,y:city.residence.lobby.y,col:'#e8e1cf',label:'P'});
   if(city.pier)out.push({x:city.pier.x1-60,y:city.pier.y+16,col:'#39c6d6',label:'F'});}return out;};
 function warmAssets(){
   if(warmed)return;warmed=true;
@@ -726,8 +744,8 @@ addEventListener('keydown',e=>{
 },true);
 function nearVenueStation(){for(const v of city.venues||[])if(dist(player.x,player.y,v.stationX,v.stationY)<60)return true;return false;}
 const touchGroup2=document.querySelector('#touch .group');
-if(touchGroup2){for(const [id,label,fn] of [['storeBtn','STORE',()=>state==='play'&&showStore(nearResidence==='garage'?'garage':nearResidence?'home':'upgrades')],['fishBtn','FISH',reel]]){const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;touchGroup2.appendChild(b);}}
-window.level29OpenWorld={waterSpot:nearWaterSpot,get fish(){return fish;},get near(){return nearResidence;},nearStation:()=>nearVenueStation(),get save(){return save;},zones:ZONE_NAMES,showStore,startFishing,reel,get interior(){return interior;},get drawCalls(){return renderer.info.render.calls;},get city(){return city;},teleport:(x,y)=>{if(player){player.x=x;player.y=y;snapCamera();}}};
+if(touchGroup2){for(const [id,label,fn] of [['storeBtn','STORE',()=>state==='play'&&showStore(nearResidence==='garage'?'garage':nearResidence?'home':'upgrades')],['fishBtn','FISH',reel]]){const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=e=>{e.stopPropagation();document.body.classList.remove('hud-drawer-open');fn();};touchGroup2.appendChild(b);}}
+window.level29OpenWorld={waterSpot:nearWaterSpot,stopFishing,get fish(){return fish;},get near(){return nearResidence;},nearStation:()=>nearVenueStation(),get save(){return save;},zones:ZONE_NAMES,showStore,startFishing,reel,get interior(){return interior;},get drawCalls(){return renderer.info.render.calls;},get city(){return city;},teleport:(x,y)=>{if(player){player.x=x;player.y=y;snapCamera();}}};
 // ---------------------------------------------------------------- vehicle customization visuals
 function decorate(m,c){
   const u=m.userData,q=c.custom||{},p=u.profile;if(!p)return;

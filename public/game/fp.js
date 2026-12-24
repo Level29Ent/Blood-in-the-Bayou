@@ -114,14 +114,21 @@ function figParts(){
   hairCap.scale(1.04, 1.06, 1.04); hairCap.translate(0, -2.2, 0);
   const longHair = new THREE.SphereGeometry(2.4, 16, 10, -Math.PI * .5, Math.PI, 0, Math.PI * .8);
   longHair.scale(1, 1.75, 1.05);
+  // Shared curved profiles preserve the existing rig pivots and draw count.
+  // Radii blend the waist, chest and sleeve cuffs instead of straight tubes.
+  const profile = (points) => new THREE.LatheGeometry(points.map(([r,y]) => new THREE.Vector2(r,y)),12);
+  const torso = profile([[0,-3.6],[.78,-3.6],[.88,-2.9],[.86,-1.7],[.95,.2],[1,1.7],[.93,2.8],[.64,3.6],[0,3.6]]);
+  const leg = profile([[0,-3.7],[1.15,-3.7],[1.22,-2.8],[1.36,-.5],[1.5,1.9],[1.6,3.2],[1.45,3.7],[0,3.7]]);
+  const sleeve = profile([[0,-1.9],[1.03,-1.9],[1.13,-1.5],[1.28,.6],[1.2,1.45],[.8,1.9],[0,1.9]]);
+  const shoe = sph(1,12,8);shoe.scale(2.15,.65,1.35);
   FIG = {
-    leg: cyl(1.6, 1.22, 7.4, 12), knee: sph(1.32, 10, 8), shoe: new THREE.BoxGeometry(4.3, 1.3, 2.7), toe: cyl(1.35, 1.35, 2.7, 10),
+    leg, knee: sph(1.32, 10, 8), shoe, toe: cyl(1.35, 1.35, 2.7, 10),
     hips: cyl(1, .95, 2.4, 14), belt: cyl(1, 1, .75, 14), buckle: new THREE.BoxGeometry(.3, .6, .9),
-    torso: cyl(1, .84, 7.2, 16), shoulder: sph(1.48, 12, 8), neck: cyl(.92, 1, 1.8, 10),
+    torso, shoulder: sph(1.48, 12, 8), neck: cyl(.92, 1, 1.8, 10),
     head: sph(1, 20, 14), ear: sph(1, 8, 6), nose: sph(1,12,8), jaw: sph(1, 14, 8),
     humanEye: sph(1,12,8), iris: sph(1,10,8), lip: sph(1,12,6), cheek: sph(1,12,8),
     eyeW: new THREE.BoxGeometry(.18, .5, .72), pupil: new THREE.BoxGeometry(.14, .38, .36), brow: new THREE.BoxGeometry(.18, .22, .95), mouth: new THREE.BoxGeometry(.16, .2, 1.05),
-    sleeve: cyl(1.3, 1.12, 3.8, 12), elbow: sph(1.08, 10, 8), forearm: cyl(1.02, .84, 3.6, 10), hand: sph(.95, 10, 8),
+    sleeve, elbow: sph(1.08, 10, 8), forearm: cyl(1.02, .84, 3.6, 10), hand: sph(.95, 10, 8),
     detail: new THREE.BoxGeometry(1,1,1), scarMat: lam('#563d36'), socketMat: lam('#26332d'),
     hairCap, longHair, zEye: new THREE.BoxGeometry(.4, .8, .9),
     shoeMat: lam('#1a1a1c'), soleMat: lam('#d8d4ca'), beltMat: lam('#231c16'), buckleMat: lam('#c9a44a', { name:'belt buckle metal',emissive: 0x2a1e00 }),
@@ -599,7 +606,7 @@ function placeCamera(){
 function applyLightMode(){
   const mode = state==='menu' ? 'dusk' : isNight() ? 'night' : isDusk() ? 'dusk' : 'day';
   if (mode===lightMode) return; lightMode = mode;
-  const S = { day:{ sky:0xa9c2d4, fog:[260, 1150], hemi:.95, sun:.85, sunC:0xfff1d8, win:0 }, dusk:{ sky:0xd08a6a, fog:[200, 1000], hemi:.7, sun:.7, sunC:0xffa060, win:.35 }, night:{ sky:0x0b1222, fog:[90, 720], hemi:.16, sun:.12, sunC:0x8aa0ff, win:1 } }[mode];
+  const S = { day:{ sky:0xa9c2d4, fog:[260, 1150], hemi:.66, sun:1.02, sunC:0xfff1d8, win:0 }, dusk:{ sky:0xd08a6a, fog:[200, 1000], hemi:.48, sun:.86, sunC:0xffa060, win:.35 }, night:{ sky:0x0b1222, fog:[90, 720], hemi:.14, sun:.15, sunC:0x8aa0ff, win:1 } }[mode];
   scene.background = new THREE.Color(S.sky); scene.fog.color.set(S.sky); scene.fog.near = S.fog[0]; scene.fog.far = S.fog[1];
   hemi.intensity = S.hemi; sun.intensity = S.sun; sun.color.set(S.sunC);
   if (mode==='dusk') hemi.color.set(0xffc0a0); else if (mode==='night') hemi.color.set(0x6a7aa0); else hemi.color.set(0xdfe8f0);
@@ -710,13 +717,19 @@ function syncDynamic(){
   boomLight.intensity = bl * 3;
   // mission marker
   const tg = mission ? missionTarget() : null;
-  markerMesh.visible = !!tg && state!=='menu' && dist(camP.x, camP.z, tg.x, tg.y) > (mission && mission.phase==='start' ? 260 : 40); markerRing.visible = false;
+  // Fade the beam out as the player closes in: at close range the additive
+  // cylinder surrounds the camera and floods the frame with flat gold.
+  const markerDist = tg ? dist(camP.x, camP.z, tg.x, tg.y) : 0, markerFade = Math.max(0, Math.min(1, (markerDist - 70) / 160));
+  markerMesh.visible = !!tg && state!=='menu' && markerFade > .02 && markerDist > (mission && mission.phase==='start' ? 260 : 70); markerRing.visible = false;
   if (tg && markerMesh.visible){
+    markerMesh.material.opacity = .3 * markerFade;
     markerMesh.position.set(tg.x, terrainHeight(tg.x,tg.y) + 35 + Math.sin(frame * .06) * 2, tg.y); markerMesh.material.color.set(tg.col);
     const sc = 1 + Math.sin(frame * .1) * .06; markerMesh.scale.set(sc, 1, sc);
     if (tg.zone){ markerRing.visible = true; markerRing.position.set(tg.x, .6, tg.y); markerRing.scale.set(tg.zone, tg.zone, tg.zone); markerRing.material.color.set(tg.col); }
   }
-  safeMarker.visible = state!=='menu' && !!city && dist(camP.x, camP.z, city.safe.x, city.safe.y) > 70; if (city) {const privateHome=city.safe===city.mansion;safeMarker.scale.set(1,privateHome?.025:1,1);safeMarker.position.set(city.safe.x,privateHome?.6:20,city.safe.y);}
+  const safeDist = city ? dist(camP.x, camP.z, city.safe.x, city.safe.y) : 0;
+  safeMarker.visible = state!=='menu' && !!city && safeDist > 70;
+  if (safeMarker.visible) safeMarker.material.opacity = .22 * Math.max(0, Math.min(1, (safeDist - 70) / 120)); if (city) {const privateHome=city.safe===city.mansion;safeMarker.scale.set(1,privateHome?.025:1,1);safeMarker.position.set(city.safe.x,privateHome?.6:20,city.safe.y);}
 }
 
 // ---------- Lights that follow the player ----------
@@ -788,6 +801,7 @@ function render(){
   cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, SW, SH);
   if(state==='play'&&player&&!player.dead&&!player.car&&zombies.some(z=>z.alive&&z.windup!==undefined)){cx.save();cx.strokeStyle='#efbe62';cx.lineWidth=3;cx.strokeRect(SW/2-20,SH/2-20,40,40);cx.restore();}
   if (state!=='menu' && player) drawHUD();
+  if(player&&builtCity===city&&cityGroup)window.level29FirstFrame?.worldDrawn();
 }
 
 // ---------- First-person HUD layer (called from drawHUD) ----------

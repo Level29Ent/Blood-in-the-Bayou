@@ -5,9 +5,12 @@
   // Default lightweight; explicit user choice can opt into higher quality.
   let quality='low';try{const q=localStorage.getItem('level29.graphics.stage1');if(['low','medium','high'].includes(q))quality=q;}catch(_){} // Safe initial frame; explicit menu choice can opt in later.
 
-  let preferred=quality;quality=window.level29MobileBudget?.quality(quality)||quality;
+  let preferred=quality, starting=false, adaptive=null;
+  const tiers=['low','medium','high'];
+  function activeQuality(){const q=adaptive||preferred;return starting?'low':window.level29MobileBudget?.quality(q)||q;}
+  quality=activeQuality();
   const SHADOW = {
-    high:   { size: 1024, extent: 220, every: 4 },
+    high:   { size: 2048, extent: 200, every: 4 },
     medium: { size: 512, extent: 170, every: 8 },
     low:    null,
   };
@@ -15,6 +18,8 @@
   const sunDir = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   const seenMats = new WeakSet();
+  const nightSky = new THREE.Color('#111e32'), duskSky = new THREE.Color('#526584'), daySky = new THREE.Color('#538abd');
+  const overcastSky = new THREE.Color('#647783'), moon = new THREE.Color('#b5d1f1');
   let sky = null, ready = false, frameN = 0, vignette = null, scannedCity=null;
 
   function fixTexture(t){
@@ -57,6 +62,9 @@
         sunDir:  { value: new THREE.Vector3(0, 1, 0) },
         night:   { value: 0 },
         sunSize: { value: 1 },
+        cloudCover: { value: 0.4 },
+        cloudDetail: { value: 0 },
+        wind: { value: 0 },
       },
       vertexShader: `
         varying vec3 vDir;
@@ -68,21 +76,40 @@
       fragmentShader: `
         uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunColor; uniform vec3 sunDir;
         uniform float night; uniform float sunSize;
+        uniform float cloudCover; uniform float cloudDetail; uniform float wind;
         varying vec3 vDir;
         float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float cloudNoise(vec2 p){
+          vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(hash(vec3(i,4.)),hash(vec3(i+vec2(1.,0.),4.)),f.x),
+            mix(hash(vec3(i+vec2(0.,1.),4.)),hash(vec3(i+1.,4.)),f.x),f.y);
+        }
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y, 0.0, 1.0);
-          vec3 col = mix(horizon, zenith, pow(smoothstep(0.0, 0.85, h), 0.7));
+          vec3 col = mix(horizon, zenith, pow(smoothstep(0.0, 0.72, h), 0.47));
           float s = max(dot(d, normalize(sunDir)), 0.0);
-          col += sunColor * (pow(s, 6.0) * 0.18 + pow(s, 64.0) * 0.35) * sunSize;
-          col += sunColor * smoothstep(0.9993, 0.9997, s) * 2.5 * sunSize;
+          col += sunColor * (pow(s, 9.0) * 0.14 + pow(s, 64.0) * 0.28) * sunSize;
           if (night > 0.0){
-            vec3 cell = floor(d * 380.0);
-            float star = step(0.9975, hash(cell)) * smoothstep(0.05, 0.35, h);
-            col += vec3(0.9, 0.95, 1.0) * star * night * (0.6 + 0.4 * hash(cell + 7.0));
+            vec3 cell = floor(d * 310.0);
+            float star = step(0.998, hash(cell)) * smoothstep(0.08, 0.40, h);
+            col += vec3(0.52, 0.65, 0.86) * star * night * (1. - cloudCover) * (.4 + .6 * hash(cell + 7.0));
           }
-          col = mix(horizon, col, smoothstep(-0.02, 0.08, d.y));
+          col += sunColor * smoothstep(.99948, .99978, s) * sunSize * mix(2.2, .7, night);
+          if (h > .022) {
+            // A projected cloud sheet: no extra draw, textures or ray-march on Low.
+            vec2 p = d.xz / (.24 + h) * 3.3 + vec2(11. + wind, 6. - wind*.31);
+            float broad = cloudNoise(p);
+            float shape = broad*.66 + cloudNoise(p*2.09+7.)*.34;
+            if (cloudDetail > 0.) shape=mix(shape,shape*.83+cloudNoise(p*4.21-3.)*.12+cloudNoise(p*8.3+4.)*.05,cloudDetail);
+            float cloud = smoothstep(.71-cloudCover*.43,.88-cloudCover*.44,shape)*smoothstep(.022,.19,h);
+            vec3 shadow = mix(horizon*.93,zenith*.83,smoothstep(.08,.85,h));
+            vec3 silver = mix(vec3(.61,.67,.72),sunColor*.93,pow(s,5.)*sunSize);
+            silver = mix(silver,vec3(.065,.10,.15),night);
+            float edge = smoothstep(.35,.72,shape+(shape-broad)*.8);
+            col=mix(col,mix(shadow,silver,edge*.76),cloud*.78);
+          }
+          col = mix(horizon, col, smoothstep(-0.035, 0.07, d.y));
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <encodings_fragment>
@@ -93,29 +120,36 @@
     mesh.frustumCulled = false;
     mesh.renderOrder = -1000;
     mesh.userData.__gfx = true;
-    mesh.onBeforeRender = (r, s, cam) => { mesh.position.copy(cam.position); mesh.scale.setScalar(cam.far * 0.95); mesh.updateMatrixWorld(); };
+    mesh.onBeforeRender = (r, s, cam) => {
+      updateSky();
+      mesh.position.copy(cam.position); mesh.scale.setScalar(cam.far * 0.95); mesh.updateMatrixWorld();
+    };
     return mesh;
   }
 
-  const DAY_ZENITH = new THREE.Color('#3f74b8'), DUSK_ZENITH = new THREE.Color('#4a3d6e'), NIGHT_ZENITH = new THREE.Color('#03060f');
   function updateSky(){
     if (!sky) return;
     const u = sky.material.uniforms;
     const mode = lightMode || 'day';
     u.horizon.value.copy(scene.fog ? scene.fog.color : scene.background);
-    const z = mode === 'night' ? NIGHT_ZENITH : mode === 'dusk' ? DUSK_ZENITH : DAY_ZENITH;
-    u.zenith.value.copy(u.horizon.value).lerp(z, mode === 'night' ? 0.85 : 0.65);
-    u.sunColor.value.copy(sun.color);
+    const weather=window.level29Weather?.kind||'clear', storm=weather==='storm', wet=storm||weather==='rain', fog=weather==='fog';
+    const z = mode === 'night' ? nightSky : mode === 'dusk' ? duskSky : daySky;
+    u.zenith.value.copy(z).lerp(overcastSky,mode==='night'?0:storm?.65:wet?.45:fog?.32:0);
+    u.sunColor.value.copy(mode==='night'?moon:sun.color);
     updateSunDirection();
     u.sunDir.value.copy(sunDir);
     u.night.value = mode === 'night' ? 1 : 0;
-    u.sunSize.value = mode === 'night' ? 0.25 : 1;
-    renderer.toneMappingExposure = 1;
+    u.sunSize.value = (mode === 'night' ? .36 : 1)*(storm?.09:wet?.23:fog?.43:1);
+    u.cloudCover.value = storm?.91:wet?.76:fog?.64:mode==='night'?.27:.46;
+    u.cloudDetail.value = quality==='high'?1:quality==='medium'?.65:0;
+    u.wind.value = (window.level29TimeOfDay?.seconds||0)*.013;
   }
 
   function applyQuality(){
     const cfg = window.level29MobileBudget?.mobile?null:SHADOW[quality];
     renderer.shadowMap.enabled = !!cfg;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = !!cfg;
     sun.castShadow = !!cfg;
     if(!cfg)window.level29MobileBudget?.releaseShadow(sun);
     if (cfg){
@@ -127,7 +161,7 @@
       const c = sh.camera;
       c.left = -cfg.extent; c.right = cfg.extent; c.top = cfg.extent; c.bottom = -cfg.extent;
       c.near = 10; c.far = 2000; c.updateProjectionMatrix();
-      sh.bias = -0.0004; sh.normalBias = 0.6; sh.radius = 2;
+      sh.bias = -0.0004; sh.normalBias = cfg.size >= 2048 ? 0.28 : 0.6; sh.radius = 2;
     }
     scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
     if (vignette) vignette.style.opacity = quality === 'low' ? '0.6' : '1';
@@ -136,8 +170,8 @@
   function updateSunDirection(){
     const hour=window.level29TimeOfDay?.hour;
     if(!Number.isFinite(hour))return;
-    const a=(hour-6)/24*Math.PI*2;
-    sunDir.set(Math.cos(a)*300,Math.max(35,Math.sin(a)*300),100).normalize();
+    // Derive from the same position/target used by the light, not a second path.
+    sunDir.copy(sun.position).sub(sun.target.position).normalize();
   }
   function updateShadowCamera(){
     const cfg = window.level29MobileBudget?.mobile?null:SHADOW[quality];
@@ -187,11 +221,28 @@
     if (ready){
       frameN++;
       if(scannedCity!==city){scanScenes();scannedCity=city;}
-      updateSky();
       updateShadowCamera();
     }
     baseRender.apply(this, arguments);
   };
 
-  window.level29Graphics={get quality(){return quality;},get preferred(){return preferred;},setQuality(q){if(!['low','medium','high'].includes(q))return;preferred=q;quality=window.level29MobileBudget?.quality(q)||q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}if(typeof renderer!=='undefined'&&renderer&&ready)applyQuality();}};
+  function refreshQuality(){
+    const old=quality;quality=activeQuality();
+    if(old!==quality&&typeof renderer!=='undefined'&&renderer&&ready)applyQuality();
+  }
+  window.level29Graphics={
+    get quality(){return quality;},get preferred(){return preferred;},get adaptive(){return adaptive!==null;},get skyActive(){return !!sky;},
+    setStarting(value){starting=!!value;refreshQuality();},
+    // A performance fallback lasts only for this page session. Keep the player's
+    // saved preset intact, and let selecting it again retry its full quality.
+    setAdaptiveQuality(q){
+      if(!tiers.includes(q)||starting||tiers.indexOf(q)>=tiers.indexOf(quality))return;
+      adaptive=q;refreshQuality();
+    },
+    setQuality(q){
+      if(!tiers.includes(q)||(q===preferred&&!adaptive))return;
+      adaptive=null;preferred=q;try{localStorage.setItem('level29.graphics.stage1',preferred);}catch(_){}
+      refreshQuality();
+    },
+  };
 })();

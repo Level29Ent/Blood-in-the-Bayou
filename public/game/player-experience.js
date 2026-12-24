@@ -167,18 +167,30 @@
       for (const q of ["low", "medium", "high"]) {
         const o = document.createElement("option");
         o.value = q;
-        o.textContent = q.toUpperCase();
+        o.textContent = window.level29GraphicsStatus.names[q];
         s.appendChild(o);
       }
       s.value = level29Graphics.preferred || level29Graphics.quality;
-      s.onchange = () => level29Graphics.setQuality(s.value);
+      const qualityStatus = text("");
+      qualityStatus.id = "pauseQualityStatus";
+      qualityStatus.setAttribute("role", "status");
+      const refreshQualityStatus = () => { qualityStatus.textContent = window.level29GraphicsStatus.describe(level29Graphics, window.level29RuntimePolicy?.budget, typeof renderer !== "undefined" ? renderer?.getPixelRatio() : undefined); };
+      s.onchange = () => { level29Graphics.setQuality(s.value); refreshQualityStatus(); };
+      refreshQualityStatus();
+      add("SHOW / HIDE PERFORMANCE STATS", () => window.level29PerformanceAudit?.setVisible(!window.level29PerformanceAudit.visible));
+      add("DOWNLOAD PERFORMANCE REPORT", () => window.level29PerformanceAudit?.download());
+      add("CHECK BUILDING VISIBILITY", () => {
+        if (typeof city === "undefined" || !city?.world || !window.level29ImportedAssets?.audit) { qualityStatus.textContent = "Enter the city before checking building visibility."; return; }
+        const issues = window.level29ImportedAssets.audit();
+        qualityStatus.textContent = issues.length ? issues.length + " building-state issues detected. Download a performance report for details." : "No building-state conflicts detected in the current loaded scene.";
+      });
       l.appendChild(s);
       dialog.appendChild(l);
       check(
         " Minimalist HUD — health, armor, ammo and action prompts only",
         "minimal",
       );
-      check(" Show secondary trackers, minimap and arcade panels", "trackers");
+      check(" Show secondary trackers and arcade panels", "trackers");
       const pause = document.getElementById("pauseControls");
       if (pause) {
         text("Aim and camera");
@@ -201,7 +213,7 @@
         }
       }
       text(
-        "Low: bounded particles, no shadows/post effects. Medium: reduced particles and a single desktop shadow. High: larger particle budget; desktop experimental reflections remain opt-in.",
+        "Performance (Low): bounded particles, no shadows/post effects. Medium: reduced particles and a single desktop shadow. High: larger particle budget; desktop experimental reflections remain opt-in.",
       );
     }
     if (page === "controls") {
@@ -241,7 +253,7 @@
         draw();
       });
       text(
-        "Advanced: U legacy use, Q weapon wheel (hold), T cheat console, F6 bounty dispatch, F7 heist dispatch, F8 flashbang, F9 smoke. These cannot be rebound in this version.",
+        "Advanced: U legacy use, Q weapon wheel (hold), T cheat console, F6 phone texts, F7 scanner leads, F8 flashbang, F9 smoke. These cannot be rebound in this version.",
       );
     }
     if (page === "journal") {
@@ -400,7 +412,7 @@
     if (window.level29CityEvents?.dispatch)
       note(
         "dispatch",
-        "F6 bounty dispatch · F7 heist dispatch. See Journal for routes.",
+        "F6 phone texts · F7 scanner leads. Accept a side job from your phone.",
       );
   };
   const renderBase = render;
@@ -417,7 +429,7 @@
     document.body.classList.toggle("ux-shop", state === "shop");
     button.hidden = !["play", "pause", "menu"].includes(state);
     tip.hidden =
-      state !== "play" || performance.now() > tipUntil || settings.minimal;
+      state !== "play" || performance.now() > tipUntil || settings.minimal || !!window.level29Prologue?.active;
   };
   addEventListener("keydown", (e) => {
     if (
@@ -425,7 +437,7 @@
       e.target?.closest?.("input,textarea,select,dialog[open]")
     )
       return;
-    if (e.key.toLowerCase() === "t" && !window.level29Buildings?.active)
+    if (e.key.toLowerCase() === "t")
       note(
         "cheats",
         "T opens the optional cheat console. Close it with Escape.",

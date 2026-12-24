@@ -90,7 +90,7 @@ function deco(parts,b,h,trim){
 const KINDS=new Set(['normal','original-infill','roadside-renewal']);
 const registry=[];let lodTimer=0;
 function decorate(b,m,h,opts={}){
-  if(!b||b.uploadAsset||b.privateResidence||b.kind&&!KINDS.has(b.kind))return;
+  if(!b||b.uploadAsset||b.importedReplacement||b.privateResidence||b.kind&&!KINDS.has(b.kind))return;
   if(b.w<34||b.h<34||b.w>640||b.h>640||h<20||h>260)return;
   const seed=hash(b.x,b.y);if(seed%100>=50)return; // roughly one in two blocks receives kit architecture
   if(m.userData.buildingKit)return;m.userData.buildingKit=true;
@@ -134,7 +134,7 @@ function kitCity(){
   for(let i=registry.length-1;i>=0;i--)if(registry[i].far){const a=registry[i].mesh;a.parent?.remove(a);a.traverse(o=>o.geometry?.dispose());registry.splice(i,1);}
   let made=0;
   for(const b of city.buildings){
-    if(!b||b.uploadAsset||b.privateResidence||!KINDS.has(b.kind)||made>=90)continue;
+    if(!b||b.uploadAsset||b.importedReplacement||b.privateResidence||!KINDS.has(b.kind)||made>=90)continue;
     const h=Math.max(30,b.H*BH);if(!(h>=30&&h<=260)||b.w<34||b.h<34||b.w>640||b.h>640)continue;
     if(hash(b.x,b.y)%100>=50)continue;
     let ok=0;for(const [u,v] of [[.3,.3],[.7,.35],[.45,.7]]){from.set(b.x+b.w*u,h+400,b.y+b.h*v);rc.set(from,down);const hit=rc.intersectObject(cityGroup,true)[0];if(hit&&Math.abs(hit.point.y-h)<4)ok++;}

@@ -1,11 +1,15 @@
 'use strict';
 (function(){
+const screenplay=typeof window!=='undefined'?window.level29ScreenplayStory:require('./screenplay-story.js');
+const isScreenplay=s=>s?.v===2;
+const stages=s=>isScreenplay(s)?screenplay.STAGES:STAGES;
+const stage=s=>stages(s)[s?.stage]||null;
 const STAGES=[
  {id:'sam',title:'Before the Bayou',site:'samCasino',action:'Talk to Sam Butcher',speaker:'SAM BUTCHER',line:"This city's election is a fuckin' goof. I've got something special planned for this city, and I need your help. Find Ahmad Ervins in Tremé. He's out with the second line."},
  {id:'festival',title:'Find Ahmad',site:'festival',action:'Find Ahmad Ervins in the moving Tremé parade',speaker:'AHMAD ERVINS',line:'Sam needs my help? All right. First, I left my phone at the apartments by the mall. Pick it up and bring it back here.'},
  {id:'phone',title:'A Phone in the Crowd',site:'phone',action:"Collect Ahmad's phone at the mall apartments"},
- {id:'phoneReturn',title:'Back to the Second Line',site:'festival',action:'Return the phone to Ahmad',speaker:'AHMAD ERVINS',line:'My phone! Thank you. Sam called. Go see him behind the casino; he has another job for you.'},
- {id:'samBook',title:'A Special Request',site:'samCasino',action:'Meet Sam behind the casino',speaker:'SAM BUTCHER',line:'I need the book on cordyceps from the public library. Look on the science shelf. Bring it back to me.'},
+ {id:'phoneReturn',title:'Back to the Second Line',site:'festival',action:'Return the phone to Ahmad',speaker:'AHMAD ERVINS',line:'My phone! Thank you. Sam called. He has another job for you. Call him when you are ready; no need to return to the casino.'},
+ {id:'samBook',title:'A Special Request',site:'samCasino',action:'Call Sam for the library briefing',speaker:'SAM BUTCHER',line:'I need the book on cordyceps from the public library. Look on the science shelf. Bring it back to me.'},
  {id:'book',title:'The Science Shelf',site:'book',action:'Take the cordyceps book from the library shelf'},
  {id:'bookReturn',title:'Something Special',site:'samCasino',action:'Bring the cordyceps book back to Sam',speaker:'SAM BUTCHER',line:'That is the book. Ahmad is at the university now. Bring him to me in the alley beside the garage shop.'},
  {id:'university',title:'Find the Scientist',site:'university',action:'Meet Ahmad at the university',speaker:'AHMAD ERVINS',line:"Sam is at the garage? Let's go. Stay close; I'll follow you on foot. If you drive, wait for me before you speak to Sam."},
@@ -21,14 +25,31 @@ const STAGES=[
  {id:'ronnie',title:'A City in Chaos',site:'ronnie',action:'Find Ronniebaby down the second neighborhood street',radius:18.3},
  {id:'ronnieVideo',title:'Blood in the Bayou',site:'ronnie',action:'Watch Ronniebaby’s scene',video:'jy8lyAr8620'}
 ];
+// Stable stage indices keep existing saves compatible. These are editorial pacing
+// beats, not a timer or a guarantee about travel/video duration.
+const BEATS=[
+ {first:0,last:3,title:'Meet the neighborhood',goal:'Meet Sam and Ahmad; recover the phone.'},
+ {first:4,last:7,title:'Follow the evidence',goal:'Call Sam, find the library book, then meet Ahmad.'},
+ {first:8,last:12,title:'Prepare the experiment',goal:'Escort Ahmad and collect his supplies.'},
+ {first:13,last:16,title:'Something is wrong',goal:'Enter the garage, then investigate the mall.'},
+ {first:17,last:18,title:'Survive the outbreak',goal:'Reach Ronniebaby and unlock the main campaign.'}
+];
+function guidance(s){
+ if(isScreenplay(s))return screenplay.guidance(s);
+ if(!active(s))return null;
+ const i=BEATS.findIndex(b=>s.stage>=b.first&&s.stage<=b.last),beat=BEATS[i];
+ const hints={0:'Board the casino at its landing. Sam is on the gaming deck.',1:'Ahmad moves with the parade; follow the gold marker.',2:'Look outside the apartments by the mall. You must approach on foot.',3:'Return the phone to Ahmad in the parade.',4:'Use the story action to call Sam from here. No return trip needed.',5:'Enter the public library and approach the science shelf.',6:'Take the book back to Sam on the casino deck.',7:'Enter the university and speak to Ahmad.',8:'Walk with Ahmad. If he stops, move closer; he cannot ride with you.',9:'Return to the university for the coat and goggles.',10:'The Science Kit is inside Greenmart, by the checkout.',11:'Speak to Chief Jojo at his service point.',12:'Return all four supplies to Ahmad in the garage alley.',13:'Wait for Ahmad to reach the garage door, then follow him.',14:'Play the garage video, or choose Skip to continue.',15:'Look for Ahmad beside the seated person near the mall entrance.',16:'Play the mall video, or choose Skip to continue.',17:'Stay moving and reach Ronniebaby. His marker is on the second neighborhood street.',18:'Play Ronniebaby’s video to finish the opening, or choose Skip.'};
+ const needed=['coat','goggles','kit','honey'],bag=inventory(s);
+ return {beat:i+1,total:BEATS.length,title:beat.title,goal:beat.goal,hint:hints[s.stage],supplies:s.stage>=9&&s.stage<=12?needed.map(id=>({id,owned:bag.includes(id)})):[],radio:s.stage===4};
+}
 const ITEMS={2:['phone'],3:[],5:['book'],6:[],9:['coat','goggles'],10:['kit'],11:['honey'],12:[]};
-function restore(value){if(!value||value.v!==1||!Number.isInteger(value.stage)||value.stage<0||value.stage>STAGES.length)return null;return {v:1,stage:value.stage};}
-function fresh(){return {v:1,stage:0};}
+function restore(value){if(!value||![1,2].includes(value.v)||!Number.isInteger(value.stage)||value.stage<0||value.stage>STAGES.length)return null;return {v:value.v,stage:value.stage};}
+function fresh(version=1){return {v:version===2?2:1,stage:0};}
 function active(s){return !!s&&s.stage<STAGES.length;}
 function peaceful(s){return active(s)&&s.stage<17;}
-function step(s,event){if(!active(s))return s;const stage=STAGES[s.stage];if(event!==(stage.video?'videoDone':'interact'))return s;return {v:1,stage:s.stage+1};}
-function inventory(s){const bag=new Set();if(!s)return [];for(let i=0;i<s.stage;i++){if(i===3)bag.delete('phone');else if(i===6)bag.delete('book');else if(i===12)bag.clear();else for(const name of ITEMS[i]||[])bag.add(name);}return [...bag];}
-function canInteract(s,player,target,escort){if(!active(s)||!player||player.dead||player.car||!target)return false;const distance=Math.hypot(player.x-target.x,player.y-target.y);return distance<=(STAGES[s.stage].radius||36)&&(!STAGES[s.stage].escort||!!escort&&Math.hypot(escort.x-target.x,escort.y-target.y)<55);}
+function step(s,event){if(!active(s))return s;const current=stage(s);if(event!==(current.video?'videoDone':'interact'))return s;return {v:s.v,stage:s.stage+1};}
+function inventory(s){if(isScreenplay(s))return [];const bag=new Set();if(!s)return [];for(let i=0;i<s.stage;i++){if(i===3)bag.delete('phone');else if(i===6)bag.delete('book');else if(i===12)bag.clear();else for(const name of ITEMS[i]||[])bag.add(name);}return [...bag];}
+function canInteract(s,player,target,escort){if(!active(s)||!player||player.dead||player.car||!target)return false;const distance=Math.hypot(player.x-target.x,player.y-target.y);return distance<=(stage(s).radius||36)&&(!stage(s).escort||!!escort&&Math.hypot(escort.x-target.x,escort.y-target.y)<55);}
 function embedURL(id,origin){if(!STAGES.some(s=>s.video===id))return null;return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin='+encodeURIComponent(origin);}
 function videoEnded(event,source){if(event.source!==source||event.origin!=='https://www.youtube-nocookie.com')return false;let d=event.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(_){return false;}return d?.event==='onStateChange'&&d.info===0||d?.event==='infoDelivery'&&d.info?.playerState===0;}
 function nearestOpen(point,blocked,max=160){if(!point)return null;for(let r=0;r<=max;r+=8)for(let k=0;k<(r?16:1);k++){const a=k*Math.PI/8,p={x:point.x+Math.cos(a)*r,y:point.y+Math.sin(a)*r};if(!blocked(p.x,p.y,10))return p;}return null;}
@@ -66,6 +87,6 @@ function paradeRoute(nav,start,width,limit=24,extraBlocks=0){
 }
 
 function routePoint(route,distance){if(!route.length)return null;let length=0;const edges=route.map((p,i)=>{const q=route[(i+1)%route.length],n=Math.hypot(q.x-p.x,q.y-p.y);length+=n;return n;});if(!length)return {...route[0],a:0};let d=((distance%length)+length)%length;for(let i=0;i<route.length;i++){if(d<=edges[i]&&edges[i]){const p=route[i],q=route[(i+1)%route.length],t=d/edges[i];return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,a:Math.atan2(q.y-p.y,q.x-p.x)};}d-=edges[i];}return {...route[0],a:0};}
-const api={STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
+const api={isScreenplay,stages,stage,BEATS,guidance,STAGES,fresh,restore,active,peaceful,step,inventory,canInteract,embedURL,videoEnded,nearestOpen,plan,localPath,paradeRoute,routePoint};
 if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.level29PrologueStory=api;
 })();

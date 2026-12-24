@@ -106,8 +106,7 @@ function buildDock(){
   for(let x=PIER.x0*T+8;x<(PIER.x1+1)*T;x+=8)put(g,geoBox(.5,.15,depth),lam('#493629'),x,2.1,PIER.y0*T+depth/2);
 
   for(let x=PIER.x0;x<=PIER.x1+1;x++)for(const y of [PIER.y0,PIER.y1+1])put(g,new THREE.CylinderGeometry(2.6,2.6,16,8),wood,x*T,4,y*T);
-  put(g,geoBox(4,30,4),wood,CAPTAIN.x-22,15,CAPTAIN.y-30);
-  signPlane(g,'NATCHEZ SHRIMP CO.',80,18,CAPTAIN.x-22,34,CAPTAIN.y-27.5,0,'#ffd36b','#122028','#ffd36b');
+  // Company lettering is mounted on the riverboat cabin, not over the captain.
   const captain=makeFigure(false);setFigureColors(captain,'#c99b73','#d7d9cf','#263c54');
   poseFigure(captain,CAPTAIN.x,CAPTAIN.y,Math.PI,0,'stand');captain.position.y=2;
   captain.name='Natchez captain';captain.traverse(o=>{o.userData.noBatch=true;});g.add(captain);

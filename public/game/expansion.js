@@ -297,7 +297,7 @@ function buildVenue(v){
   const doorMat=new THREE.MeshStandardMaterial({color:v.vehicle?'#687c88':'#41665a',metalness:.4,roughness:.5});
   v.door=addPart(group,v.doorW-1,41,1.5,v.doorX,20.5,v.doorY-.8,doorMat);
   if(v.vehicle){for(let k=0;k<8;k++)addPart(v.door,v.doorW-2,.3,.2,0,-18+k*5,1,trim);}else{addPart(v.door,1.5,.6,1.5,v.doorW/2-4,0,1,trim);addPart(v.door,v.doorW*.6,15,.3,0,7,1,new THREE.MeshStandardMaterial({color:'#254039',metalness:.4,roughness:.2}));}
-  addSign(group,v.name,Math.min(160,b.w),13,b.x+b.w/2,height+10.5,v.doorY-1,v.col);v.labelH=height+32;
+  addSign(group,v.name,Math.min(160,b.w),13,b.x+b.w/2,height-7,v.doorY+.3,v.col);v.labelH=height+32;
   if(!v.privateResidence)addSign(group,v.vehicle?'DRIVE IN · E OPEN BAY':'WALK IN · AUTO DOOR',Math.min(125,b.w-8),7,v.doorX,46,v.doorY+.3,v.col);
   if(!referenceBait&&!referenceHomes&&!referenceRecording&&!referenceRepair&&!referenceBotanica&&!referenceDonut&&!referenceLiquor&&!['business','armory'].includes(v.id))addSign(group,v.short,Math.min(100,b.w-15),12,b.x+b.w/2,35,b.y+3,v.col);
   for(const z of [b.y+25,b.y+b.h-25]){
@@ -512,38 +512,10 @@ applyLightMode=function(){
     camera.far=2200;camera.updateProjectionMatrix();
   }
 };
-const _venueRay=new THREE.Raycaster(),_venueTarget=new THREE.Vector3();
-function venueLabelVisible(v,top){
-  if(typeof cityGroup==='undefined'||!camera)return true;
-  _venueTarget.set(v.doorX,top+terrainHeight(v.doorX,v.doorY),v.doorY+4);
-  const origin=camera.position,len=origin.distanceTo(_venueTarget);
-  _venueRay.set(origin,_venueTarget.clone().sub(origin).normalize());_venueRay.near=4;_venueRay.far=Math.max(0,len-30);_venueRay.camera=camera;
-  for(const hit of _venueRay.intersectObject(cityGroup,true)){
-    if(hit.object.isSprite)continue;
-    let o=hit.object,own=false;while(o){if(o===v.mesh){own=true;break;}o=o.parent;}
-    if(own||!hit.object.visible)continue;
-    const m=hit.object.material;if(m&&(m.transparent||m.opacity<1))continue;
-    return false;
-  }
-  return true;
-}
 const _expFpHUD=fpHUD;
 fpHUD=function(small){
   _expFpHUD(small);if(!player||!city.venues||state!=='play')return;
-  const p=player.car||player;
-  const now=performance.now();
-  for(const v of city.venues){
-    // Up close the 3D roof sign is readable, so the floating name would only cover it.
-    const d=dist(p.x,p.y,v.doorX,v.doorY);if(d>1100||d<520)continue;
-    const top=v.labelH||82;const pr=project(v.doorX,v.doorY,top);if(!pr||pr.x<50||pr.x>SW-50||pr.y<80||pr.y>SH-100)continue;
-    const half=Math.min(80,(v.b?v.b.w:160)/2),pl=project(v.doorX-half,v.doorY,top),pq=project(v.doorX+half,v.doorY,top);
-    if(pl&&pq&&Math.hypot(pq.x-pl.x,pq.y-pl.y)>(small?110:150))continue;
-    if(!v._visT||now-v._visT>350){v._visT=now+Math.random()*120;v._vis=venueLabelVisible(v,top);}
-    if(!v._vis)continue;
-    const size=small?11:14,w=v.short.length*size*.62+18;
-    cx.fillStyle='rgba(9,16,20,.72)';cx.fillRect(pr.x-w/2,pr.y-3,w,size+8);
-    hudText(v.short,pr.x,pr.y,size,v.col,'center','800 ');
-  }
+  // Business names belong to the facade, not a second floating HUD label.
   const station=nearStation(),door=nearDoor();let text='';
   if(station)text=station.serviceLabel|| (station.id==='garage'?'U · REPAIR CAR $150':station.id==='spray'?(station.wash?'WASHING + RESPRAYING…':'U · WASH + RESPRAY $250'):station.id==='safe'?'U · REST / SAVE CHECKPOINT':station.id==='armory'?'U · BUY WEAPONS / ARMOR':venueSave.owned.includes(station.key)?'U · COLLECT BUSINESS INCOME':'U · BUY BUSINESS $'+window.level29BusinessEconomy.quote(station,venueSave.owned).toLocaleString());
   else if(door)text='E · '+(door.open?'CLOSE':'OPEN')+' '+door.short;
@@ -595,8 +567,8 @@ const spotifyScript=document.createElement('script');spotifyScript.src='https://
 spotifyScript.onerror=mountSpotifyFallback;document.head.appendChild(spotifyScript);
 setTimeout(()=>{if(!spotifyCtl)mountSpotifyFallback();},6000);
 let spotifyWanted=false;
-function spotifyWantedNow(){return stage1RadioEnabled&&soundMode===0&&['play','shop'].includes(state)&&player&&(player.car||window.level29CityLife?.inClub)&&!player.dead;}
-let stage1RadioEnabled=true;window.level29RadioMenu={show(){mountSpotifyFallback();},setEnabled(v){stage1RadioEnabled=!!v;if(!v&&spotifyCtl)spotifyCtl.pause();}};
+function spotifyWantedNow(){return spotifySelected&&stage1RadioEnabled&&soundMode===0&&['play','shop'].includes(state)&&player&&(player.car||window.level29CityLife?.inClub)&&!player.dead;}
+let stage1RadioEnabled=true,spotifySelected=false;window.level29RadioMenu={get active(){return spotifySelected&&stage1RadioEnabled;},show(){spotifySelected=true;mountSpotifyFallback();},setEnabled(v){stage1RadioEnabled=!!v;if(!v&&spotifyCtl)spotifyCtl.pause();}};
 const _baseRadio=updateRadio;
 updateRadio=function(){
   _baseRadio();

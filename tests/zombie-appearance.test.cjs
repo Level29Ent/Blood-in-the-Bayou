@@ -47,5 +47,7 @@ test('jester tailoring follows real wardrobe visibility and keeps local-avatar s
 });
 test('art review constructors stay synchronized with production sources',()=>{
  require('node:child_process').execFileSync(process.execPath,['scripts/build-character-review.cjs','--check']);
- const html=fs.readFileSync('public/game/index.html','utf8');for(const file of ['fp.js','mp.js','wardrobe.js'])assert.ok(html.includes(file+'?v=character-polish-1'));
+ const html=fs.readFileSync('public/game/index.html','utf8');
+ const scripts=[...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
+ for(const file of ['fp.js','mp.js','wardrobe.js'])assert.equal(scripts.filter(src=>src===file).length,1,file+' loads exactly once');
 });

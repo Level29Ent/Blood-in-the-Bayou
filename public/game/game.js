@@ -1458,14 +1458,14 @@ function drawHUD(){
   }
   // mission panel top-left
   if (mission&&!minimal&&trackers){
-    const info = mission.info;
-    hudText(info.prologue?'PROLOGUE · OPENING STORY':'MISSION ' + (info.i+1) + ' / ' + CAMPAIGN_TOTAL, 18, 14, 14, '#f4c355');
-    hudText(info.title.toUpperCase(), 18, 30, window.level29MobileViewport.fitText(cx,info.title.toUpperCase(),small?22:28,layout.missionWidth), '#fff');
+    const info = mission.info, missionX = layout.missionLeft;
+    hudText(info.prologue?'PROLOGUE · OPENING STORY':'MISSION ' + (info.i+1) + ' / ' + CAMPAIGN_TOTAL, missionX, 14, 14, '#f4c355');
+    hudText(info.title.toUpperCase(), missionX, 30, window.level29MobileViewport.fitText(cx,info.title.toUpperCase(),small?22:28,layout.missionWidth), '#fff');
     cx.font = "600 " + layout.missionFont + "px 'IBM Plex Mono'";
     const lines = wrap(objective, layout.missionWidth);
-    lines.forEach((l, i) => { cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillText(l, 20, (small ? 58 : 66) + i*layout.lineHeight + 2); cx.fillStyle = '#d7dde0'; cx.fillText(l, 18, (small ? 58 : 66) + i*layout.lineHeight); });
+    lines.forEach((l, i) => { cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillText(l, missionX+2, (small ? 58 : 66) + i*layout.lineHeight + 2); cx.fillStyle = '#d7dde0'; cx.fillText(l, missionX, (small ? 58 : 66) + i*layout.lineHeight); });
     document.documentElement.style.setProperty('--hud-mission-bottom', ((small ? 58 : 66) + lines.length*layout.lineHeight + (mission.phase==='active' && mission.timer>0 ? 30 : 8)) + 'px');
-    if (mission.phase==='active' && mission.timer > 0 && !(info.type==='race' && !mission.started)){ const s = Math.ceil(mission.timer / 60); hudText(Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), 18, (small ? 62 : 72) + lines.length*layout.lineHeight, small ? 22 : 30, s < 20 && frame % 30 < 15 ? '#ff5a4a' : '#fff'); }
+    if (mission.phase==='active' && mission.timer > 0 && !(info.type==='race' && !mission.started)){ const s = Math.ceil(mission.timer / 60); hudText(Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), missionX, (small ? 62 : 72) + lines.length*layout.lineHeight, small ? 22 : 30, s < 20 && frame % 30 < 15 ? '#ff5a4a' : '#fff'); }
   }
   // boss bar
   if (boss && !boss.dead){ const w = Math.min(560, SW - 60), x = (SW - w)/2, by = SH - (small ? 150 : 58); cx.fillStyle = 'rgba(0,0,0,.7)'; cx.fillRect(x - 4, by - 22, w + 8, 38); hudText(boss.name, SW/2, by - 20, 14, '#ff8a8a', 'center'); cx.fillStyle = '#3a0a0a'; cx.fillRect(x, by - 2, w, 10); cx.fillStyle = boss.hp < boss.maxHp*.4 ? '#ffea00' : '#e83a3a'; cx.fillRect(x, by - 2, w * boss.hp / boss.maxHp, 10); }
@@ -1556,6 +1556,8 @@ function loop(now){
   // Consume the bounded elapsed time even when one update costs more than 8ms.
   // A wall-clock cutoff here dropped valid ticks at 20/30fps, slowing the whole game.
   let stepped = false; let steps=0;
+  const firstDraw=!!window.level29FirstFrame?.starting;
+  if(firstDraw)accT=0;
   while (accT + 1e-7 >= 1000/60){
     accT = Math.max(0, accT - 1000/60); stepped = true;
     try { if (state==='menu'){ frame++; menuBackdrop(); for (const z of zombies){ z.a = z.wander; z.anim += .1; moveCircle(z, Math.cos(z.a)*.3, Math.sin(z.a)*.3, 8) && (z.wander += 2); } } else update(); }
@@ -1564,7 +1566,7 @@ function loop(now){
   }
   try { updateMusic(); updateEngine(); } catch (e) { reportLoopError('audio', e); }
   // On 90/120Hz phones a frame with no simulation step would redraw an identical image; skipping it halves GPU load and heat.
-  if (!stepped && window.L29_SKIP_IDLE_FRAMES) return;
+  if (!stepped && !firstDraw && window.L29_SKIP_IDLE_FRAMES) return;
   const fps=window.level29RuntimePolicy?.budget.fps||60;
   if(now-lastRendered+0.5<1000/fps)return;
   const interval=1000/fps;

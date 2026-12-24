@@ -1,11 +1,11 @@
-/* H5 web ads configuration. No Google requests until approval, enablement, and consent. */
+/* H5 web ads configuration. */
 (function () {
   'use strict';
   const config = {
     enabled: false,
     publisherId: 'ca-pub-9730543201329278', // Website publisher; not the iOS AdMob app ID.
     testMode: true,
-    consentGranted: false, // Set only through your consent-management integration.
+    consentGranted: false, // Only the CMP may grant consent; never assume it.
     sound: 'on',
     admob: {
       interstitialSlot: '', // Optional Android WebView: ca-app-pub-.../...
@@ -23,9 +23,8 @@
   let initialized = false;
   const gameDocument = document.currentScript.hasAttribute('data-game-ads');
 
-  // Call after your CMP has resolved consent. Do not enable both parent and iframe.
   function initialize() {
-    if (window.level29Premium?.adFree || initialized || !gameDocument || !config.enabled || !config.consentGranted ||
+    if (!window.level29Consent?.allowed || window.level29Premium?.adFree || initialized || !gameDocument || !config.enabled || !config.consentGranted ||
         !/^ca-pub-\d{16}$/.test(config.publisherId)) return false;
     initialized = true;
     const tag = document.createElement('script');
@@ -49,7 +48,7 @@
   // Invoke from a retry/next-level user action, never from the running game loop.
   // Hooks must synchronously pause/mute and restore the previous game/audio state.
   function requestBreak(name, hooks) {
-    if (window.level29Premium?.adFree || !ready || pending || !config.enabled || !config.consentGranted || !hooks ||
+    if (!window.level29Consent?.allowed || window.level29Premium?.adFree || !ready || pending || !config.enabled || !config.consentGranted || !hooks ||
         typeof hooks.pauseAndMute !== 'function' || typeof hooks.restore !== 'function') return false;
     pending = true;
     window.adBreak({

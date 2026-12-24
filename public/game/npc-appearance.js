@@ -51,7 +51,7 @@ function crowdGeometry(T,kind){const sphere=()=>new T.SphereGeometry(1,12,8),cyl
   for(const side of [-1,1]){pieces.push([sphere(),[-.03,0,side],[.19,.3,.16],white],[sphere(),[.94,.15,side*.39],[.075,.065,.16],'#f2e8d8'],[sphere(),[1.005,.15,side*.39],[.026,.052,.065],dark],[box(),[.93,.29,side*.39],[.055,.03,.32],dark]);}
   pieces.push([sphere(),[.95,-.45,0],[.035,.025,.22],'#794b43']);
  }
- if(kind==='shirt'){pieces.push([cyl(),[0,0,0],[1,1,1],white],[cyl(),[0,-.47,0],[.86,.07,.88],'#56575a']);for(const side of [-1,1])pieces.push([sphere(),[0,.34,side*.81],[.63,.23,.29],white]);pieces.push([box(),[.91,.08,-.37],[.035,.19,.22],'#d5d0c3']);
+ if(kind==='shirt'){const torso=new T.LatheGeometry([[0,-.5],[.78,-.5],[.88,-.4],[.86,-.24],[.95,.03],[1,.24],[.93,.39],[.64,.5],[0,.5]].map(([r,y])=>new T.Vector2(r,y)),12);pieces.push([torso,[0,0,0],[1,1,1],white],[cyl(),[0,-.47,0],[.86,.07,.88],'#56575a']);for(const side of [-1,1])pieces.push([sphere(),[0,.34,side*.81],[.63,.23,.29],white]);pieces.push([box(),[.91,.08,-.37],[.035,.19,.22],'#d5d0c3']);
   // Continuous short sleeves, collar and hem belong to the existing shirt batch.
   for(const side of [-1,1])pieces.push([sphere(),[0,.18,side*1.04],[.43,.25,.31],white],[sphere(),[.18,.47,side*.17],[.32,.045,.16],'#d2cbbd']);
   pieces.push([box(),[.92,-.05,0],[.025,.68,.022],'#d2cbbd']);}

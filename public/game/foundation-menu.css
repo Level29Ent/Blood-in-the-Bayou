@@ -3,3 +3,16 @@
 #hudDrawerToggle[hidden]{display:none!important}#menu .tab-view button{background:#24323b;color:#edddb2;border:1px solid #9b8653;border-radius:2px}#menu .tab-view #start{background:#d1b45f;color:#142027}
 
 #menu #landingControls{margin:12px 0;border-top:1px solid #6a705c;padding:10px 0}#landingControls summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font:700 13px monospace;color:#ead29a}#landingControls p{margin:8px 0}#campaignZones h2{font:700 15px monospace;color:#e2c780;margin:12px 0 6px}#campaignZoneList{display:grid;gap:6px;padding-left:24px;font:12px/1.5 monospace;color:#c5cec5}#campaignZones p{font-size:11px}#spinPanel .spinPrizeList{line-height:1.8;word-spacing:.12em;color:#e2c98f}
+
+#menu .tab-view button[aria-pressed="true"],#menu .tab-view .preset-active{background:#d1b45f;color:#142027;box-shadow:inset 0 0 0 2px #fff0bd}
+#menu .tab-view .room-code-label{display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap}
+#menu .tab-view{scrollbar-width:thin;scrollbar-color:#b39a61 #14232b}
+#menu .tab-view::-webkit-scrollbar{width:8px}#menu .tab-view::-webkit-scrollbar-track{background:#14232b}#menu .tab-view::-webkit-scrollbar-thumb{background:#b39a61;border:2px solid #14232b;border-radius:8px}
+#menu button.save-code-control{border:1px solid #9b8653!important;background:#24323b!important;color:#edddb2!important;padding:10px 14px!important;margin:6px!important;min-height:44px}
+#main-view-3 label:has(#advancedLightingToggle){display:flex;align-items:center;gap:8px;line-height:1.5}#advancedLightingToggle{flex:0 0 auto;min-height:0!important}
+.bayou-radio-card,.merch-coming{padding:18px;border:1px solid #b39a61;background:#142b32;border-radius:8px;color:#f2dda5;line-height:1.6}
+#spotifyPanel[hidden]{display:none!important}
+#performanceAudit{top:auto!important;bottom:max(12px,env(safe-area-inset-bottom));max-height:28dvh;overflow:auto;z-index:70}
+body:has(#menu:not([style*="display: none"])) #performanceAudit{right:12px;left:auto!important;max-width:250px}
+
+#main-view-3 #performanceAudit.performance-inline{position:static!important;max-width:100%!important;max-height:200px;margin:12px 0;overflow:auto}

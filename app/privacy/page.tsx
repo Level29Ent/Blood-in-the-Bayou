@@ -20,6 +20,10 @@ const sections = [
     p: 'We use privacy-friendly, anonymous page analytics (Vercel Analytics) to count visits and fix problems. It does not use cookies and does not identify you personally.',
   },
   {
+    h: 'Google advertising and tags',
+    p: 'Google Tag Manager and AdSense are blocked by default. They load only when our consent-management integration supplies an explicit advertising and analytics grant. You can withdraw through that consent platform; the page reloads to unload those tags. Until the integration is configured, those Google tags remain off. Optional YouTube and Spotify embeds have their own third-party privacy terms.',
+  },
+  {
     h: 'In-game money',
     p: 'All casino games, shops and cash in Level 29 use fictional in-game money only. No real money can be wagered, won or withdrawn.',
   },
@@ -41,7 +45,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12 text-neutral-200">
       <h1 className="text-3xl font-bold text-white text-balance">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-neutral-400">Level 29 · Blood in the Bayou · Last updated October 2026</p>
+      <p className="mt-2 text-sm text-neutral-400">Level 29 · Blood in the Bayou · Last updated December 2026</p>
       <div className="mt-8 flex flex-col gap-6">
         {sections.map((s) => (
           <section key={s.h}>

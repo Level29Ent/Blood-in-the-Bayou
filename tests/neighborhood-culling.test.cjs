@@ -9,7 +9,7 @@ const V = require('../public/game/mobile-world-visibility');
 
 function showroom() {
   const specs = {supercar:{len:44,wid:24},sedan:{len:48,wid:24},muscle:{len:48,wid:24},suv:{len:58,wid:28},slab:{len:62,wid:25},pickup:{len:58,wid:27}};
-  const c = {THREE:T,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),window:{},canvasTex:()=>new T.Texture(),vehicleEnv:()=>null,softTex:new T.Texture(),scene:new T.Scene(),carMeshes:new Map(),updateCar(){},syncCars(){},console};
+  const c = {THREE:T,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),window:{},canvasTex:()=>new T.Texture(),vehicleEnv:()=>null,softTex:new T.Texture(),scene:new T.Scene(),carMeshes:new Map(),makeCarMesh(){},updateCar(){},syncCars(){},console};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync('public/game/cars.js','utf8'),c);
   return B.build(T,{x:800,y:900,w:352,h:256},{car:slot=>{
