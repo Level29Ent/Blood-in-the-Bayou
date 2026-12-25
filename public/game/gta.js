@@ -217,7 +217,7 @@ function closeShop(){ shopEl.style.display = 'none'; if (state === 'shop') state
 let shopCd = 0;
 
 // ---------- Cheats ----------
-const cheatEl = document.createElement('div'); cheatEl.id = 'cheat'; cheatEl.innerHTML = '<div class="sbox small"><div class="eyebrow">CHEAT CODE</div><input id="cheatIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="type a code"><p class="hint">Enter to apply · Esc to cancel</p></div>'; document.body.appendChild(cheatEl);
+const cheatEl = document.createElement('div'); cheatEl.id = 'cheat'; cheatEl.style.display = 'none'; cheatEl.innerHTML = '<div class="sbox small"><div class="eyebrow">CHEAT CODE</div><input id="cheatIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="type a code"><p class="hint">Enter to apply · Esc to cancel</p></div>'; document.body.appendChild(cheatEl);
 const cheatIn = cheatEl.querySelector('input');
 const CHEATS = {
   LEVEL29:     ['ALL WEAPONS + FULL AMMO', () => { for (const w of WORDER) giveW(w); arsenal.rpg = 20; arsenal.molotov = 20; arsenal.shotgun = 99; }],

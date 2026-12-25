@@ -21,7 +21,7 @@
   let ready = false;
   let pending = false;
   let initialized = false;
-  const gameDocument = document.currentScript.hasAttribute('data-game-ads');
+  const gameDocument = !!document.currentScript?.hasAttribute('data-game-ads');
 
   function initialize() {
     if (!window.level29Consent?.allowed || window.level29Premium?.adFree || initialized || !gameDocument || !config.enabled || !config.consentGranted ||
