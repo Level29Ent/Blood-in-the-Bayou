@@ -152,8 +152,8 @@ function buildPenthouse(){
  q.box(.8,34,.6,cx,18,b.y+b.h+3.2,gold);
  for(const dx of [-16,16])q.box(1,28,.8,cx+dx,18,b.y+b.h+3.3,gold);
  q.box(29,34,1,cx,base+18,b.y+b.h-1,black);q.box(1,33,1,cx,base+18,b.y+b.h-2,gold);
- text(g,'RONNIEBABY · PRIVATE LIFT · U',46,5,cx,36,b.y+b.h+4);
- text(g,'LOBBY · U',25,7,cx,base+38,b.y+b.h-2,'#e9ce85',Math.PI);
+ text(g,'RONNIEBABY · PRIVATE LIFT · E',46,5,cx,36,b.y+b.h+4);
+ text(g,'LOBBY · E',25,7,cx,base+38,b.y+b.h-2,'#e9ce85',Math.PI);
  text(g,'RONNIEBABY · LEVEL 29',71,11,cx,base+36,b.y+1.3);
  // Exactly two original, unaltered logo artworks with wide gold frames.
  const logo=new THREE.TextureLoader().setCrossOrigin('anonymous').load('logo.png');
@@ -420,7 +420,7 @@ blockedCircle=function(x,y,r){
  return oldBlock(x,y,r);
 };
 const oldStart=placeMissionStart;
-placeMissionStart=function(){oldStart();if(city?.mansion&&mission&&mpRole!=='client'){const b=city.mansion.B;ronnie.x=b.x+b.w/2;ronnie.y=b.y+34;mission.start={x:ronnie.x,y:ronnie.y};objective='Meet Ronniebaby in the mansion penthouse. Take the elevator marked U.';}};
+placeMissionStart=function(){oldStart();if(city?.mansion&&mission&&mpRole!=='client'){const b=city.mansion.B;ronnie.x=b.x+b.w/2;ronnie.y=b.y+34;mission.start={x:ronnie.x,y:ronnie.y};objective='Meet Ronniebaby in the mansion penthouse. Take the elevator marked E.';}};
 const oldOpen=openRonnie;
 let liftHintAt=-999;
 openRonnie=function(tab){if(city?.mansion&&!penthouse?.active){if(frame-liftHintAt>240){liftHintAt=frame;toast('RONNIEBABY IS IN THE PENTHOUSE · USE THE MANSION ELEVATOR');}return;}oldOpen(tab);};
@@ -457,7 +457,7 @@ function useLift(){
  player.vx=player.vy=0;view.yaw=-Math.PI/2;view.pitch=0;view.lastPlayer=player;snapCamera();
  toast(p.active?'RONNIEBABY’S PENTHOUSE · PRIVATE RESIDENCE':'RONNIEBABY · PRIVATE LIFT LOBBY');
 }
-const liftButton=document.createElement('button');liftButton.id='penthouseLift';liftButton.textContent='U · PENTHOUSE';
+const liftButton=document.createElement('button');liftButton.id='penthouseLift';liftButton.textContent='E · PENTHOUSE';
 liftButton.style.cssText='position:fixed;z-index:46;left:50%;transform:translateX(-50%);bottom:155px;border:1px solid #c7a74e;border-radius:8px;background:#243c32;color:#f0d692;padding:12px 18px;font:700 12px monospace;display:none;touch-action:manipulation';
 document.body.appendChild(liftButton);
 let liftTapAt=0;
@@ -466,7 +466,7 @@ liftButton.addEventListener('click',e=>{e.stopPropagation();if(performance.now()
 const liftPrevEnterExit=enterExit;
 enterExit=function(){if(liftButton.style.display!=='none'&&!player?.car){useLift();return;}liftPrevEnterExit();};
 const liftStyle=document.createElement('style');liftStyle.textContent='@media(max-width:700px){#penthouseLift{top:155px!important;bottom:auto!important;}}';document.head.appendChild(liftStyle);
-addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='u'||e.repeat||e.target?.matches?.('input,textarea'))return;
+addEventListener('keydown',e=>{if(!['u',(window.level29Bindings?.values?.interact||'e')].includes(e.key.toLowerCase())||e.repeat||e.target?.matches?.('input,textarea'))return;
  if(liftButton.style.display!=='none'){e.preventDefault();e.stopImmediatePropagation();useLift();}
 },true);
 const oldUpdate=update;
@@ -476,7 +476,7 @@ update=function(){
  if(player.dead||player.car||penthouse.active&&!contains(penthouse.b,player.x,player.y))penthouse.active=false;
  const pos=penthouse.active?penthouse.exit:penthouse.lift;
  const near=state==='play'&&!player.dead&&!player.car&&dist(player.x,player.y,pos.x,pos.y)<(penthouse.active?33:55);
- liftButton.style.display=near?'block':'none';liftButton.textContent=penthouse.active?'U · RETURN TO LOBBY':'U · PENTHOUSE';
+ liftButton.style.display=near?'block':'none';const useLabel=window.level29Bindings?.label('interact')||'E';liftButton.textContent=useLabel+(penthouse.active?' · RETURN TO LOBBY':' · PENTHOUSE');
  // Hide the stock safehouse ceiling/worker while occupying the top story.
  const home=city.venues.find(v=>v.b===penthouse.b);if(home?.mesh)home.mesh.visible=!penthouse.active;
 };

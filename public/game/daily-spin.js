@@ -30,7 +30,7 @@
  @media(max-width:400px),(max-height:550px){#spinWheel span{font-size:11px;transform:rotate(var(--angle)) translateY(-64px) rotate(calc(-1 * var(--angle)))}}
  @media(prefers-reduced-motion:reduce){#spinWheel{transition:none}}
  `;document.head.appendChild(css);
- const panel=document.createElement('div');panel.id='spinPanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','spinTitle');
+ const panel=document.createElement('div');panel.id='spinPanel';panel.style.display='none';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','spinTitle');
  panel.innerHTML='<div class="sbox"><div class="eyebrow">LEVEL 29 · FREE DAILY BONUS</div><h2 id="spinTitle">Daily Spin</h2><p class="spinRules">One free spin every 24 hours. In-game cash only — no purchase, ads or real-money prizes. Each of the 8 prizes has an equal chance.</p><div id="spinFrame" aria-hidden="true"><div id="spinPointer"></div><div id="spinWheel">'+PRIZES.map((n,i)=>'<span style="--angle:'+i*45+'deg">$'+n.toLocaleString()+'</span>').join(' ')+'</div></div><p class="spinPrizeList" aria-label="Possible prizes">'+prizeLabels()+'</p><p id="spinStatus" role="status" aria-live="polite"></p><button id="spinNow" type="button">SPIN FREE</button><button id="spinClose" type="button">RETURN TO CITY</button></div>';
  document.body.appendChild(panel);
  const wheel=panel.querySelector('#spinWheel'),status=panel.querySelector('#spinStatus'),spin=panel.querySelector('#spinNow'),exit=panel.querySelector('#spinClose');

@@ -32,13 +32,18 @@ function create(options){let current=null,pending=[],generation=0;
 if(typeof module!=='undefined')module.exports={LINES,create,nearby};if(typeof window==='undefined')return;
 const caption=document.createElement('div');caption.id='feliciaVoiceCaption';caption.setAttribute('role','status');caption.style.cssText='display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:79;width:min(650px,calc(100% - 32px));box-sizing:border-box;padding:10px 14px;background:#101a24f2;color:#f2e5ef;border-left:3px solid #dab6d3;font:13px/1.5 monospace;pointer-events:none';document.body.appendChild(caption);
 const url=file=>'business-vo/'+file+'?v=2';
-const recorded=level29RecordedAudio.createFactory({unlock:ensureAudio,context:()=>actx,destination:()=>sfxBus,fetch:resource=>fetch(resource)});
-let primed=false;function prime(){if(primed||soundMode===2)return;primed=true;recorded.prepare(Object.values(LINES).map(l=>url(l.file)));}
+const audioContext=()=>typeof actx!=='undefined'?actx:null;
+const audioDestination=()=>typeof sfxBus!=='undefined'?sfxBus:null;
+// Resolve optional audio owners at the user gesture, never as startup references.
+function unlock(){try{if(typeof ensureAudio==='function')ensureAudio();}catch(_){} }
+const recorded=window.level29RecordedAudio?.createFactory({unlock,context:audioContext,destination:audioDestination,fetch:resource=>fetch(resource)});
+
+let primed=false;function prime(){if(primed||typeof soundMode!=='undefined'&&soundMode===2||!recorded)return;unlock();if(!audioContext()||!audioDestination())return;try{recorded.prepare(Object.values(LINES).map(l=>url(l.file)));primed=true;}catch(_){/* Optional audio must not break input or startup. */}}
 for(const event of ['pointerdown','touchend','keydown'])addEventListener(event,prime,{capture:true});
-const playback=create({audio:recorded.audio,url,beforePlay:()=>{rbStopVoice();prime();},allowed:()=>nearby(player,city?.venues?.find(v=>v.kind==='snowballs'))&&soundMode!==2&&['play','shop'].includes(state)&&!document.hidden&&!window.level29CityStories?.cutscene,
- clear:()=>{caption.style.display='none';if(typeof subtitle!=='undefined'&&subtitle?.name==='FELICIA')subtitle=null;},caption:(key,text,duration)=>{caption.textContent='FELICIA · '+text;caption.style.display='block';if(typeof subtitle!=='undefined'&&subtitle?.name==='FELICIA')subtitle=null;},fallback:(key,text)=>{caption.style.display='none';subtitle={name:'FELICIA',txt:text,t:300,col:'#e3b6d3'};}});
-const mode=setSoundMode;setSoundMode=function(){mode.apply(this,arguments);playback.check();};
-const rbLine=rbSay;rbSay=function(){if(playback.speaking&&state!=='talk')return false;if(state==='talk')playback.stop();return rbLine.apply(this,arguments);};
+const playback=create({audio:()=>recorded?recorded.audio():{addEventListener(){},pause(){},play:()=>Promise.reject(Error('Audio unavailable'))},url,beforePlay:()=>{if(typeof rbStopVoice==='function')rbStopVoice();prime();},allowed:()=>nearby(player,city?.venues?.find(v=>v.kind==='snowballs'))&&(typeof soundMode==='undefined'||soundMode!==2)&&['play','shop'].includes(state)&&!document.hidden&&!window.level29CityStories?.cutscene,
+ clear:()=>{caption.style.display='none';if(typeof subtitle!=='undefined'&&subtitle?.name==='FELICIA')subtitle=null;},caption:(key,text,duration)=>{caption.textContent='FELICIA · '+text;caption.style.display='block';if(typeof subtitle!=='undefined'&&subtitle?.name==='FELICIA')subtitle=null;},fallback:(key,text)=>{if(typeof subtitle!=='undefined'){caption.style.display='none';subtitle={name:'FELICIA',txt:text,t:300,col:'#e3b6d3'};}else{caption.textContent='FELICIA · '+text;caption.style.display='block';}}});
+if(typeof setSoundMode==='function'){const mode=setSoundMode;setSoundMode=function(){mode.apply(this,arguments);playback.check();};}
+if(typeof rbSay==='function'){const rbLine=rbSay;rbSay=function(){if(playback.speaking&&state!=='talk')return false;if(state==='talk')playback.stop();return rbLine.apply(this,arguments);};}
 const updateBase=update;update=function(){updateBase.apply(this,arguments);playback.check();};
 for(const event of ['blur','pagehide'])addEventListener(event,()=>playback.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)playback.stop();});
 window.level29FeliciaVoice=playback;
