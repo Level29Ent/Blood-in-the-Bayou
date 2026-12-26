@@ -1,0 +1,357 @@
+name: Blood in the Bayou TestFlight
+
+# Location: .github/workflows/ios-testflight.yml in Level29Ent/Blood-in-the-Bayou.
+# Manual only. Uploading does not submit the app for App Store review.
+# Required secrets: APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID,
+# APP_STORE_CONNECT_API_KEY_BASE64 (base64 encoding of the .p8 file).
+# Manual signing also needs BUILD_CERTIFICATE_BASE64, P12_PASSWORD and BLOODINTHEBAYOU_BUILD_PROVISION_PROFILE_BASE64.
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing method
+        required: true
+        type: choice
+        default: manual
+        options:
+          - automatic
+          - manual
+      upload:
+        description: Upload to App Store Connect / TestFlight (unchecked = signed build only)
+        required: true
+        type: boolean
+        default: false
+      build_number:
+        description: Optional integer build number (blank = next number after existing App Store Connect builds)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-blood-in-the-bayou
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  EXPECTED_REPO: Level29Ent/Blood-in-the-Bayou
+  EXPECTED_BRANCH: main
+  BUNDLE_ID: com.level29.bloodinthebayou
+  APPLE_TEAM_ID: Q6XKB9FFJ2
+  WEB_DIR: www
+  APP_ARCHIVE_NAME: BloodInTheBayou
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check repository and branch
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REPOSITORY" != "$EXPECTED_REPO" || "$GITHUB_REF" != "refs/heads/$EXPECTED_BRANCH" ]]; then
+            echo "::error::Run this workflow in $EXPECTED_REPO on branch $EXPECTED_BRANCH."
+            exit 1
+          fi
+          echo "WORK_DIR=$RUNNER_TEMP/level29-testflight" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/level29-testflight"
+          chmod 700 "$RUNNER_TEMP/level29-testflight"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build web assets and sync iOS
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          npm install --global pnpm@12.3.4
+          pnpm install --frozen-lockfile
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import zipfile
+          app = Path('native/ios-app')
+          with zipfile.ZipFile('public/downloads/blood-in-the-bayou-ios.zip') as z:
+              for item in z.infolist():
+                  p = PurePosixPath(item.filename)
+                  if p.is_absolute() or '..' in p.parts:
+                      raise SystemExit('Unsafe path in iOS scaffold archive')
+                  if not item.filename.startswith('ios/') or item.filename.startswith('ios/App/App/public/'):
+                      continue
+                  if (item.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise SystemExit('Unexpected symlink in iOS scaffold archive')
+                  dest = app / p
+                  if item.is_dir():
+                      dest.mkdir(parents=True, exist_ok=True)
+                  else:
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      dest.write_bytes(z.read(item))
+          PY
+          test -d native/ios-app/ios/App/App.xcodeproj
+          pnpm ios:sync
+          test -s native/ios-app/ios/App/App/public/native-ads.js
+          node <<'NODE'
+          const fs = require('fs');
+          const cfg = JSON.parse(fs.readFileSync('native/ios-app/ios/App/App/capacitor.config.json', 'utf8'));
+          if (cfg.appId !== process.env.BUNDLE_ID) throw new Error('Capacitor appId does not match ' + process.env.BUNDLE_ID);
+          if (cfg.webDir !== process.env.WEB_DIR) throw new Error('Unexpected Capacitor webDir');
+          if (cfg.server && cfg.server.url) throw new Error('Native app must bundle local web assets, not load a remote server URL');
+          if (!fs.existsSync('native/ios-app/ios/App/App/public/index.html')) throw new Error('Synced iOS web assets are missing');
+          const project = fs.readFileSync('native/ios-app/ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+          const ids = [...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER\s*=\s*([^;]+);/g)].map(m => m[1].trim().replace(/^"|"$/g, ''));
+          if (!ids.length || ids.some(id => id !== process.env.BUNDLE_ID)) throw new Error('Xcode project bundle identifier mismatch');
+          NODE
+
+          if [[ -f native/ios-app/ios/App/Podfile ]]; then
+            if ! command -v pod >/dev/null 2>&1; then
+              brew install cocoapods
+            fi
+            (
+              cd native/ios-app/ios/App
+              export LANG=en_US.UTF-8
+              if [[ -f Podfile.lock ]]; then
+                pod install --deployment
+              else
+                pod install
+              fi
+            )
+          fi
+
+      - name: Prepare API credentials and verify App Store Connect app
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          REQUESTED_BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node <<'NODE'
+          const fs = require('fs');
+          const crypto = require('crypto');
+          const e = process.env;
+          (async () => {
+            for (const n of ['APP_STORE_CONNECT_API_KEY_ID','APP_STORE_CONNECT_ISSUER_ID','APP_STORE_CONNECT_API_KEY_BASE64']) {
+              if (!e[n]) throw new Error('Missing GitHub secret: ' + n);
+            }
+            const kid = e.APP_STORE_CONNECT_API_KEY_ID;
+            if (!/^[A-Z0-9]{10}$/.test(kid)) throw new Error('Invalid API key ID format');
+            const key = Buffer.from(e.APP_STORE_CONNECT_API_KEY_BASE64.replace(/\s/g, ''), 'base64');
+            const privateKey = crypto.createPrivateKey(key);
+            const keyPath = e.WORK_DIR + '/AuthKey_' + kid + '.p8';
+            fs.writeFileSync(keyPath, key, {mode: 0o600});
+            fs.appendFileSync(e.GITHUB_ENV, 'ASC_KEY_PATH=' + keyPath + '\n');
+
+            async function getAll(path) {
+              let url = 'https://api.appstoreconnect.apple.com' + path;
+              const data = [];
+              while (url) {
+                const u = new URL(url);
+                if (u.origin !== 'https://api.appstoreconnect.apple.com' || !u.pathname.startsWith('/v1/')) throw new Error('Unexpected API URL');
+                const now = Math.floor(Date.now()/1000);
+                const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+                const input = enc({alg:'ES256',kid,typ:'JWT'}) + '.' + enc({iss:e.APP_STORE_CONNECT_ISSUER_ID,iat:now,exp:now+600,aud:'appstoreconnect-v1'});
+                const sig = crypto.sign('sha256', Buffer.from(input), {key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+                const res = await fetch(url, {method:'GET',redirect:'error',headers:{Authorization:'Bearer ' + input + '.' + sig}});
+                if (!res.ok) throw new Error('App Store Connect GET failed with HTTP ' + res.status);
+                const body = await res.json();
+                data.push(...body.data);
+                url = body.links && body.links.next;
+              }
+              return data;
+            }
+
+            const bundles = await getAll('/v1/bundleIds?limit=200&fields[bundleIds]=identifier&filter[identifier]=' + encodeURIComponent(e.BUNDLE_ID));
+            if (!bundles.some(b => b.attributes.identifier === e.BUNDLE_ID)) throw new Error('Register Bundle ID ' + e.BUNDLE_ID + ' in Apple Developer first');
+            const apps = await getAll('/v1/apps?limit=200&fields[apps]=name,bundleId&filter[bundleId]=' + encodeURIComponent(e.BUNDLE_ID));
+            const app = apps.find(a => a.attributes.bundleId === e.BUNDLE_ID);
+            if (app && app.id !== '6826981468') throw new Error('Unexpected App Store Connect app record');
+            if (!app) throw new Error('Create the App Store Connect app record for ' + e.BUNDLE_ID + ' first');
+            const builds = await getAll('/v1/builds?limit=200&fields[builds]=version&filter[app]=' + encodeURIComponent(app.id));
+            let max = 0;
+            for (const b of builds) {
+              const v = String(b.attributes.version || '');
+              const first = Number(v.split('.')[0]);
+              if (!Number.isSafeInteger(first) || first < 0) throw new Error('Unrecognized existing build number');
+              max = Math.max(max, first);
+            }
+            const requested = (e.REQUESTED_BUILD_NUMBER || '').trim();
+            const next = requested || String(max + 1);
+            if (!/^[1-9][0-9]{0,3}$/.test(next)) throw new Error('Build number must be an integer from 1 to 9999');
+            if (Number(next) <= max) throw new Error('Build number must be greater than existing build ' + max);
+            fs.appendFileSync(e.GITHUB_ENV, 'BUILD_NUMBER=' + next + '\nASC_APP_ID=' + app.id + '\n');
+            console.log('App Store Connect app: ' + app.id + '; build number: ' + next);
+          })().catch(err => { console.error('::error::' + err.message); process.exit(1); });
+          NODE
+
+      - name: Install manual signing assets
+        if: inputs.signing == 'manual'
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROVISION_PROFILE_BASE64: ${{ secrets.BLOODINTHEBAYOU_BUILD_PROVISION_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for n in BUILD_CERTIFICATE_BASE64 P12_PASSWORD PROVISION_PROFILE_BASE64; do
+            if [[ -z "${!n:-}" ]]; then
+              echo "::error::Missing manual signing secret: $n"
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          d = Path(os.environ['WORK_DIR'])
+          for name, file in [('BUILD_CERTIFICATE_BASE64','distribution.p12'),('PROVISION_PROFILE_BASE64','profile.mobileprovision')]:
+              (d/file).write_bytes(base64.b64decode(''.join(os.environ[name].split()), validate=True))
+          PY
+          security cms -D -i "$WORK_DIR/profile.mobileprovision" > "$WORK_DIR/profile.plist"
+          PROFILE_UUID=$(python3 - <<'PY'
+          import os, plistlib, datetime, sys
+          from pathlib import Path
+          d = plistlib.loads((Path(os.environ['WORK_DIR'])/'profile.plist').read_bytes())
+          team = os.environ['APPLE_TEAM_ID']
+          ent = d.get('Entitlements', {})
+          if team not in d.get('TeamIdentifier', []): sys.exit('Profile team mismatch')
+          if ent.get('application-identifier') != team + '.' + os.environ['BUNDLE_ID']: sys.exit('Profile bundle identifier mismatch')
+          if d['ExpirationDate'] <= datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None): sys.exit('Profile expired')
+          if d.get('ProvisionedDevices') is not None or d.get('ProvisionsAllDevices') or ent.get('get-task-allow'):
+              sys.exit('Profile is not an App Store distribution profile')
+          print(d['UUID'])
+          PY
+          )
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$WORK_DIR/profile.mobileprovision" "$dir/$PROFILE_UUID.mobileprovision"
+          done
+
+          KEYCHAIN="$WORK_DIR/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          security list-keychains -d user > "$WORK_DIR/original-keychains.txt"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$WORK_DIR/distribution.p12" -P "$P12_PASSWORD" -f pkcs12 -k "$KEYCHAIN" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN"
+          security find-identity -v -p codesigning "$KEYCHAIN" | grep -Eq 'Apple Distribution|iPhone Distribution'
+
+      - name: Archive and export or upload
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          SIGNING_MODE: ${{ inputs.signing }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd native/ios-app/ios/App
+          if [[ -d App.xcworkspace ]]; then
+            CONTAINER=(-workspace App.xcworkspace)
+          else
+            CONTAINER=(-project App.xcodeproj)
+          fi
+          ARCHIVE="$WORK_DIR/$APP_ARCHIVE_NAME.xcarchive"
+          AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID")
+          if [[ "$SIGNING_MODE" == automatic ]]; then
+            PROVISION=(-allowProvisioningUpdates "${AUTH[@]}")
+            SETTINGS=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic)
+          elif [[ "$SIGNING_MODE" == manual ]]; then
+            PROVISION=()
+            SETTINGS=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID")
+          else
+            echo "::error::Unknown signing mode"
+            exit 1
+          fi
+
+          ARCHIVE_CMD=(xcodebuild "${CONTAINER[@]}" -scheme App -configuration Release
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE"
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" "${SETTINGS[@]}")
+          if [[ ${#PROVISION[@]} -gt 0 ]]; then ARCHIVE_CMD+=("${PROVISION[@]}"); fi
+          "${ARCHIVE_CMD[@]}" archive
+
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+          d = Path(os.environ['WORK_DIR'])
+          archive = d / (os.environ['APP_ARCHIVE_NAME'] + '.xcarchive')
+          info = plistlib.loads((archive/'Info.plist').read_bytes())
+          props = info['ApplicationProperties']
+          app = archive/'Products'/props['ApplicationPath']
+          appinfo = plistlib.loads((app/'Info.plist').read_bytes())
+          if appinfo.get('CFBundleIdentifier') != os.environ['BUNDLE_ID']:
+              raise SystemExit('Archived bundle identifier mismatch')
+          if str(appinfo.get('CFBundleVersion')) != os.environ['BUILD_NUMBER']:
+              raise SystemExit('Archived build number mismatch')
+          upload = os.environ['UPLOAD'] == 'true'
+          options = {
+              'method': 'app-store-connect',
+              'destination': 'upload' if upload else 'export',
+              'teamID': os.environ['APPLE_TEAM_ID'],
+              'signingStyle': os.environ['SIGNING_MODE'],
+              'manageAppVersionAndBuildNumber': False,
+              'testFlightInternalTestingOnly': False,
+          }
+          if os.environ['SIGNING_MODE'] == 'manual':
+              options['signingCertificate'] = 'Apple Distribution'
+              options['provisioningProfiles'] = {os.environ['BUNDLE_ID']: os.environ['PROFILE_UUID']}
+          with (d/'ExportOptions.plist').open('wb') as f:
+              plistlib.dump(options, f)
+          PY
+
+          EXPORT_CMD=(xcodebuild -exportArchive -archivePath "$ARCHIVE"
+            -exportPath "$WORK_DIR/export" -exportOptionsPlist "$WORK_DIR/ExportOptions.plist" "${AUTH[@]}")
+          if [[ "$SIGNING_MODE" == automatic ]]; then EXPORT_CMD+=(-allowProvisioningUpdates); fi
+          "${EXPORT_CMD[@]}"
+
+          {
+            echo "### Blood in the Bayou"
+            echo "- Bundle ID: $BUNDLE_ID"
+            echo "- Build: $BUILD_NUMBER"
+            echo "- Signing: $SIGNING_MODE"
+            if [[ "$UPLOAD" == true ]]; then
+              echo "- Uploaded to App Store Connect. Wait for processing, then open [TestFlight](https://appstoreconnect.apple.com/apps/$ASC_APP_ID/testflight)."
+            else
+              echo "- Signed IPA exported on the runner only. Nothing was uploaded."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing credentials
+        if: always()
+        run: |
+          set -uo pipefail
+          if [[ -n "${WORK_DIR:-}" && -d "$WORK_DIR" ]]; then
+            if [[ -f "$WORK_DIR/original-keychains.txt" ]]; then
+              ORIGINAL=()
+              while IFS= read -r line; do
+                line="${line#*\"}"
+                line="${line%\"*}"
+                [[ -n "$line" ]] && ORIGINAL+=("$line")
+              done < "$WORK_DIR/original-keychains.txt"
+              if [[ ${#ORIGINAL[@]} -gt 0 ]]; then
+                security list-keychains -d user -s "${ORIGINAL[@]}" || true
+              fi
+            fi
+            if [[ -e "$WORK_DIR/signing.keychain-db" ]]; then
+              security delete-keychain "$WORK_DIR/signing.keychain-db" || true
+            fi
+            if [[ -n "${PROFILE_UUID:-}" ]]; then
+              rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+              rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+            fi
+            rm -rf "$WORK_DIR"
+          fi
