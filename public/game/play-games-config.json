@@ -1,0 +1,75 @@
+{
+  "comment": "Public Google Play Games Services configuration for Blood in the Bayou. Fill in numeric projectId and Play Console IDs before Play Console release. These are public identifiers, not secrets.",
+  "packageName": "com.level29.bloodinthebayou",
+  "projectId": "",
+  "updatedAt": "2026-12-26",
+  "leaderboards": {
+    "endless_best_wave": {
+      "title": "Endless Bayou — Best Wave",
+      "androidId": "",
+      "iosId": "com.level29.bloodinthebayou.lb.endless_best_wave"
+    },
+    "fastest_story_speedrun": {
+      "title": "Fastest Story Speedrun (ms)",
+      "androidId": "",
+      "iosId": "com.level29.bloodinthebayou.lb.fastest_story_speedrun"
+    },
+    "bayou_total_eliminations": {
+      "title": "Bayou Eliminations",
+      "androidId": "",
+      "iosId": "com.level29.bloodinthebayou.lb.bayou_total_eliminations"
+    }
+  },
+  "achievements": {
+    "first_craft": {
+      "title": "Bayou Tinkerer",
+      "description": "Craft your first survival item at the Bayou Workbench.",
+      "androidId": ""
+    },
+    "lantern_keeper": {
+      "title": "Keep the Light Burning",
+      "description": "Recharge your Bayou Lantern with a crafted battery cell.",
+      "androidId": ""
+    },
+    "cabin_fortress": {
+      "title": "Safe Haven",
+      "description": "Upgrade Cabin Defenses to total level 5 or higher.",
+      "androidId": ""
+    },
+    "ending_dawn_escape": {
+      "title": "Dawn Escape",
+      "description": "Unlock the Dawn Escape ending with Tylan, Sylus, and Jhanet.",
+      "androidId": ""
+    },
+    "ending_bayou_reckoning": {
+      "title": "Bayou Reckoning",
+      "description": "Unlock the Bayou Reckoning ending by fortifying and holding the parish.",
+      "androidId": ""
+    },
+    "ending_lost_to_mist": {
+      "title": "Lost to the Mist",
+      "description": "Witness the Lost to the Mist ending when the lantern fades.",
+      "androidId": ""
+    },
+    "all_three_endings": {
+      "title": "Master of the Bayou",
+      "description": "Unlock all 3 distinct Blood in the Bayou endings.",
+      "androidId": ""
+    },
+    "endless_wave_5": {
+      "title": "Night Watch",
+      "description": "Survive to Wave 5 in Endless Bayou Survival mode.",
+      "androidId": ""
+    },
+    "endless_wave_10": {
+      "title": "Bayou Legend",
+      "description": "Survive to Wave 10 in Endless Bayou Survival mode.",
+      "androidId": ""
+    },
+    "lore_scholar": {
+      "title": "Parish Archivist",
+      "description": "Discover all 8 Bayou Lore Notes and Bestiary entries.",
+      "androidId": ""
+    }
+  }
+}

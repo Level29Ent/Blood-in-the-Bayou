@@ -1,0 +1,76 @@
+{
+  "packageName": "com.level29.bloodinthebayou",
+  "billingLibrary": "com.android.billingclient:billing:7.1.1",
+  "productType": "inapp",
+  "updatedAt": "2026-12-26",
+  "policy": "Optional cosmetic skins and Level 29 supporter packs only. Zero pay-to-win: all gameplay modes, crafting, upgrades, Endless Bayou Survival, and all 3 endings are 100% beatable free, and cosmetics can also be earned through in-game milestones.",
+  "skus": [
+    {
+      "productId": "bayou_brass_lantern_skin",
+      "title": "Creole Brass Lantern Skin",
+      "description": "Antique gold-brass lantern finish with warm amber glow cosmetics. Purely visual, zero gameplay advantage.",
+      "priceUsd": 0.99,
+      "displayPrice": "$0.99",
+      "type": "inapp",
+      "consumable": false,
+      "cosmeticOnly": true,
+      "payToWin": false,
+      "grants": [
+        "skin_brass_lantern"
+      ],
+      "earnMilestone": "Unlock 1 Ending or reach Endless Wave 5"
+    },
+    {
+      "productId": "creole_hunter_outfit_pack",
+      "title": "Bayou Nightwatch Gear Pack",
+      "description": "Cosmetic storm-coat trim, Level 29 emblem patch, and midnight HUD theme. Purely visual.",
+      "priceUsd": 1.99,
+      "displayPrice": "$1.99",
+      "type": "inapp",
+      "consumable": false,
+      "cosmeticOnly": true,
+      "payToWin": false,
+      "grants": [
+        "skin_nightwatch_hud",
+        "badge_nightwatch"
+      ],
+      "earnMilestone": "Craft 10 Survival Items"
+    },
+    {
+      "productId": "gold_cabin_emblem_pack",
+      "title": "Safe Haven Gold Crest",
+      "description": "Decorative Level 29 ENT gold cabin banner and scorecard border frame. Purely visual.",
+      "priceUsd": 1.99,
+      "displayPrice": "$1.99",
+      "type": "inapp",
+      "consumable": false,
+      "cosmeticOnly": true,
+      "payToWin": false,
+      "grants": [
+        "skin_gold_scorecard_frame",
+        "badge_cabin_crest"
+      ],
+      "earnMilestone": "Reach Cabin Defense Level 6"
+    },
+    {
+      "productId": "level29_supporter_bundle",
+      "title": "Level 29 ENT Supporter Pack",
+      "description": "Includes all 3 cosmetic survival skins plus the Official Level 29 Supporter Scorecard Crest. Supports indie development in Houston, TX.",
+      "priceUsd": 3.99,
+      "displayPrice": "$3.99",
+      "type": "inapp",
+      "consumable": false,
+      "cosmeticOnly": true,
+      "payToWin": false,
+      "grants": [
+        "skin_brass_lantern",
+        "skin_nightwatch_hud",
+        "badge_nightwatch",
+        "skin_gold_scorecard_frame",
+        "badge_cabin_crest",
+        "badge_l29_supporter"
+      ],
+      "earnMilestone": "Unlock all 3 Endings"
+    }
+  ]
+}

@@ -4,4 +4,5 @@
     <string name="title_activity_main">Blood in the Bayou</string>
     <string name="package_name">com.level29.bloodinthebayou</string>
     <string name="custom_url_scheme">com.level29.bloodinthebayou</string>
+    <string name="bayou_play_games_project_id">0</string>
 </resources>

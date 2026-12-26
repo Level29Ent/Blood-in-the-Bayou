@@ -13,7 +13,7 @@
       offsetZ: 20,
       height: 22.8,          // ~1.78m in world units
       footOffsetFrac: 0.0,
-      guardUprightRoot: true, // Strip root X/Z pitch from Tripo idle clip
+      guardUprightRoot: false,
       idleSpeed: 0.94,
       idlePhase: 0.15,
       patrolRadius: 10,
@@ -44,7 +44,7 @@
       offsetX: 38,
       offsetZ: -30,
       height: 21.8,          // ~1.72m in world units
-      footOffsetFrac: -0.055, // Offset small pedestal base so shoes sit flush on ground
+      footOffsetFrac: 0.0,
       guardUprightRoot: false,
       idleSpeed: 0.98,
       idlePhase: 0.77,
@@ -255,6 +255,7 @@
   window.level29CastNpcs = {
     get count() { return loadedNpcs.length; },
     get errors() { return loadErrors.slice(); },
+    _raw: () => loadedNpcs,
     list: () => loadedNpcs.map((n) => ({
       id: n.id,
       name: n.name,
