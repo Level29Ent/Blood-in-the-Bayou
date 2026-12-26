@@ -229,10 +229,21 @@ let installed=false;
 const oldPools=ensurePools;
 ensurePools=function(){
  oldPools();if(installed)return;installed=true;
- const oldGun=gun;gun=buildM240();gun.scale.copy(oldGun.scale);gun.position.copy(oldGun.position);vmScene.remove(oldGun);vmScene.add(gun);muzzle=gun.userData.flash;
- const models={shotgun:buildShotgun(),rpg:buildRPG(),molotov:buildMolotov(),bat:buildBat()};
+ const F=window.level29RealisticFirearms;
+ const oldGun=gun;gun=F?F.create(THREE,'m240',{firstPerson:true}):buildM240();
+ if(F){
+  gun.userData.barrel=new THREE.MeshStandardMaterial({color:'#343b3d',metalness:.78,roughness:.4,emissive:'#000000'});
+  gun.userData.barrel.userData.realisticFirearm=true;
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,3.2,18),gun.userData.barrel);
+  barrel.rotation.x=Math.PI/2;barrel.position.set(0,.45,-13.6);gun.add(barrel);
+  const flash=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({map:starTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  flash.position.set(...gun.userData.weaponSockets.muzzle);flash.visible=false;gun.add(flash);gun.userData.flash=flash;
+ }
+ gun.scale.copy(oldGun.scale);gun.position.copy(oldGun.position);vmScene.remove(oldGun);vmScene.add(gun);muzzle=gun.userData.flash;
+ const models={shotgun:F?F.create(THREE,'shotgun',{firstPerson:true}):buildShotgun(),rpg:F?F.create(THREE,'rpg',{firstPerson:true}):buildRPG(),molotov:buildMolotov(),bat:buildBat()};
  // Share detailed firearm templates with retail walls; held arms stay first-person-only.
  for(const id of ['pistol','smg','carbine','marksman']){
+  if(F){models[id]=F.create(THREE,id,{firstPerson:true});continue;}
   const model=window.level29FirearmModels?.create(THREE,id);if(!model)continue;
   const rig=new THREE.Group();arms(rig,id==='pistol');bake(rig);model.add(rig);models[id]=model;
  }

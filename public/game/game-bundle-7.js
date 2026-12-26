@@ -422,7 +422,7 @@ function process(){
   syncVisibility();
 }
 
-let weaponSource=null;const sync=syncViewModel;syncViewModel=function(){sync.apply(this,arguments);const host=typeof gun!=='undefined'?gun:null;if(host&&host!==weaponSource){weaponSource=host;replaceHost('rifle',host,{w:4,h:7,d:23},-Math.PI/2);}};
+let weaponSource=null;const sync=syncViewModel;syncViewModel=function(){sync.apply(this,arguments);const host=typeof gun!=='undefined'?gun:null;if(host&&host!==weaponSource){weaponSource=host;if(!host.userData.weaponSockets)replaceHost('rifle',host,{w:4,h:7,d:23},-Math.PI/2);}};
 const make=makeCarMesh;makeCarMesh=function(c){const m=make.apply(this,arguments);if(c.type==='truck'){replaceHost('box-truck',m,{w:c.spec.len,h:30,d:c.spec.wid},0,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}if(c.type==='pickup'){replaceHost('pickup',m,{w:c.spec.len,h:22,d:c.spec.wid},Math.PI/2,variantIndex(c.id??(String(c.x)+':'+c.y+':'+c.color)));}return m;};
 const blocked=blockedCircle;blockedCircle=function(x,y,r){if((city?.uploadPropSolids||[]).some(b=>hitRect(x,y,r,b)))return true;return blocked.apply(this,arguments);};
 const tick=update;update=function(){tick.apply(this,arguments);if(frame-last>=10){last=frame;process();}};

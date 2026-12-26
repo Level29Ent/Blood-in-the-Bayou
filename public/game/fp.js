@@ -703,9 +703,9 @@ function syncDynamic(){
   const fill = (pts, list, fn) => { const pa = pts.geometry.attributes.position.array, ca = pts.geometry.attributes.color.array, max = Math.min(pa.length / 3,window.level29RuntimePolicy?.budget.particles||800); let i = 0; for (const q of list){ if (i >= max) break; if (fn(q, pa, ca, i)) i++; } pts.geometry.setDrawRange(0, i); pts.geometry.attributes.position.needsUpdate = true; pts.geometry.attributes.color.needsUpdate = true; };
   fill(ptsSmall, parts, (q, pa, ca, i) => {
     let y, c;
-    if (q.k==='gore'){ y = 1 + q.t * .3; c = q.c; } else if (q.k==='shell'){ y = 6 + q.t * .1; c = '#d4a017'; } else if (q.k==='spark'){ y = 10; c = '#fff3a0'; } else return false;
+    if (q.k==='gore'){ y = 1 + q.t * .3; c = q.c; } else if (q.k==='shell'){ if(window.level29RealisticFirearms?.IDS.includes(curW))return false; y = 6 + q.t * .1; c = '#d4a017'; } else if (q.k==='spark'){ y = 10; c = '#fff3a0'; } else return false;
     pa[i*3] = q.x; pa[i*3+1] = y; pa[i*3+2] = q.y; _c.set(c); ca[i*3] = _c.r; ca[i*3+1] = _c.g; ca[i*3+2] = _c.b; return true; });
-  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire') return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
+  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire'||q.alignedFlame) return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
   fill(ptsSmoke, parts, (q, pa, ca, i) => { if (q.k!=='smoke') return false; pa[i*3] = q.x; pa[i*3+1] = 12 + (50 - q.t) * .9; pa[i*3+2] = q.y; ca[i*3] = ca[i*3+1] = ca[i*3+2] = .28; return true; });
   // explosions
   let bi = 0, bl = 0;

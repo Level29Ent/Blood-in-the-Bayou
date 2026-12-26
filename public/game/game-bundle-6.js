@@ -2830,7 +2830,7 @@ const sync=syncDynamic;syncDynamic=function(){const result=sync.apply(this,argum
  instance.model.visible=state==='play'||state==='pause';const rig=window.level29Wardrobe?.localAvatar;if(rig)rig.visible=false;
  instance.update(player,{yaw:view.yaw,fire:!window.level29Prologue?.peaceful&&!!(mouse.down||keys.f||keys.j||touch.shoot||player.flash>0),melee:curW==='bat',sprint:!!(keys.shift||keys.Shift||(typeof gp!=='undefined'&&gp.sprint))},state==='play'?dt:0,terrainHeight(player.x,player.y));heldWeapon();return result;
 };
-window.level29AnimatedPlayer={...api,get instance(){return instance;},get failed(){return failed;}};
+window.level29AnimatedPlayer={...api,get instance(){return instance;},get heldWeapon(){return weapon;},get failed(){return failed;}};
 })();
 
 
@@ -3248,7 +3248,7 @@ const api={size,cache};if(typeof module!=='undefined')module.exports=api;if(type
 const sign=addSign;addSign=function(group,text,w,h,x,y,z,col){const quality=window.level29Graphics?.quality||'low',s=size(w,h,quality),key=JSON.stringify([text,col,s.width,s.height]);let captured=null;
  const texture=signs.get(key,()=>{const g=new THREE.Group(),m=sign.call(this,g,text,w,h,0,0,0,col);captured=m;return m.material.map;});
  if(captured){captured.position.set(x,y,z);group.add(captured);return captured;}
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.set(x,y,z);m.name='venue-sign:'+text;group.add(m);return m;};
+ const m=new THREE.Mesh(typeof readableSignGeometry==='function'?readableSignGeometry(w,h):new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:typeof readableSignGeometry==='function'?THREE.FrontSide:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.set(x,y,z);m.name='venue-sign:'+text;group.add(m);return m;};
 })();
 
 

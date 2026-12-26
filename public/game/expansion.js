@@ -160,6 +160,20 @@ renderGround=function(){
   }
 };
 function addPart(group,w,h,d,x,y,z,mat){const m=box(w,h,d,mat);m.position.set(x,y,z);group.add(m);return m;}
+// Each face carries its own correctly oriented UVs, so lettering reads forward from both sides.
+function readableSignGeometry(w,h){
+ const front=new THREE.PlaneGeometry(w,h),back=new THREE.PlaneGeometry(w,h);
+ back.rotateY(Math.PI);
+ const geo=new THREE.BufferGeometry();
+ for(const name of ['position','normal','uv']){
+  const a=front.attributes[name],b=back.attributes[name],data=new Float32Array(a.array.length+b.array.length);
+  data.set(a.array);data.set(b.array,a.array.length);geo.setAttribute(name,new THREE.BufferAttribute(data,a.itemSize));
+ }
+ const offset=front.attributes.position.count;
+ geo.setIndex([...front.index.array,...Array.from(back.index.array,i=>i+offset)]);
+ geo.parameters={width:w,height:h};geo.computeBoundingBox();geo.computeBoundingSphere();
+ front.dispose();back.dispose();return geo;
+}
 function addSign(group,text,w,h,x,y,z,col){
   const budget=window.level29StartupTextures?.size(w,h,window.level29Graphics?.quality||'low')||{width:1024,height:Math.max(64,Math.round(1024*h/w))};const cv=document.createElement('canvas');cv.width=budget.width;cv.height=budget.height;const c=cv.getContext('2d');
   c.fillStyle='#172127';c.fillRect(0,0,cv.width,cv.height);c.strokeStyle=col;c.lineWidth=7;c.strokeRect(5,5,cv.width-10,cv.height-10);
@@ -168,7 +182,7 @@ function addSign(group,text,w,h,x,y,z,col){
   c.textAlign='center';c.textBaseline='middle';c.shadowColor=col;c.shadowBlur=Math.round(size*.18);
   c.fillStyle=col;c.fillText(text,cv.width/2,cv.height/2+2);c.shadowBlur=0;c.fillStyle='rgba(255,255,255,.35)';c.fillText(text,cv.width/2,cv.height/2+2);
   const tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.set(x,y,z);m.name='venue-sign:'+text;group.add(m);return m;
+  const m=new THREE.Mesh(readableSignGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.set(x,y,z);m.name='venue-sign:'+text;group.add(m);return m;
 }
 let sharedVehicleEnv=null,sharedVehicleTarget=null;
 function vehicleEnv(){

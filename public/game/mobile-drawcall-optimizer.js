@@ -225,7 +225,9 @@
     if (!r) return;
     const mob = isMobile();
     const targetPR = Math.min(window.devicePixelRatio || 1, mob ? 1.25 : 1.5);
-    if (typeof r.getPixelRatio === 'function' && Math.abs(r.getPixelRatio() - targetPR) > 0.05) {
+    // Only enforce the upper limit here. Restoring full resolution in the middle
+    // of a frame fights adaptive resolution and crops the post-processed world.
+    if (typeof r.getPixelRatio === 'function' && r.getPixelRatio() - targetPR > 0.05) {
       r.setPixelRatio(targetPR);
     }
     if (mob && r.shadowMap && r.shadowMap.enabled) {

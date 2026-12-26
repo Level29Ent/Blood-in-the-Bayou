@@ -30,5 +30,5 @@ const sync=syncDynamic;syncDynamic=function(){const result=sync.apply(this,argum
  instance.model.visible=state==='play'||state==='pause';const rig=window.level29Wardrobe?.localAvatar;if(rig)rig.visible=false;
  instance.update(player,{yaw:view.yaw,fire:!window.level29Prologue?.peaceful&&!!(mouse.down||keys.f||keys.j||touch.shoot||player.flash>0),melee:curW==='bat',sprint:!!(keys.shift||keys.Shift||(typeof gp!=='undefined'&&gp.sprint))},state==='play'?dt:0,terrainHeight(player.x,player.y));heldWeapon();return result;
 };
-window.level29AnimatedPlayer={...api,get instance(){return instance;},get failed(){return failed;}};
+window.level29AnimatedPlayer={...api,get instance(){return instance;},get heldWeapon(){return weapon;},get failed(){return failed;}};
 })();
