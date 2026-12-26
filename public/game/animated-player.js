@@ -25,7 +25,7 @@ function heldWeapon(){if(!instance)return;if(window.level29Prologue?.peaceful){w
  if(weaponId===curW)return;weapon?.parent?.remove(weapon);weapon=null;weaponId=curW;models ||= window.level29ArsenalVisuals?.createDisplayModels();const source=models?.[curW];if(!source)return;weapon=source;weapon.position.set(0,0,0);weapon.rotation.set(0,0,-Math.PI/2);weapon.scale.setScalar(.55/instance.root.scale.x);hand.add(weapon);
 }
 const sync=syncDynamic;syncDynamic=function(){const result=sync.apply(this,arguments),now=performance.now(),dt=last?(now-last)/1000:0;last=now;
- const active=!!window.level29ThirdPerson?.active;if(!active){if(instance)instance.model.visible=false;return result;}
+ const active=!!window.level29ThirdPerson?.active;if(!active){if(instance)instance.model.visible=false;else if(state==='play'&&player)load();return result;}
  if(!instance){load();return result;}if(instance.model.parent!==scene)scene.add(instance.model);
  instance.model.visible=state==='play'||state==='pause';const rig=window.level29Wardrobe?.localAvatar;if(rig)rig.visible=false;
  instance.update(player,{yaw:view.yaw,fire:!window.level29Prologue?.peaceful&&!!(mouse.down||keys.f||keys.j||touch.shoot||player.flash>0),melee:curW==='bat',sprint:!!(keys.shift||keys.Shift||(typeof gp!=='undefined'&&gp.sprint))},state==='play'?dt:0,terrainHeight(player.x,player.y));heldWeapon();return result;
