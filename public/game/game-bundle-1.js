@@ -3020,10 +3020,9 @@ function buildCity(){
   builtCity = city; cityGroup = new THREE.Group(); scene.add(cityGroup);
   // ground
   const gt = new THREE.CanvasTexture(groundCv); gt.encoding=THREE.sRGBEncoding;gt.anisotropy = 1;gt.generateMipmaps=false;gt.minFilter=THREE.LinearFilter;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), new THREE.MeshStandardMaterial({name:'worldGround',map:gt,roughness:1,metalness:0,envMapIntensity:0,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}));
+  // Subdivide the base ground to keep depth precision stable beneath roads.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD, 64, 64), new THREE.MeshStandardMaterial({name:'worldGround',map:gt,roughness:1,metalness:0,envMapIntensity:0}));
   ground.rotation.x = -Math.PI/2; ground.position.set(WORLD/2, 0, WORLD/2); cityGroup.add(ground);
-  // Draw the base terrain first; roads and markings sit just above it.
-  ground.renderOrder = -10;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), lam(D.id==='pi' ? '#35574f' : '#1f4b66')); sea.rotation.x = -Math.PI/2; sea.position.set(WORLD/2, -1, WORLD/2); cityGroup.add(sea);
   // curbs along sidewalks (thin raised edges)
   // buildings
