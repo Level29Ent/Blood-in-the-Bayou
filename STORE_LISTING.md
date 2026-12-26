@@ -3,7 +3,7 @@
 Game URL: https://bloodinthebayougame.com
 Privacy policy: https://bloodinthebayougame.com/privacy
 Terms of use: https://bloodinthebayougame.com/terms
-Support email: support@level29ent.com (confirm this inbox exists)
+Support email: admin@level29ent.com · Website: https://level29ent.com · Houston, TX
 Developer / publisher: Level 29 Entertainment
 
 ## Artwork (in `public/store/`)
@@ -104,3 +104,12 @@ Blood in the Bayou is an original open-world game by Level 29 Entertainment. All
 - [ ] support@level29ent.com inbox works
 - [ ] Google Play: closed test with 12 testers for 14 days (new personal accounts)
 - [ ] Apple: build uploaded from Xcode on a Mac
+
+
+## Phase 3 Survival & Retention Highlights
+- **Directional Swamp Horror Audio & Jump-Scare Stingers** with Dramatic Chapter Intros starring Tylan Johnson, Sylus Zawicki, and Jhanet Wilson.
+- **Survival Crafting, Bayou Lantern Battery & Persistent Cabin Defense Upgrades** (Window Boards, Perimeter Lantern Traps, Supply Stash).
+- **3 Distinct Endings** (*Dawn Escape*, *Bayou Reckoning*, *Lost to the Mist*) with Ending Replayability Tracker.
+- **Unlockable Endless Bayou Survival Mode** with escalating wave threats, kill streak multiplier (up to x5), and shareable **Level 29 ENT Survival Scorecard PNG**.
+- **Speedrun Timer, Collectible Lore Notes & Bayou Bestiary**, Google Play Games Services leaderboards/achievements, and optional zero-pay-to-win cosmetic gear packs.
+- **Zero third-party ads or ad tracking (`0 AD_ID`)** — operated by Level 29 Entertainment, Houston, TX (`admin@level29ent.com`, `level29ent.com`).
