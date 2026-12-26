@@ -5,8 +5,14 @@ export async function GET() {
   const config = publicConfig(process.env);
   if (!config.ready)
     return NextResponse.json(
-      { configured: false, authReachable: false, schema: "unknown" },
-      { status: 503 },
+      {
+        ok: false,
+        service: "blood-in-the-bayou-community",
+        configured: false,
+        authReachable: false,
+        schema: "unknown",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   try {
     const headers = { apikey: config.key };
@@ -31,13 +37,25 @@ export async function GET() {
           ? "reachable"
           : "unknown";
     return NextResponse.json(
-      { configured: true, authReachable: auth.ok, schema },
+      {
+        ok: auth.ok && schema === "reachable",
+        service: "blood-in-the-bayou-community",
+        configured: true,
+        authReachable: auth.ok,
+        schema,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {
     return NextResponse.json(
-      { configured: true, authReachable: false, schema: "unknown" },
-      { status: 502 },
+      {
+        ok: false,
+        service: "blood-in-the-bayou-community",
+        configured: true,
+        authReachable: false,
+        schema: "unknown",
+      },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

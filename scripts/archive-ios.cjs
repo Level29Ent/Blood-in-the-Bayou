@@ -15,7 +15,7 @@ for folder in ['ios','www','src']:
         n=p.relative_to(app).as_posix()
         if n.startswith('ios/App/App/public/'): continue
         if not p.is_file() or any(x in p.parts for x in ['node_modules','.build','symlinks','xcuserdata','Pods','DerivedData','build']): continue
-        if p.name in ['.DS_Store','.gitignore'] or p.suffix in ['.p12','.mobileprovision','.xcuserstate']: continue
+        if p.name.startswith('._') or p.name in ['.DS_Store','.gitignore'] or p.suffix in ['.p12','.mobileprovision','.xcuserstate']: continue
         files.append((n,p.read_bytes()))
 manifest=json.loads((app/'package.json').read_text())
 manifest['scripts']={'sync':'cap sync ios'}

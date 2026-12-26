@@ -16,10 +16,10 @@ with zipfile.ZipFile(out) as source:
         def put(name,data):
             info=zipfile.ZipInfo(name,(2026,10,31,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;target.writestr(info,data)
         for name in sorted(names):
-            if name.startswith('www/') or name.startswith('ios/App/App/public/'):continue
+            if name.startswith('www/') or name.startswith('ios/App/App/public/') or any(part.startswith('._') or part=='.DS_Store' for part in name.split('/')):continue
             put(name,source.read(name))
         for file in sorted((app/'www').rglob('*')):
-            if file.is_file():put('www/'+file.relative_to(app/'www').as_posix(),file.read_bytes())
+            if file.is_file() and not file.name.startswith('._') and file.name!='.DS_Store':put('www/'+file.relative_to(app/'www').as_posix(),file.read_bytes())
 with zipfile.ZipFile(tmp) as verify:
     for file in (app/'www/models').rglob('*.glb'):
         if verify.read('www/'+file.relative_to(app/'www').as_posix())!=file.read_bytes():raise RuntimeError('Archived model differs from source')

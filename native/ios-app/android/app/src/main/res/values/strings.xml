@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Blood in the Bayou</string>
+    <string name="title_activity_main">Blood in the Bayou</string>
+    <string name="package_name">com.level29.bloodinthebayou</string>
+    <string name="custom_url_scheme">com.level29.bloodinthebayou</string>
+</resources>
