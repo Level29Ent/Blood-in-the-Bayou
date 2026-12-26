@@ -1868,9 +1868,14 @@ function createWorld(getMap,options={}){
   }
   const clear=(c,pose)=>Number.isFinite(pose.x)&&Number.isFinite(pose.y)&&Number.isFinite(pose.a)&&contacts(c,pose,null,false).length===0;
 
+  const failedRecovery=new WeakMap();
   function recover(c){
     const start={x:c.x,y:c.y,a:Number.isFinite(c.a)?c.a:0};
     if(clear(c,start))return true;
+    const failed=failedRecovery.get(c);
+    if(failed&&failed.map===getMap()&&failed.x===start.x&&failed.y===start.y&&failed.a===start.a&&failed.skip>0){
+      failed.skip--;return false;
+    }
     // Separate iteratively before searching, preserving the current heading.
     let p={...start};
     for(let i=0;i<12;i++){
@@ -1893,6 +1898,7 @@ function createWorld(getMap,options={}){
         }
       }
     }
+    failedRecovery.set(c,{map:getMap(),...start,skip:120});
     return false;
   }
 
@@ -2045,7 +2051,7 @@ const world=createWorld(()=>city,{
   tile:TILE,water:T_WATER,bridge:typeof T_BRIDGE!=='undefined'?T_BRIDGE:9,
   trees,vehicles:()=>cars
 });
-const handles=c=>!!(c&&c.boat&&!c.dead&&city&&city.world&&c.spec);
+const handles=c=>!!(c&&c.boat&&!c.dead&&!c.gone&&city&&city.world&&c.spec);
 
 const measured=new WeakMap();
 function measure(c){
