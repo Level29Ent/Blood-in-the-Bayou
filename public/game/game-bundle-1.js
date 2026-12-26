@@ -3020,8 +3020,10 @@ function buildCity(){
   builtCity = city; cityGroup = new THREE.Group(); scene.add(cityGroup);
   // ground
   const gt = new THREE.CanvasTexture(groundCv); gt.encoding=THREE.sRGBEncoding;gt.anisotropy = 1;gt.generateMipmaps=false;gt.minFilter=THREE.LinearFilter;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), new THREE.MeshStandardMaterial({name:'worldGround',map:gt,roughness:1,metalness:0,envMapIntensity:0}));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), new THREE.MeshStandardMaterial({name:'worldGround',map:gt,roughness:1,metalness:0,envMapIntensity:0,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}));
   ground.rotation.x = -Math.PI/2; ground.position.set(WORLD/2, 0, WORLD/2); cityGroup.add(ground);
+  // Draw the base terrain first; roads and markings sit just above it.
+  ground.renderOrder = -10;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), lam(D.id==='pi' ? '#35574f' : '#1f4b66')); sea.rotation.x = -Math.PI/2; sea.position.set(WORLD/2, -1, WORLD/2); cityGroup.add(sea);
   // curbs along sidewalks (thin raised edges)
   // buildings
@@ -3370,6 +3372,8 @@ function syncDynamic(){
     const bR = e.wave ? e.r : e.r * .55, bd = Math.hypot(camP.x - e.x, camP.z - e.y), nearFade = Math.max(.06, Math.min(1, (bd - bR * .5) / (bR * 1.4)));
     if (e.wave){ m.scale.set(e.r, 3, e.r); m.material.color.set(0xdcc88c); m.material.opacity = e.t / 30 * .4 * nearFade; } else { m.scale.setScalar(bR); m.material.color.setHex(e.t > 18 ? 0xffb347 : e.t > 9 ? 0xe2661f : 0x8a2f12); m.material.opacity = Math.min(.55, e.t / 28) * nearFade; bl = Math.max(bl, e.t / 28); boomLight.position.set(e.x, 40, e.y); } }
   for (; bi < boomPool.length; bi++) boomPool[bi].visible = false;
+  // The fire and smoke particles render the fireball; hide the legacy solid blast bubble.
+  for (let k=0;k<Math.min(bi,explosions.length);k++)if(!explosions[k].wave)boomPool[k].visible=false;
   boomLight.intensity = bl * 3;
   // mission marker
   const tg = mission ? missionTarget() : null;
