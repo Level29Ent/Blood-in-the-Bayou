@@ -64,3 +64,144 @@ body.ux-modal #mobileActionsToggle, body.ux-shop #mobileActionsToggle {
  #touch .group button { min-height:44px !important; }
  #performanceAudit { top:auto !important; bottom:max(8px,env(safe-area-inset-bottom)); left:calc(50% - 100px) !important; max-width:200px !important; max-height:24dvh; overflow:hidden; font-size:9px !important; }
 }
+
+/* === Mobile Optimization Pass: Menu HUD Hiding, Non-Overlapping Portrait/Landscape, Rotate Prompt === */
+body.state-menu #experienceButton,
+body.state-menu #castPhoneButton,
+body.state-menu #mobileActionsToggle,
+body.state-menu #mobileActionsPanel,
+body.state-menu #hudDrawerToggle,
+body.state-menu #nolaRouteMap,
+body.state-menu #hudPromptStack,
+body.state-menu #riverboatControls,
+body.state-menu #missionWaypoints,
+body.state-menu #worldClock,
+body.state-menu #nolaEquipmentActions,
+body.state-menu #prologueAction,
+body.state-menu #touch,
+body.state-menu #joy,
+body.state-menu #contextTip,
+body.state-menu #mobileRotatePrompt {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Portrait phone (e.g. 390x844): guarantee zero overlap between bottom action buttons, joy/touch, and prompts */
+@media (max-width: 760px) and (orientation: portrait) {
+  #l29Use {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 178px) !important;
+    min-height: 44px !important;
+    font-size: 13px !important;
+    padding: 0 14px !important;
+  }
+  #hudPromptStack {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 244px) !important;
+    max-height: 22dvh !important;
+    width: min(350px, calc(100vw - 24px)) !important;
+  }
+  #riverboatControls {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 236px) !important;
+  }
+  #castPhoneButton {
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    max-width: calc(48vw - 14px) !important;
+    font-size: 10px !important;
+    padding: 8px 10px !important;
+    min-height: 40px !important;
+  }
+  #experienceButton {
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    max-width: calc(48vw - 14px) !important;
+    font-size: 10px !important;
+    padding: 8px 10px !important;
+    min-height: 40px !important;
+  }
+}
+
+/* Landscape phone (e.g. 844x390): keep top buttons & bottom prompts cleanly separated */
+@media (max-height: 500px) and (max-width: 1100px) {
+  #castPhoneButton {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+    left: calc(50% - 118px) !important;
+    right: auto !important;
+    width: 112px !important;
+    max-width: 112px !important;
+    min-height: 34px !important;
+    padding: 6px 6px !important;
+    font-size: 9px !important;
+  }
+  #experienceButton {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+    left: calc(50% + 6px) !important;
+    right: auto !important;
+    width: 124px !important;
+    max-width: 124px !important;
+    min-height: 34px !important;
+    padding: 6px 6px !important;
+    font-size: 9px !important;
+  }
+  #hudPromptStack {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+    width: min(260px, calc(100vw - 380px)) !important;
+    max-height: 28dvh !important;
+  }
+}
+
+/* Landscape Rotate Prompt for Mobile Portrait */
+#mobileRotatePrompt {
+  display: none;
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12000;
+  width: min(352px, calc(100vw - 20px));
+  box-sizing: border-box;
+  background: rgba(11, 16, 20, 0.94);
+  border: 1px solid #d4af4c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #f6eed8;
+  font: 600 11px/1.4 'IBM Plex Mono', monospace;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+}
+#mobileRotatePrompt.show {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#mobileRotatePrompt .rot-title {
+  color: #f0c45a;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#mobileRotatePrompt .rot-actions {
+  display: flex;
+  gap: 8px;
+}
+#mobileRotatePrompt button {
+  flex: 1 1 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  font: 700 10px 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#mobileRotateLock {
+  background: #ecc35c;
+  color: #101114;
+  border: 0;
+}
+#mobileRotateDismiss {
+  background: #1b2830;
+  color: #e8dec2;
+  border: 1px solid #6b7d85;
+}

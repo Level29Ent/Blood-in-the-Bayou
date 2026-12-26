@@ -20,3 +20,18 @@ node_modules
 *.fbm/
 ._*
 public/game/models/watercraft/Glb Folder/
+
+# Cleanup & mobile build outputs
+node_modules/
+**/node_modules/
+.next/
+package-lock.json
+._*
+**/._*
+.DS_Store
+**/.DS_Store
+native/ios-app/www/
+native/ios-app/android/.gradle/
+native/ios-app/android/app/build/
+native/ios-app/android/build/
+native/ios-app/android/local.properties
