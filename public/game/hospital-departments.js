@@ -6,7 +6,13 @@ function nursePosition(a,b,t,cx){const points=[a,{x:cx,y:a.y},{x:cx,y:b.y},b],le
 if(typeof module!=='undefined')module.exports={DEPARTMENTS,nurseState,nursePosition};if(typeof window==='undefined')return;
 function build(v,g,q,base,level,staff){
  const api=typeof module!=='undefined'&&typeof require==='function'?require('./hospital-interior.js'):window.level29HospitalInterior,deck=api.build(THREE,v.b,base,level),floor=level,ex=deck.plan.cx;g.add(deck.root);v.hospitalFloors=v.hospitalFloors||[];v.hospitalFloors[level]=deck.root;deck.root.visible=level===(v.floor||0);v.furniture.push(...deck.solids);v.referenceHospital=true;
- v.elevatorPoint=deck.plan.elevator;v.elevatorLanding=deck.plan.landing;staff(v,g,deck.plan.staff.x,deck.plan.staff.y,base,['RECEPTION NURSE','X-RAY TECHNOLOGIST','MORGUE ATTENDANT','WARD SUPERVISOR','RECOVERY DOCTOR'][level]);
+ v.elevatorPoint=deck.plan.elevator;v.elevatorLanding=deck.plan.landing;const attendant=staff(v,g,deck.plan.staff.x,deck.plan.staff.y,base,['RECEPTION NURSE','X-RAY TECHNOLOGIST','MORGUE ATTENDANT','WARD SUPERVISOR','RECOVERY DOCTOR'][level]);
+ if(level===0&&attendant){
+  // Keep the reception service point, but remove the generic figure hidden behind the counter.
+  attendant.visible=false;attendant.name='hidden:hospital-reception-service';
+  attendant.traverse(o=>{o.visible=false;o.userData.noBatch=true;});
+  attendant.clear();
+ }
  if(level>=3){v.patientBeds=v.patientBeds||[];v.careNurses=v.careNurses||[];const beds=deck.plan.beds;
  for(const [i,p]of beds.entries()){
    const patient=makeFigure(false);setFigureColors(patient,['#ac7a56','#d2a17a','#774b38'][i],'#9bb6bc','#d1dbd5');patient.name='hospital-patient';poseFigure(patient,0,0,0,0,'stand');patient.rotation.set(-Math.PI/2,0,0);patient.position.set(p.x,base+12,p.y-4);patient.userData.body.rotation.z=0;patient.scale.setScalar(.85);patient.traverse(o=>{o.userData.noBatch=true;});g.add(patient);v.patientBeds.push({floor,patient,x:p.x,y:p.y});

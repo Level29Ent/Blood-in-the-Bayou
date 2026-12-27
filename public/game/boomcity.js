@@ -101,11 +101,48 @@ function buildCasino(){
 }
 function buildDock(){
   const g=new THREE.Group(),wood=lam('#6d5236');g.name='Natchez pier';
+  const pbr=typeof window!=='undefined'?window.level29InteriorPBR:null,P=pbr?.getCastMaterials?.(THREE,'riverboat');
   const width=(PIER.x1-PIER.x0+1)*T,depth=(PIER.y1-PIER.y0+1)*T;
-  put(g,geoBox(width,3,depth),wood,(PIER.x0*T)+width/2,.5,(PIER.y0*T)+depth/2);
-  for(let x=PIER.x0*T+8;x<(PIER.x1+1)*T;x+=8)put(g,geoBox(.5,.15,depth),lam('#493629'),x,2.1,PIER.y0*T+depth/2);
+  const deck=put(g,geoBox(width,3,depth),P?P.dock:wood,(PIER.x0*T)+width/2,.5,(PIER.y0*T)+depth/2);
+  if(!P)for(let x=PIER.x0*T+8;x<(PIER.x1+1)*T;x+=8)put(g,geoBox(.5,.15,depth),lam('#493629'),x,2.1,PIER.y0*T+depth/2);
 
-  for(let x=PIER.x0;x<=PIER.x1+1;x++)for(const y of [PIER.y0,PIER.y1+1])put(g,new THREE.CylinderGeometry(2.6,2.6,16,8),wood,x*T,4,y*T);
+  for(let x=PIER.x0;x<=PIER.x1+1;x++)for(const y of [PIER.y0,PIER.y1+1])put(g,new THREE.CylinderGeometry(2.6,2.6,16,P?16:8),P?P.wood:wood,x*T,4,y*T);
+  if(P){
+   const x0=PIER.x0*T,x1=x0+width,z0=PIER.y0*T,z1=z0+depth,cz=z0+depth/2;
+   const details=new THREE.Group();details.name='Natchez pier · steel rails and lamps';g.add(details);
+   const box=(m,w,h,d,x,y,z)=>put(details,geoBox(w,h,d),m,x,y,z);
+   for(const z of[z0,z1]){
+    box(P.wood,width,2.2,1.2,x0+width/2,.8,z);
+    for(const y of[6.5,11])box(P.steel,width,.55,.55,x0+width/2,y,z);
+    box(P.wood,width,.45,1.1,x0+width/2,11.5,z);
+    for(let x=x0;x<=x1+.01;x+=width/4){
+     box(P.steel,.7,10,.7,x,7,z);box(P.black,1.8,.3,1.8,x,2.15,z);
+    }
+   }
+   for(const side of[-1,1]){
+    const z=cz+side*(depth/4+8),len=depth/2-16;
+    for(const y of[6.5,11])box(P.steel,.55,.55,len,x1,y,z);
+    box(P.wood,1.1,.45,len,x1,11.5,z);
+    box(P.steel,.7,10,.7,x1,7,cz+side*16);
+   }
+   for(const x of[x0+2,x1-2])for(const z of[z0+2,z1-2]){
+    box(P.black,.8,20,.8,x,12,z);
+    box(P.black,2.4,.4,2.4,x,22,z);
+    box(P.glow,1.6,2.2,1.6,x,23.2,z);
+    box(P.black,2.8,.5,2.8,x,24.5,z);
+   }
+   // Reflective river surface immediately around the pier.
+   const water=put(details,geoBox(width+360,.1,depth+240),P.water,x0+width/2+120,-1.05,cz);
+   water.name='Natchez pier · reflective river water';
+   details.updateMatrixWorld(true);deck.updateMatrixWorld(true);
+   for(const parent of[g,details])for(const o of parent.children){
+    if(!o.isMesh||!o.material.userData.castPBR)continue;
+    const geo=o.geometry,uv=geo.attributes.uv;
+    for(let i=0;i<uv.count;i++){const v=pbr.bakeCastUV(o.material,geo,o.matrixWorld,i);if(v)uv.setXY(i,v[0],v[1]);}
+    geo.userData.castUVBaked=true;
+   }
+   pbr.finishCastScene(THREE,g);
+  }
   // Company lettering is mounted on the riverboat cabin, not over the captain.
   const captain=makeFigure(false);setFigureColors(captain,'#c99b73','#d7d9cf','#263c54');
   poseFigure(captain,CAPTAIN.x,CAPTAIN.y,Math.PI,0,'stand');captain.position.y=2;

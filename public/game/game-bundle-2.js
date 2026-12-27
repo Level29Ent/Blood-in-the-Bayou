@@ -4024,7 +4024,9 @@ for(const x of[28,b.w-28]){rod(cream,[x,1,17],[x,42,17],1.5);for(let r=3;r<10;r+
 for(let x=28;x<b.w-10;x+=32){emit(K.torus,cream,10,14,1,x,27,3.5);emit(K.torus,gold,8,12,1,x,27,3.6);}
 }
 K.finish();root.userData.riverboatReference={floor:f,tables:p.tables.length,chairs:p.tables.length*(f===1?2:4),textures:1,decorativeStairs:f===2};return {root,solids:p.solids};}
-function buildExterior(T,entry,options={}){const boat=new T.Group();boat.name='NATCHEZ · white galleries / red sternwheel';boat.position.set(entry.x+190,0,entry.y);boat.rotation.y=Math.PI;const K=kit(T,boat),{mat,emit,box:B,rod}=K,white=mat('#eee8d6'),red=mat('#a13b32'),black=mat('#20282c'),wood=mat('#8f6b44'),gold=mat('#b99b58',{metalness:.45}),glass=mat('#3f5b60',{metalness:.3}),floors=[];
+function buildExterior(T,entry,options={}){const boat=new T.Group();boat.name='NATCHEZ · white galleries / red sternwheel';boat.position.set(entry.x+190,0,entry.y);boat.rotation.y=Math.PI;const K=kit(T,boat),{mat,emit,box:B,rod}=K;const pbr=typeof window!=='undefined'?window.level29InteriorPBR:null,P=pbr?.getCastMaterials?.(T,'riverboat');
+let white=mat('#eee8d6'),red=mat('#a13b32'),black=mat('#20282c'),wood=mat('#8f6b44'),gold=mat('#b99b58',{metalness:.45}),glass=mat('#3f5b60',{metalness:.3});const floors=[];
+if(P){white=P.white;red=P.red;black=P.black;wood=P.wood;gold=P.gold;glass=P.glass;}
 const shape=new T.Shape();shape.moveTo(-125,-48);shape.lineTo(80,-56);shape.quadraticCurveTo(123,-45,141,0);shape.quadraticCurveTo(123,45,80,56);shape.lineTo(-125,48);shape.closePath();const hg=new T.ExtrudeGeometry(shape,{depth:15,bevelEnabled:false,curveSegments:12});hg.rotateX(-Math.PI/2);const hull=new T.Mesh(hg,black);hull.position.y=-8;boat.add(hull);B(red,215,4,97,-10,5,0);
 for(let f=0;f<3;f++){const y=10+f*30,w=244-f*16,d=112-f*8,deck=new T.Group();deck.name='Natchez exterior deck '+(f+1);boat.add(deck);floors.push(deck);B(white,w,2,d,0,y,0);B(red,w+1,.9,d+1,0,y+1.5,0);B(white,w-40,25,d-31,-4,y+14,0);B(white,w+3,2,d+3,0,y+28,0);
 for(const side of[-1,1]){for(let i=0;i<16;i++){const x=-(w-48)/2+i*(w-48)/15;B(glass,6,13,.6,x,y+15,side*(d/2-15.8));B(white,7,1,1,x,y+22,side*(d/2-15.3));}for(let i=0;i<38;i++){const x=-w/2+3+i*(w-6)/37;B(white,.55,11,.65,x,y+7.5,side*(d/2-1));}B(white,w-4,1,1.2,0,y+13,side*(d/2-1));for(let x=-w/2+10;x<w/2;x+=22){B(white,1.2,27,1.2,x,y+15,side*(d/2-4));for(const s of[-1,1])rod(white,[x,y+25,side*(d/2-4)],[x+s*6,y+28,side*(d/2-4)],.35);}}
@@ -4042,7 +4044,27 @@ for(const side of[-1,1]){
  const company=options.label?.(boat,'NATCHEZ SHRIMP CO.',96,5,0,33,side*40.8,'#e4cf9b');
  for(const label of [name,company])if(label&&side<0)label.rotation.y=Math.PI;
 }
-K.finish();boat.userData={floors,wheel,natchezReference:true};return boat;}
+if(P){
+ for(let f=0;f<3;f++){const y=10+f*30,w=244-f*16,d=112-f*8;
+  B(P.dock,w-2,.12,d-2,0,y+1.06,0);
+  for(const side of[-1,1]){
+   B(gold,w+1,.22,.25,0,y+2.05,side*(d/2+.55));
+   B(wood,w-4,.45,1.5,0,y+13.7,side*(d/2-1));
+   B(white,w-4,.4,.45,0,y+3,side*(d/2-1));
+   for(let i=0;i<16;i++){const x=-(w-48)/2+i*(w-48)/15,z=side*(d/2-15.35);
+    for(const dx of[-3.2,3.2])B(wood,.4,13.5,.5,x+dx,y+15,z);
+    B(wood,6.8,.45,.6,x,y+8.3,z);B(wood,.22,13,.3,x,y+15,z);
+   }
+   for(let x=-w/2+21;x<w/2-10;x+=44){
+    B(black,1.2,2.2,1.2,x,y+25.5,side*(d/2-5));
+    B(P.glow,.9,1.5,1.35,x,y+25.5,side*(d/2-5));
+   }
+  }
+ }
+ for(const z of[-11,11])B(gold,66,.2,1,158,12.5,z);
+ for(let x=128;x<190;x+=4)B(P.black,.18,.06,22,x,3.03,x*0);
+ }
+K.finish();boat.userData={floors,wheel,natchezReference:true};if(P)pbr.finishCastScene(T,boat);return boat;}
 const api={plan,buildDeck,buildExterior};if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.level29RiverboatReference=api;
 })();
 
@@ -4065,7 +4087,7 @@ function buildNatchezExterior(T,entry,options={}){
 function batchExterior(T,boat,batch){
  const position=boat.position.clone(),quaternion=boat.quaternion.clone(),scale=boat.scale.clone();
  try{boat.position.set(0,0,0);boat.quaternion.identity();boat.scale.set(1,1,1);boat.updateMatrixWorld(true);batch(boat,[boat.userData.wheel]);}
- finally{boat.position.copy(position);boat.quaternion.copy(quaternion);boat.scale.copy(scale);boat.updateMatrixWorld(true);}
+ finally{boat.position.copy(position);boat.quaternion.copy(quaternion);boat.scale.copy(scale);boat.updateMatrixWorld(true);if(boat.userData.castPBR&&typeof window!=='undefined')window.level29InteriorPBR?.finishCastScene(T,boat);}
  return boat;
 }
 function exitThreshold(b,x,y,r=10){return Math.abs(x-(b.x+b.w/2))<=32-r&&y>=b.y+b.h-16&&y<=b.y+b.h+32;}

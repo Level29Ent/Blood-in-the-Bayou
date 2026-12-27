@@ -441,7 +441,213 @@ function framedSignTexture(T, title, subtitle, { bg = '#271c13', border = '#c89e
   return tex;
 }
 
-const api = { getMaterials, ensureEnvironment, createStudioEnvironment, framedSignTexture, woodTextures, brushedMetalTextures, tileFloorTextures };
+
+const castCaches = new WeakMap();
+
+function castTexture(T, w, h, draw, srgb = true){
+  return canvasTex(T, makeCanvas(w, h, draw), { srgb });
+}
+
+function scaledSurface(T, material, size = 32, grain = false){
+  material.userData.pbrDetail = true;
+  material.userData.castPBR = { size, grain };
+  const key = 'cast-pbr-' + size + '-' + (grain ? 1 : 0);
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
+#ifdef USE_UV
+  vec2 castUV = uv;
+  #ifdef USE_INSTANCING
+    vec3 castSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    vec3 castN = abs(normal);
+    vec2 castFace = castN.y > 0.5 ? castSize.xz : (castN.x > 0.5 ? castSize.zy : castSize.xy);
+    castUV = uv * castFace / ${size.toFixed(3)};
+    ${grain ? 'if (castFace.y > castFace.x) castUV = castUV.yx;' : ''}
+    castUV += vec2(fract(instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.037), 0.0) * ${grain ? '1.0' : '0.0'};
+  #endif
+  vUv = (uvTransform * vec3(castUV, 1.0)).xy;
+#endif
+`);
+  };
+  material.customProgramCacheKey = () => key;
+  return material;
+}
+
+function bakeCastUV(material, geo, matrix, i){
+  const cfg = material && material.userData && material.userData.castPBR;
+  const uv = geo.attributes.uv, nr = geo.attributes.normal;
+  if (!cfg || !uv) return null;
+  let u = uv.getX(i), v = uv.getY(i);
+  if (geo.type !== 'BoxGeometry' || !nr) return [u, v];
+  const e = matrix.elements;
+  const gp = geo.parameters || { width: 1, height: 1, depth: 1 };
+  const sx = Math.hypot(e[0], e[1], e[2]) * gp.width, sy = Math.hypot(e[4], e[5], e[6]) * gp.height, sz = Math.hypot(e[8], e[9], e[10]) * gp.depth;
+  const nx = Math.abs(nr.getX(i)), ny = Math.abs(nr.getY(i));
+  const a = ny > .5 ? sx : (nx > .5 ? sz : sx);
+  const b = ny > .5 ? sz : sy;
+  u *= a / cfg.size; v *= b / cfg.size;
+  if (cfg.grain && b > a){ const t = u; u = v; v = t; }
+  return [u, v];
+}
+
+function getCastMaterials(T, theme){
+  if (!castCaches.has(T)) castCaches.set(T, new Map());
+  const cache = castCaches.get(T);
+  if (cache.has(theme)) return cache.get(theme);
+  const P = getMaterials(T);
+  const std = (name, opts = {}) => {
+    const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .65, metalness: 0, envMapIntensity: .85, ...opts });
+    m.name = 'Cast scene PBR · ' + theme + ' · ' + name;
+    m.userData.pbrDetail = true;
+    return m;
+  };
+  const surface = (name, tex, size, opts = {}, grain = false) => scaledSurface(T, std(name, {
+    map: tex.map, bumpMap: tex.bumpMap || null, bumpScale: .025,
+    roughnessMap: tex.roughnessMap || null, ...opts
+  }), size, grain);
+  const wood = (name, base, mid, dark, light, seed, size = 32, opts = {}) =>
+    surface(name, woodTextures(T, { base, mid, dark, light, seed }), size, { roughness: .55, ...opts }, true);
+  const metal = (name, base, hi, lo, seed, opts = {}) =>
+    surface(name, brushedMetalTextures(T, { base, hi, lo, seed, }), 24, { metalness: .78, roughness: .3, envMapIntensity: 1.35, ...opts });
+  const paint = (name, base, accent, seed, size = 32, opts = {}) =>
+    surface(name, plasterTextures(T, { base, accent, seed, repeatX: 1, repeatY: 1 }), size, opts);
+
+  let M;
+  if (theme === 'market'){
+    const tiles = tileFloorTextures(T, { tileA: '#b9a17e', tileB: '#a88e6b', grout: '#69543e', grid: 4, seed: 311, repeatX: 1, repeatY: 1 });
+    M = {
+      floor: surface('grouted ceramic floor', tiles, 36, { roughness: .48, envMapIntensity: .65 }),
+      wood: wood('oak produce crates', '#8c6038', '#a57447', '#5b3b22', '#bd9060', 313, 24),
+      walnut: wood('walnut trim', '#523522', '#65432b', '#352116', '#7c5536', 315, 28, { roughness: .43 }),
+      steel: metal('brushed steel shelving', '#a5aaab', '#d0d3d0', '#777f80', 317),
+      shelf: paint('enamel shelf panels', '#d8d2c1', '#c5bda9', 319, 20, { metalness: .28, roughness: .4 }),
+      dark: metal('dark bronze fixtures', '#343b38', '#535c57', '#222825', 321, { metalness: .55, roughness: .43 }),
+      wall: paint('warm plaster walls', '#d9cfb8', '#c7baa0', 323, 36, { roughness: .86 }),
+      trim: wood('honey oak trim', '#a67b4c', '#b78c59', '#795532', '#c9a06d', 325, 28),
+      ceiling: paint('ceiling panels', '#b9ae98', '#a99e88', 327, 24, { roughness: .82 }),
+      white: std('ceramic labels', { color: '#eee5cf', roughness: .48 }),
+      glass: P.glass,
+      glow: new T.MeshBasicMaterial({ color: '#ffe2ad' }),
+      food: surface('fresh produce', speckleTextures(T, { base: '#f2eee5', speckA: '#ffffff', speckB: '#b9aa91', seed: 329 }), 5, { roughness: .38 }),
+      leaf: std('produce leaves', { color: '#527d36', roughness: .55 })
+    };
+    // Produce and packaging retain their original per-instance tint coordinates.
+    M.food.onBeforeCompile = () => {};
+    M.food.customProgramCacheKey = () => '';
+    delete M.food.userData.castPBR;
+  } else if (theme === 'hospital'){
+    const rand = seeded(401);
+    const terrazzo = castTexture(T, 512, 512, (c, w, h) => {
+      c.fillStyle = '#c5ceca'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6500; i++){
+        c.fillStyle = ['#f4f3e9','#aab7b3','#8eaaa6','#c1b9a8','#e9e6da','#718b89'][i % 6];
+        c.globalAlpha = .35 + rand() * .5;
+        const x = rand() * w, y = rand() * h, r = .6 + rand() * 2.8;
+        c.beginPath(); c.moveTo(x-r,y); c.lineTo(x,y-r*.7); c.lineTo(x+r,y-r*.1); c.lineTo(x+r*.4,y+r*.8); c.closePath(); c.fill();
+      }
+      c.globalAlpha = 1;
+      c.strokeStyle = '#9caaa7'; c.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 256){
+        c.beginPath(); c.moveTo(i,0); c.lineTo(i,512); c.moveTo(0,i); c.lineTo(512,i); c.stroke();
+      }
+    });
+    const rough = castTexture(T, 256, 256, (c,w,h) => {
+      c.fillStyle = '#d8d8d8'; c.fillRect(0,0,w,h);
+      for(let i=0;i<1800;i++){const v=175+Math.floor(rand()*70);c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(rand()*w,rand()*h,2,2);}
+    }, false);
+    M = {
+      floor: surface('polished terrazzo', { map: terrazzo, roughnessMap: rough }, 32, { roughness: .28, metalness: .03, envMapIntensity: .85 }),
+      wood: wood('reception oak', '#9b7650', '#ad875d', '#755537', '#c19c70', 403, 28, { roughness: .4 }),
+      walnut: wood('reception walnut', '#654a35', '#76583f', '#463022', '#8c694b', 405, 28, { roughness: .42 }),
+      steel: metal('brushed stainless fixtures', '#aeb8ba', '#dce2e1', '#828f92', 407, { metalness: .88, roughness: .24 }),
+      white: paint('white laminate', '#e5e8e3', '#d5dcd7', 409, 28, { roughness: .38 }),
+      cream: paint('ceiling and laminate', '#dce2df', '#cdd6d2', 411, 28, { roughness: .65 }),
+      wall: paint('clinical sage walls', '#b8cbc5', '#a9bfb8', 413, 36, { roughness: .78 }),
+      blue: paint('blue laminate', '#8eafb5', '#809fa6', 415, 28, { roughness: .43 }),
+      navy: paint('deep teal panels', '#285568', '#234b5c', 417, 28, { roughness: .4 }),
+      teal: paint('vinyl upholstery', '#477d80', '#3d7073', 419, 16, { roughness: .48 }),
+      dark: metal('graphite fixtures', '#303d43', '#46545a', '#222c31', 421, { metalness: .45, roughness: .4 }),
+      counter: surface('quartz countertop', speckleTextures(T, { base: '#e4e3da', speckA: '#ffffff', speckB: '#a9aaa2', seed: 423 }), 16, { roughness: .22, envMapIntensity: 1.1 }),
+      glass: P.glass,
+      glow: new T.MeshBasicMaterial({ color: '#f4fbff' }),
+      plant: std('planter foliage', { color: '#426f50', roughness: .62 })
+    };
+  } else if (theme === 'riverboat'){
+    const rand = seeded(501);
+    const drawDock = (mode) => (c,w,h) => {
+      c.fillStyle = mode === 'color' ? '#6e5b45' : mode === 'bump' ? '#808080' : '#d0d0d0';
+      c.fillRect(0,0,w,h);
+      const rows = 8, ph = h / rows;
+      for(let p=0;p<rows;p++){
+        const y=p*ph;
+        if(mode==='color'){
+          c.fillStyle=['#79644b','#6c5b48','#826d53','#71604d','#88745b','#665847','#75634e','#7d6b55'][p];
+          c.fillRect(0,y,w,ph);
+        }
+        for(let i=0;i<42;i++){
+          const yy=y+2+rand()*(ph-4);
+          c.strokeStyle=mode==='color'?(i%3?'rgba(43,32,22,.24)':'rgba(190,169,132,.22)'):mode==='bump'?(i%2?'#666':'#999'):(i%2?'#eee':'#aaa');
+          c.lineWidth=.6+rand()*1.6;
+          c.beginPath();c.moveTo(0,yy);
+          c.bezierCurveTo(w*.3,yy+(rand()-.5)*5,w*.7,yy+(rand()-.5)*5,w,yy+(rand()-.5)*2);c.stroke();
+        }
+        const joint=((p*173+80)%w);
+        c.fillStyle=mode==='color'?'#2e2922':mode==='bump'?'#181818':'#ffffff';
+        c.fillRect(0,y,w,3);c.fillRect(joint,y,3,ph);
+        if(mode==='color'){
+          c.fillStyle='rgba(190,173,143,.28)';c.fillRect(0,y+3,w,1);
+          for(const x of [12,w-12,joint-9,joint+12]){
+            c.fillStyle='#393832';c.beginPath();c.arc((x+w)%w,y+ph*.28,1.8,0,Math.PI*2);c.fill();
+            c.beginPath();c.arc((x+w)%w,y+ph*.72,1.8,0,Math.PI*2);c.fill();
+          }
+        }
+      }
+    };
+    const dock={map:castTexture(T,512,512,drawDock('color')),bumpMap:castTexture(T,512,512,drawDock('bump'),false),roughnessMap:castTexture(T,512,512,drawDock('rough'),false)};
+    M={
+      dock:surface('weathered dock planks',dock,40,{roughness:.88,bumpScale:.09,envMapIntensity:.65}),
+      wood:wood('varnished riverboat timber','#795337','#8c6240','#4e3321','#a77b51',503,28,{roughness:.48}),
+      white:paint('ivory painted steel','#e5dfcf','#cfc8b6',505,24,{roughness:.43,metalness:.18,envMapIntensity:1}),
+      red:paint('oxblood painted steel','#8f382e','#783027',507,20,{roughness:.4,metalness:.3,envMapIntensity:1.05}),
+      black:metal('charcoal hull steel','#293033','#41494b','#1b2123',509,{metalness:.3,roughness:.68,envMapIntensity:.55}),
+      gold:metal('aged brass trim','#b69a60','#d8bf88','#806b40',511,{metalness:.82,roughness:.3}),
+      steel:metal('galvanized dock railings','#8e999a','#bcc4c2','#657071',513),
+      glass:std('reflective cabin glass',{color:'#29474e',roughness:.12,metalness:.48,envMapIntensity:1.6}),
+      glow:new T.MeshBasicMaterial({color:'#ffe4ad'}),
+      water:surface('river water', {map:null,bumpMap:castTexture(T,256,256,(c,w,h)=>{
+        c.fillStyle='#808080';c.fillRect(0,0,w,h);
+        for(let i=0;i<700;i++){c.strokeStyle=i%2?'rgba(255,255,255,.13)':'rgba(0,0,0,.12)';c.lineWidth=1+rand()*2;const x=rand()*w,y=rand()*h;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+8,y-2,x+12+rand()*25,y);c.stroke();}
+      },false)},24,{color:'#315e60',roughness:.2,metalness:.32,envMapIntensity:1.35,bumpScale:.12})
+    };
+  }
+  cache.set(theme,M);
+  return M;
+}
+
+function finishCastScene(T, root){
+  if (!root) return root;
+  root.userData.castPBR = true;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.userData.noBatch = o.userData.noBatch || false;
+    const previous = o.onBeforeRender;
+    o.onBeforeRender = function(renderer, scene, ...rest){
+      if (previous) previous.call(this, renderer, scene, ...rest);
+      if (!renderer || !scene || !scene.isScene) return;
+      const env = ensureEnvironment(T, renderer, scene);
+      if (env){
+        for (const m of (Array.isArray(this.material) ? this.material : [this.material])){
+          if (m && m.isMeshStandardMaterial && !m.envMap){
+            m.envMap = env;
+            m.needsUpdate = true;
+          }
+        }
+      }
+    };
+  });
+  return root;
+}
+
+const api = { getCastMaterials, finishCastScene, bakeCastUV, getMaterials, ensureEnvironment, createStudioEnvironment, framedSignTexture, woodTextures, brushedMetalTextures, tileFloorTextures };
 if (typeof module !== 'undefined') module.exports = api;
 if (typeof window !== 'undefined') window.level29InteriorPBR = api;
 })();

@@ -420,7 +420,7 @@ function batchStatic(root,skip,target){
     const sig=matSig(material);if(!rep.has(sig))rep.set(sig,material);
     const key=sig+'#'+Math.floor(cx/1100)+','+Math.floor(cz/1100);let b=buckets.get(key);if(!b){b={sig,pos:[],nor:[],uv:[],indices:[]};buckets.set(key,b);}
     const p=geo.attributes.position,nr=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;_n.getNormalMatrix(matrix);
-    const vertices=new Map();const emit=(i)=>{if(vertices.has(i)){b.indices.push(vertices.get(i));return;}const next=b.pos.length/3;vertices.set(i,next);b.indices.push(next);_v.fromBufferAttribute(p,i).applyMatrix4(matrix);b.pos.push(_v.x,_v.y,_v.z);if(nr){_v.fromBufferAttribute(nr,i).applyMatrix3(_n).normalize();b.nor.push(_v.x,_v.y,_v.z);}else b.nor.push(0,1,0);if(uv)b.uv.push(uv.getX(i),uv.getY(i));else b.uv.push(0,0);};
+    const vertices=new Map();const emit=(i)=>{if(vertices.has(i)){b.indices.push(vertices.get(i));return;}const next=b.pos.length/3;vertices.set(i,next);b.indices.push(next);_v.fromBufferAttribute(p,i).applyMatrix4(matrix);b.pos.push(_v.x,_v.y,_v.z);if(nr){_v.fromBufferAttribute(nr,i).applyMatrix3(_n).normalize();b.nor.push(_v.x,_v.y,_v.z);}else b.nor.push(0,1,0);if(uv){const mapped=material.userData?.castPBR&&!geo.userData.castUVBaked&&window.level29InteriorPBR?.bakeCastUV(material,geo,matrix,i);if(mapped)b.uv.push(mapped[0],mapped[1]);else b.uv.push(uv.getX(i),uv.getY(i));}else b.uv.push(0,0);};
     return emit;
   }
   root.traverse(o=>{

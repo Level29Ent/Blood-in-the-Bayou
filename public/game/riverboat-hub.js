@@ -16,7 +16,7 @@ function buildNatchezExterior(T,entry,options={}){
 function batchExterior(T,boat,batch){
  const position=boat.position.clone(),quaternion=boat.quaternion.clone(),scale=boat.scale.clone();
  try{boat.position.set(0,0,0);boat.quaternion.identity();boat.scale.set(1,1,1);boat.updateMatrixWorld(true);batch(boat,[boat.userData.wheel]);}
- finally{boat.position.copy(position);boat.quaternion.copy(quaternion);boat.scale.copy(scale);boat.updateMatrixWorld(true);}
+ finally{boat.position.copy(position);boat.quaternion.copy(quaternion);boat.scale.copy(scale);boat.updateMatrixWorld(true);if(boat.userData.castPBR&&typeof window!=='undefined')window.level29InteriorPBR?.finishCastScene(T,boat);}
  return boat;
 }
 function exitThreshold(b,x,y,r=10){return Math.abs(x-(b.x+b.w/2))<=32-r&&y>=b.y+b.h-16&&y<=b.y+b.h+32;}
