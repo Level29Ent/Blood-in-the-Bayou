@@ -663,7 +663,7 @@ function explodeCar(c){
   c.dead = true; c.burnT = 0; sfx('explode'); shake = 22;
   explosions.push({ x:c.x, y:c.y, r:0, max:110, t:28, playerOwned:c.lastDamager==='player', owner:c.lastDamageOwner||0, dealt:false });
   decal(c.x, c.y, 'scorch', 1.2);
-  for (let k=0;k<26;k++) parts.push({ k:'fire', x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
+  for (let k=0;k<26;k++) parts.push({ k:'fire', explosionParticle:true, x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
   if (player.car === c){ exitCar(true); hurtPlayer(45, c.x, c.y); }
 }
 function killPlayer(){
@@ -705,7 +705,9 @@ function updateCar(c, input){
   const s = c.spec;
   if (c.burnT){ c.burnT--; if (frame % 3 === 0) parts.push({ k:'fire', x:c.x + rnd(-10,10), y:c.y + rnd(-10,10), vx:rnd(-.5,.5), vy:rnd(-1.5,-.3), t:rnd(15,30) }); if (c.burnT <= 0) explodeCar(c); }
   else if (c.hp < c.maxHp * .35 && frame % 6 === 0) parts.push({ k:'smoke', x:c.x + Math.cos(c.a)*s.len*.35, y:c.y + Math.sin(c.a)*s.len*.35, vx:rnd(-.3,.3), vy:rnd(-.8,-.2), t:50 });
-  if ((c.z || 0) > 1){ moveCircle(c, Math.cos(c.a) * c.v, Math.sin(c.a) * c.v, c.r * .8); return; }
+  const boatPhysics = typeof window !== 'undefined' && window.level29BoatCollision?.handles(c) ? window.level29BoatCollision : null;
+  const boatStart = boatPhysics ? boatPhysics.begin(c) : null;
+  if (!boatPhysics && (c.z || 0) > 1){ moveCircle(c, Math.cos(c.a) * c.v, Math.sin(c.a) * c.v, c.r * .8); return; }
   let thr = 0, steer = 0, brake = false, boost = false;
   if (input){ thr = input.thr; steer = input.steer; brake = input.brake; boost = input.boost && up.nitro; }
   const max = s.max * (boost ? 1.3 : 1) * (c.hp < c.maxHp*.25 ? .7 : 1);
@@ -724,7 +726,15 @@ function updateCar(c, input){
   c.vs *= brake ? .84 : .65;
   c.vs = clamp(c.vs, -sp * .24, sp * .24);
   if (!c.boat && Math.abs(c.vs) > 1.6 && sp > 3){ decal(c.x - Math.cos(c.a)*s.len*.35 + Math.cos(c.a+Math.PI/2)*s.wid*.4, c.y - Math.sin(c.a)*s.len*.35 + Math.sin(c.a+Math.PI/2)*s.wid*.4, 'skid'); decal(c.x - Math.cos(c.a)*s.len*.35 - Math.cos(c.a+Math.PI/2)*s.wid*.4, c.y - Math.sin(c.a)*s.len*.35 - Math.sin(c.a+Math.PI/2)*s.wid*.4, 'skid'); c.skid = true; } else c.skid = false;
+  // Preserve the tangential drift created by a previous boat contact.
+  if (boatPhysics && c.boatContact) c.vs=c.boatDrift||0;
   const mx = Math.cos(c.a) * c.v - Math.sin(c.a) * c.vs, my = Math.sin(c.a) * c.v + Math.cos(c.a) * c.vs;
+  if (boatPhysics){
+    boatPhysics.integrate(c, boatStart, mx, my);
+    c.boatDrift=c.boatContact ? c.vs : (c.boatDrift||0)*.8;
+    if(!c.boatContact&&Math.abs(c.boatDrift)>.05)c.vs=c.boatDrift;
+    return;
+  }
   const hit = moveCircle(c, mx, my, c.r * .8);
   if (hit){
     if (sp > 2.5){ damageCar(c, sp * 3.2); sfx('crash', sp); shake = Math.max(shake, sp * 1.2); for (let k=0;k<5;k++) parts.push({ k:'spark', x:c.x + Math.cos(c.a)*c.r*Math.sign(c.v), y:c.y + Math.sin(c.a)*c.r*Math.sign(c.v), vx:rnd(-3,3), vy:rnd(-3,3), t:12 }); }

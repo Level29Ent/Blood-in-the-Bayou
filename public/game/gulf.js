@@ -331,8 +331,30 @@ function marina(c){
   part(g,p.x1-p.x0,2.4,p.width,p.x0+(p.x1-p.x0)/2,1.4,p.y+16,'#897654');
   part(g,96,2.4,288,p.x0-16,1.4,p.y+16,'#897654');
   for(let x=p.x0;x<p.x1;x+=32){part(g,1,1,p.width,x,3,p.y+16,'#4a4438');for(const z of [p.y-p.width/2+16,p.y+p.width/2+16]){part(g,4,17,4,x,5,z,'#554a36');}}
-  addSign(g,'THE BAYOU',250,28,p.x1-82,54,p.y+70,'#91d3dd').rotation.y=Math.PI/2;
-  addSign(g,'MARINA · E BOARD · I FISH',290,17,p.x1-85,27,p.y+72,'#ddc080').rotation.y=Math.PI/2;
+  // Give both sides of each overhead sign forward-reading lettering.
+  function marinaSign(text,w,h,x,y,z,col){
+    const m=addSign(g,text,w,h,x,y,z,col);
+    m.rotation.y=Math.PI/2;
+    const front=m.geometry,back=new THREE.PlaneGeometry(w,h);
+    back.rotateY(Math.PI);
+    const fp=front.attributes.position.array,bp=back.attributes.position.array;
+    const fn=front.attributes.normal.array,bn=back.attributes.normal.array;
+    const fu=front.attributes.uv.array,bu=back.attributes.uv.array;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([...fp,...bp],3));
+    geo.setAttribute('normal',new THREE.Float32BufferAttribute([...fn,...bn],3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([...fu,...bu],2));
+    const offset=front.attributes.position.count;
+    geo.setIndex([...front.index.array,...Array.from(back.index.array,i=>i+offset)]);
+    geo.computeBoundingBox();geo.computeBoundingSphere();
+    front.dispose();back.dispose();
+    m.geometry=geo;
+    m.material.side=THREE.FrontSide;
+    m.material.needsUpdate=true;
+    return m;
+  }
+  marinaSign('THE BAYOU',250,28,p.x1-82,54,p.y+70,'#91d3dd');
+  marinaSign('MARINA · E BOARD · I FISH',290,17,p.x1-85,27,p.y+72,'#ddc080');
   // Sign posts sit directly under the rotated BAYOU sign so they never land on the road when the pier moves.
   for(const dz of [-110,110]){const px=p.x1-82,pz=p.y+70+dz;if(!(isRoadCol(Math.floor(px/TILE))||isRoadCol(Math.floor(pz/TILE))))part(g,6,48,6,px,23,pz,'#686554');}
   // Mooring cleats, life rings, shaded fishing deck.
