@@ -51,7 +51,41 @@
       patrolRadius: 6,
       patrolSpeed: 0.20,
       baseYaw: 2.35
-    }
+    },
+    {
+      id: 'philip-federico',
+      name: 'Philip Federico',
+      landmark: 'Bayou Arsenal',
+      file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
+      offsetX: 0,
+      offsetZ: 48,
+      height: 22.7,
+      footOffsetFrac: 0.0,
+      guardUprightRoot: false,
+      idleSpeed: 1.0,
+      idlePhase: 0.22,
+      patrolRadius: 0,
+      patrolSpeed: 0,
+      baseYaw: 0,
+      shopkeeper: true
+    },
+    {
+      id: 'stacy-stachovic',
+      name: 'Stacy Stachovic',
+      landmark: 'Downtown Flower Shop',
+      file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
+      offsetX: -64,
+      offsetZ: 48,
+      height: 21.8,
+      footOffsetFrac: 0.0,
+      guardUprightRoot: false,
+      idleSpeed: 0.96,
+      idlePhase: 0.61,
+      patrolRadius: 0,
+      patrolSpeed: 0,
+      baseYaw: 0,
+      shopkeeper: true
+    },
   ];
 
   const loadedNpcs = [];
@@ -134,9 +168,10 @@
 
           holder.add(model);
 
-          const wx = anchorX + spec.offsetX;
-          const wz = anchorZ + spec.offsetZ;
-          const wy = groundAt(wx, wz);
+          const shopPosition = spec.shopkeeper && window.level29Shopkeepers ? window.level29Shopkeepers.position(spec.id) : null;
+          const wx = shopPosition ? shopPosition.x : anchorX + spec.offsetX;
+          const wz = shopPosition ? shopPosition.z : anchorZ + spec.offsetZ;
+          const wy = shopPosition ? window.level29Shopkeepers.ground(wx, wz) : groundAt(wx, wz);
           holder.position.set(wx, wy, wz);
           holder.rotation.y = spec.baseYaw;
           rootGroup.add(holder);
@@ -211,9 +246,13 @@
 
       npc.holder.position.x += (targetX - npc.holder.position.x) * Math.min(1, dt * 1.2);
       npc.holder.position.z += (targetZ - npc.holder.position.z) * Math.min(1, dt * 1.2);
-      const gy = groundAt(npc.holder.position.x, npc.holder.position.z);
-      // Subtle breathing/weight-shift bob
-      npc.holder.position.y = gy + Math.sin(clockT * 2.1 + i * 1.9) * 0.08;
+      if (npc.spec.shopkeeper && window.level29Shopkeepers) {
+        npc.holder.position.y = window.level29Shopkeepers.ground(npc.holder.position.x, npc.holder.position.z);
+      } else {
+        const gy = groundAt(npc.holder.position.x, npc.holder.position.z);
+        // Subtle breathing/weight-shift bob
+        npc.holder.position.y = gy + Math.sin(clockT * 2.1 + i * 1.9) * 0.08;
+      }
 
       // Shortest-angle smooth yaw interpolation
       let diff = targetYaw - npc.yaw;

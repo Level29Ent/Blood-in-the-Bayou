@@ -145,7 +145,7 @@
     { id: 'tylan_watch_log', chapter: 1, title: "Tylan's Natchez Watch Log", location: 'Natchez Streetfront', text: '03:14 AM — Fog rolled past the corner brick faster than any storm. Keep the lantern charged; the crawlers flinch when the beam hits full amber.' },
     { id: 'sylus_plaza_ledger', chapter: 2, title: "Sylus's Plaza Ledger", location: 'Bayou Plaza Promenade', text: 'Three crates of dry scrap wood, two tins of bayou herbs, and four lantern cells left. Trade fair, board the windows before sundown.' },
     { id: 'jhanet_field_notes', chapter: 3, title: "Jhanet's Quarantine Field Notes", location: 'Riverfront Square', text: 'Steeping local bayou sage with clean dressings slows the fever. Whoever finds this — stay away from standing water after midnight.' },
-    { id: 'fog_line_broadcast', chapter: 1, title: 'The Fog Line Broadcast', location: 'Emergency Radio', text: 'Parish Emergency Channel 29: All bridges west of the riverfront are sealed until dawn. Seek elevated wooden shelter and maintain perimeter light.' },
+    { id: 'fog_line_broadcast', chapter: 1, title: 'The Fog Line Broadcast', location: 'Emergency Radio', text: 'Parish Emergency Channel 29: All roads west of the Marina are sealed until dawn. Seek elevated wooden shelter and maintain perimeter light.' },
     { id: 'sawmill_parish_map', chapter: 2, title: 'Old Sawmill Parish Map', location: 'Sawmill District', text: 'Hand-inked route marking dry planks, generator fuel caches, and a safe shortcut back to the riverboat landing.' },
     { id: 'riverboat_manifest', chapter: 3, title: 'Riverboat Evacuation Manifest', location: 'Natchez Landing', text: 'Final boarding list reserves berths for Tylan Johnson, Sylus Zawicki, Jhanet Wilson, and any survivor signaling with a green flare.' },
     { id: 'lantern_folklore', chapter: 4, title: 'The Bayou Lantern Folklore', location: 'Cabin Porch', text: 'Old parish hunters say the mist listens for footsteps in the dark, but brass lantern light holds the treeline back.' },
@@ -164,7 +164,9 @@
   const CAST_DOSSIERS = [
     { id: 'tylan-johnson', name: 'Tylan Johnson', role: 'Opening Block Scout', landmark: 'Natchez Streetfront', bio: 'Sharp-eyed neighborhood lookout who tracks fog-line movement from the Natchez corner and shares scavenge routes.' },
     { id: 'sylus-zawicki', name: 'Sylus Zawicki', role: 'Bayou Plaza Quartermaster', landmark: 'Market Promenade', bio: 'Resourceful supply runner who keeps the plaza stocked with scrap lumber, battery cells, and barricade hardware.' },
-    { id: 'jhanet-wilson', name: 'Jhanet Wilson', role: 'Quarantine Medic', landmark: 'Riverfront Square', bio: 'Calm under pressure at the riverfront triage line; teaches survivors how to craft potent Bayou Medkits.' }
+    { id: 'jhanet-wilson', name: 'Jhanet Wilson', role: 'Quarantine Medic', landmark: 'Riverfront Square', bio: 'Calm under pressure at the riverfront triage line; teaches survivors how to craft potent Bayou Medkits.' },
+    { id: 'philip-federico', name: 'Philip Federico', role: 'Bayou Arsenal Gun Store Cashier', landmark: 'Bayou Arsenal', bio: 'Bayou Arsenal trader who equips survivors with shotguns, ammunition, heavy weapons, and body armor.' },
+    { id: 'stacy-stachovic', name: 'Stacy Stachovic', role: 'Flower Shop Owner', landmark: 'Downtown Flower Shop', bio: 'Downtown florist who sells herbal salves and health pickups and shares news about the city.' }
   ];
 
   const CROSS_PROMO_GAMES = [
@@ -947,7 +949,7 @@
     return { startAmbience, triggerJumpScare, step };
   })();
 
-  // ==================== CAPACITOR PLAY GAMES & BILLING BRIDGES ====================
+  // ==================== CAPACITOR PLAY GAMES & BILLING CONNECTIONS ====================
   function getPlugin(name) {
     try {
       return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins[name] : null;
@@ -1325,7 +1327,7 @@
           '<span class="l29p3-stat">Journal Completion: ' + comp.percent + '%</span>' +
           '<span class="l29p3-stat">Lore Notes: ' + comp.loreFound + '/' + comp.loreTotal + '</span>' +
           '<span class="l29p3-stat">Bestiary: ' + comp.bestiarySeen + '/' + comp.bestiaryTotal + '</span>' +
-          '<span class="l29p3-stat">3D Cast Dossiers: ' + comp.castCount + '/3</span>' +
+          '<span class="l29p3-stat">3D Cast Dossiers: ' + comp.castCount + '/' + Core.CAST_DOSSIERS.length + '</span>' +
         '</div>' +
         '<h3 style="margin:4px 0 8px;font-size:13px;color:#f0c45a;text-transform:uppercase">3D Cast Dossiers</h3><div class="l29p3-grid">';
       for (const c of Core.CAST_DOSSIERS) {

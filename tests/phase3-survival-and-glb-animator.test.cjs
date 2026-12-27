@@ -156,7 +156,7 @@ test('Phase 3: Lore Notes, Bayou Bestiary, Chapter Intros, and Cross-Promo Hub h
   const comp = Core.getJournalCompletion(s);
   assert.equal(comp.loreTotal, 8);
   assert.equal(comp.bestiaryTotal, 6);
-  assert.equal(comp.castCount, 3);
+  assert.equal(comp.castCount, 5);
   assert.ok(comp.percent > 0 && comp.percent <= 100);
 
   // Scavenge discovers materials and lore

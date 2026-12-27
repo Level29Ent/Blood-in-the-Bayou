@@ -79,6 +79,30 @@
       swayAmp: 0.018,
       headAmp: 0.09,
       gestureAmp: 0.03
+    },
+    {
+      id: 'philip-federico',
+      name: 'Philip Federico',
+      file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
+      rigged: true,
+      role: 'Bayou Arsenal Gun Store Cashier',
+      phase: 0.65,
+      breathAmp: 0.014,
+      swayAmp: 0.018,
+      headAmp: 0.09,
+      gestureAmp: 0.03
+    },
+    {
+      id: 'stacy-stachovic',
+      name: 'Stacy Stachovic',
+      file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
+      rigged: true,
+      role: 'Flower Shop Owner',
+      phase: 1.45,
+      breathAmp: 0.014,
+      swayAmp: 0.018,
+      headAmp: 0.09,
+      gestureAmp: 0.03
     }
   ];
 
@@ -334,6 +358,8 @@
     if (n.includes('tylan')) return GLB_CHARACTER_ROSTER[3];
     if (n.includes('sylus')) return GLB_CHARACTER_ROSTER[4];
     if (n.includes('jhanet')) return GLB_CHARACTER_ROSTER[5];
+    if (n.includes('philip-federico')) return GLB_CHARACTER_ROSTER[6];
+    if (n.includes('stacy-stachovic')) return GLB_CHARACTER_ROSTER[7];
     return {
       id: 'glb-' + controllers.size,
       name: nameHint || 'Bayou NPC',

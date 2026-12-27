@@ -270,7 +270,7 @@
     return { startAmbience, triggerJumpScare, step };
   })();
 
-  // ==================== CAPACITOR PLAY GAMES & BILLING BRIDGES ====================
+  // ==================== CAPACITOR PLAY GAMES & BILLING CONNECTIONS ====================
   function getPlugin(name) {
     try {
       return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins[name] : null;
@@ -648,7 +648,7 @@
           '<span class="l29p3-stat">Journal Completion: ' + comp.percent + '%</span>' +
           '<span class="l29p3-stat">Lore Notes: ' + comp.loreFound + '/' + comp.loreTotal + '</span>' +
           '<span class="l29p3-stat">Bestiary: ' + comp.bestiarySeen + '/' + comp.bestiaryTotal + '</span>' +
-          '<span class="l29p3-stat">3D Cast Dossiers: ' + comp.castCount + '/3</span>' +
+          '<span class="l29p3-stat">3D Cast Dossiers: ' + comp.castCount + '/' + Core.CAST_DOSSIERS.length + '</span>' +
         '</div>' +
         '<h3 style="margin:4px 0 8px;font-size:13px;color:#f0c45a;text-transform:uppercase">3D Cast Dossiers</h3><div class="l29p3-grid">';
       for (const c of Core.CAST_DOSSIERS) {

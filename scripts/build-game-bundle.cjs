@@ -12,6 +12,26 @@ for (const f of fs.readdirSync(gameDir)) {
   if (/^game-bundle(-\d+)?\.js$/.test(f)) fs.unlinkSync(path.join(gameDir, f));
 }
 
+// Register only human recordings that are actually present, avoiding requests for empty voice slots.
+const shopkeeperPath = path.join(gameDir, 'bayou-shopkeepers.js');
+if (fs.existsSync(shopkeeperPath)) {
+  const { SHOPKEEPERS, slotsFor } = require(shopkeeperPath);
+  const installed = [];
+  for (const id of Object.keys(SHOPKEEPERS)) {
+    for (const slot of Object.values(slotsFor(id))) {
+      for (const file of [slot.mp3, slot.wav]) {
+        if (fs.existsSync(path.join(gameDir, file))) installed.push(file);
+      }
+    }
+  }
+  const source = fs.readFileSync(shopkeeperPath, 'utf8');
+  const updated = source.replace(
+    /\/\/ VOICE_FILES_BEGIN[\s\S]*?\/\/ VOICE_FILES_END/,
+    ['// VOICE_FILES_BEGIN', '  const installedVoiceFiles = ' + JSON.stringify(installed) + ';', '  // VOICE_FILES_END'].join(String.fromCharCode(10))
+  );
+  if (updated !== source) fs.writeFileSync(shopkeeperPath, updated);
+}
+
 const html = fs.readFileSync(indexPath, 'utf8');
 const headClose = html.indexOf('</head>');
 if (headClose === -1) throw new Error('Missing </head> in public/game/index.html');
