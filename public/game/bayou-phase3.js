@@ -722,7 +722,7 @@
           '<h3>' + g.title + '</h3>' +
           '<p style="color:#ffe299">' + g.genre + '</p>' +
           '<p>' + g.tagline + '</p>' +
-          '<a class="l29p3-btn" href="' + g.url + '" target="_blank" rel="noopener noreferrer">Visit ' + (g.id === 'godlight' ? 'godlight.app' : 'level29ent.com') + '</a>' +
+          '<a class="l29p3-btn" href="' + g.url + '" target="_blank" rel="noopener noreferrer">Visit ' + (g.id === 'godlight' ? 'godlight.app' : g.id === 'level29-hub' ? 'level29ent.com/beta' : 'level29ent.com') + '</a>' +
         '</div>';
     }
     html += '</div>';

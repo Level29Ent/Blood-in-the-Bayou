@@ -208,11 +208,11 @@
     },
     {
       id: 'level29-hub',
-      title: 'level29ent.com',
-      genre: 'Official Studio Hub · Houston, TX',
-      tagline: 'Film, 4K commercial video, music, and indie games by Level 29 Entertainment.',
-      url: 'https://level29ent.com',
-      badge: 'OFFICIAL HUB'
+      title: 'More Level 29 Games',
+      genre: 'Level 29 Games Beta Hub · Houston, TX',
+      tagline: 'Play and playtest every Level 29 game, with TestFlight betas for iPhone.',
+      url: 'https://level29ent.com/beta',
+      badge: 'ALL GAMES'
     }
   ];
 

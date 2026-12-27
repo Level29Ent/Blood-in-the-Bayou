@@ -210,11 +210,11 @@
     },
     {
       id: 'level29-hub',
-      title: 'level29ent.com',
-      genre: 'Official Studio Hub · Houston, TX',
-      tagline: 'Film, 4K commercial video, music, and indie games by Level 29 Entertainment.',
-      url: 'https://level29ent.com',
-      badge: 'OFFICIAL HUB'
+      title: 'More Level 29 Games',
+      genre: 'Level 29 Games Beta Hub · Houston, TX',
+      tagline: 'Play and playtest every Level 29 game, with TestFlight betas for iPhone.',
+      url: 'https://level29ent.com/beta',
+      badge: 'ALL GAMES'
     }
   ];
 
@@ -1399,7 +1399,7 @@
           '<h3>' + g.title + '</h3>' +
           '<p style="color:#ffe299">' + g.genre + '</p>' +
           '<p>' + g.tagline + '</p>' +
-          '<a class="l29p3-btn" href="' + g.url + '" target="_blank" rel="noopener noreferrer">Visit ' + (g.id === 'godlight' ? 'godlight.app' : 'level29ent.com') + '</a>' +
+          '<a class="l29p3-btn" href="' + g.url + '" target="_blank" rel="noopener noreferrer">Visit ' + (g.id === 'godlight' ? 'godlight.app' : g.id === 'level29-hub' ? 'level29ent.com/beta' : 'level29ent.com') + '</a>' +
         '</div>';
     }
     html += '</div>';

@@ -100,7 +100,30 @@ jobs:
           PY
           test -d native/ios-app/ios/App/App.xcodeproj
           pnpm ios:sync
-          test -s native/ios-app/ios/App/App/public/native-ads.js
+          test ! -e native/ios-app/ios/App/App/public/native-ads.js
+          # Zero third-party ads: strip AdMob keys carried by the archived iOS scaffold and fail if any ad SDK remains.
+          python3 - <<'PYADS'
+          import plistlib, re
+          from pathlib import Path
+          plist = Path('native/ios-app/ios/App/App/Info.plist')
+          data = plistlib.loads(plist.read_bytes())
+          for key in ('GADApplicationIdentifier', 'GADIsAdManagerApp', 'NSUserTrackingUsageDescription', 'SKAdNetworkItems'):
+              data.pop(key, None)
+          plist.write_bytes(plistlib.dumps(data))
+          problems = []
+          for f in [plist, Path('native/ios-app/ios/App/CapApp-SPM/Package.swift'), Path('native/ios-app/ios/App/App.xcodeproj/project.pbxproj')]:
+              if f.exists() and re.search(r'admob|GADApplicationIdentifier|SKAdNetwork|GoogleMobileAds', f.read_text(errors='ignore'), re.I):
+                  problems.append(str(f))
+          public = Path('native/ios-app/ios/App/App/public')
+          if (public / 'native-ads.js').exists():
+              problems.append('native-ads.js')
+          index = (public / 'index.html').read_text(errors='ignore')
+          if 'native-ads.js' in index:
+              problems.append('index.html references native-ads.js')
+          if problems:
+              raise SystemExit('Ad SDK references remain in the iOS build: ' + ', '.join(problems))
+          print('iOS build verified ad-free: no AdMob plugin, native ads bundle, or AdMob Info.plist keys.')
+          PYADS
           node <<'NODE'
           const fs = require('fs');
           const cfg = JSON.parse(fs.readFileSync('native/ios-app/ios/App/App/capacitor.config.json', 'utf8'));

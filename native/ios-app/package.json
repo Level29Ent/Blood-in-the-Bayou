@@ -7,7 +7,6 @@
     "sync:android": "node ../../scripts/package-ios.cjs && cap sync android"
   },
   "dependencies": {
-    "@capacitor-community/admob": "8.2.0",
     "@capacitor/core": "8.5.3",
     "@capacitor/ios": "8.5.3",
     "@capacitor/android": "8.5.3"

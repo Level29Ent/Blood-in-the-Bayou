@@ -2,7 +2,6 @@
 // Always stage the current repository game, never the stale copy in an old ZIP.
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildSync } = require('esbuild');
 const root = path.resolve(__dirname, '..');
 const app = path.join(root, 'native/ios-app');
 const www = path.join(app, 'www');
@@ -17,11 +16,7 @@ const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8')
   .replace(/src="\/game\/ads\.js(\?[^"]*)?"/, 'src="ads.js$1"')
   .replace('<script src="/offline-registration.js"></script>', '')
   .replace(/<script> if \(typeof navigator.serviceWorker[^\n]*<\/script>/, '')
-  .replace('</body>', '<script src="native-ads.js"></script></body>');
+  .replace(/<script src="native-ads\.js"><\/script>/g, '');
 fs.writeFileSync(path.join(www, 'index.html'), html);
-buildSync({
-  entryPoints: [path.join(app, 'src/entry.js')],
-  outfile: path.join(www, 'native-ads.js'),
-  bundle: true, platform: 'browser', format: 'iife', target: 'safari15',
-});
-console.log('Staged the current public/game and native ads bundle for cap sync ios.');
+fs.rmSync(path.join(www, 'native-ads.js'), { force: true });
+console.log('Staged the current public/game for cap sync ios (no ads bundle: zero third-party ads).');
