@@ -61,7 +61,7 @@ fireWeapon = function(ox, oy, aim){
   lastShotFrame = frame; heat = Math.min(5, heat + .02);
 };
 let rockets = [], throws = [], fires = [];
-function boom(x, y, max, owner){ explosions.push({ x, y, r: 0, max: max || 120, playerOwned:!owner, owner:owner||0, t: 28, dealt: false }); sfx('explode'); shake = Math.max(shake, 16); decal(x, y, 'scorch', 1); for (let k=0;k<22;k++) parts.push({ k:'fire', x, y, vx: rnd(-5,5), vy: rnd(-5,5), t: rnd(20,45) }); }
+function boom(x, y, max, owner){ explosions.push({ x, y, r: 0, max: max || 120, playerOwned:!owner, owner:owner||0, t: 28, dealt: false }); sfx('explode'); shake = Math.max(shake, 16); decal(x, y, 'scorch', 1); for (let k=0;k<22;k++) parts.push({ k:'fire', explosionParticle:true, x, y, vx: rnd(-5,5), vy: rnd(-5,5), t: rnd(20,45) }); }
 function updateWeapons(){
   const p = player;
   if (batSwing > 0) batSwing--;

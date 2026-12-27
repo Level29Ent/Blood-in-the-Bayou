@@ -11,8 +11,8 @@ function materials(T){
   m.name=name;m.userData.realisticFirearm=true;m.envMapIntensity=metalness>.4?1.25:.8;
   P[key]=m;return m;
  }
- mat('steel','Parkerized gunmetal','#596166',.43,.55);
- mat('blue','Blued steel','#465563',.3,.62);
+ mat('steel','Parkerized gunmetal','#4d565c',.38,.68);
+ mat('blue','Blued steel','#354554',.27,.72);
  mat('edge','Machined steel edges','#858c8d',.3,.85);
  mat('poly','Matte black polymer','#2b2e30',.86,.02);
  mat('rubber','Rubber','#151617',.96,0);
@@ -35,7 +35,7 @@ function materials(T){
    const y=rnd()*128;x.strokeStyle=i%3?'rgba(39,20,10,.22)':'rgba(190,133,83,.25)';x.lineWidth=.5+rnd()*1.3;
    x.beginPath();x.moveTo(0,y);x.bezierCurveTo(80,y+rnd()*8-4,170,y+rnd()*8-4,256,y);x.stroke();
   }
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;P.wood.map=tex;
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;P.wood.map=tex;P.wood.bumpMap=tex;P.wood.bumpScale=.018;
   const n=document.createElement('canvas');n.width=n.height=64;const q=n.getContext('2d');
   const im=q.createImageData(64,64);
   for(let i=0;i<64*64;i++){const v=100+Math.floor(rnd()*55);im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255;}
@@ -134,7 +134,7 @@ function tools(T,g,P){
  }
  function rail(z0,z1,y,w=1.05){
   const len=z1-z0;
-  box('Picatinny rail',w*.72,.22,len,0,y,(z0+z1)/2,P.steel);
+  profile('Picatinny rail',[[z0,y-.11],[z1,y-.11],[z1,y+.11],[z0,y+.11]],w*.72,P.steel,0,.04);
   const n=Math.max(2,Math.floor(len/.48));
   for(let i=0;i<=n;i++)box('Picatinny rail slots',w,.14,.2,0,y+.16,z0+i*len/n,P.steel);
  }
@@ -144,8 +144,8 @@ function tools(T,g,P){
   for(const s of [-1,1])profile('front sight ears',[[z-.25,y],[z+.25,y],[z+.18,y+h+.1],[z-.12,y+h+.1]],.12,P.steel,s*.34,.02);
  }
  function rearSight(z,y){
-  box('rear sight base',1.05,.22,.65,0,y,z,P.steel);
-  for(const s of [-1,1])box('rear sight notch',.3,.38,.3,s*.34,y+.27,z,P.dark);
+  profile('rear sight base',[[z-.32,y-.11],[z+.32,y-.11],[z+.25,y+.11],[z-.25,y+.11]],1.05,P.steel,0,.04);
+  for(const s of [-1,1])profile('rear sight notch',[[z-.15,y+.08],[z+.15,y+.08],[z+.12,y+.38],[z,y+.46],[z-.12,y+.38]],.26,P.dark,s*.34,.04);
  }
  function scope(z,y,len=5.2,red=false){
   if(red){
@@ -174,7 +174,7 @@ function tools(T,g,P){
    profile('folding stock butt',[[z+len-.2,.9],[z+len+.35,.9],[z+len+.35,-1.65],[z+len-.2,-1.65]],1.35,P.rubber);
    return;
   }
-  profile('contoured shoulder stock',[[z,.95],[z+1.2,.9],[z+len-.25,.85],[z+len,.65],[z+len,-1.75],[z+len-.65,-1.85],[z+2,-.85],[z+.7,-.45],[z,-.35]],1.35,m,.0,.12);
+  profile('contoured shoulder stock',[[z,.8],[z+.35,.95],[z+1.2,.88],[z+len-.6,.85],[z+len-.2,.8],[z+len,.6],[z+len,-1.55],[z+len-.15,-1.78],[z+len-.65,-1.85],[z+len*.55,-1.25],[z+2,-.85],[z+.7,-.45],[z,-.3]],1.25,m,.0,.22);
   profile('rubber butt pad',[[z+len,.72],[z+len+.35,.72],[z+len+.35,-1.85],[z+len,-1.85]],1.45,P.rubber);
   ring('sling swivel',.25,.06,0,-1.05,z+len-1.1,P.edge,'x');
  }
@@ -187,14 +187,14 @@ function tools(T,g,P){
  }
  function handguard(z0,z1,y,m,w=1.45){
   const len=z1-z0,c=(z0+z1)/2;
-  profile('ventilated handguard',[[z0,y-.45],[z0,y+.45],[z0+.3,y+.75],[z1,y+.75],[z1,y-.65],[z0+.3,y-.65]],w,m,0,.12);
+  profile('ventilated handguard',[[z0,y-.3],[z0,y+.35],[z0+.25,y+.62],[z0+.55,y+.75],[z1-.3,y+.75],[z1,y+.5],[z1,y-.4],[z1-.3,y-.65],[z0+.55,y-.65],[z0+.2,y-.52]],w,m,0,.2);
   const n=Math.max(2,Math.floor((len-.6)/.85));
   for(let i=0;i<n;i++)for(const s of [-1,1])box('handguard vents',.04,.28,.48,s*(w/2+.015),y+.12,z0+.55+i*(len-1)/Math.max(1,n-1),P.dark);
   for(const z of [z0+.12,z1-.12])box('handguard retaining band',w+.08,1.45,.18,0,y+.05,z,P.steel);
  }
  function magazine(z,y,len,curved,m=P.poly,w=.95){
   const c=curved?.85:0;
-  profile('detachable magazine',[[z-.65,y],[z+.65,y],[z+.55-c*.35,y-len*.55],[z+.65-c,y-len],[z-.7-c,y-len+.1],[z-.75-c*.35,y-len*.5]],w,m);
+  profile('detachable magazine',[[z-.6,y],[z+.6,y],[z+.58-c*.12,y-len*.3],[z+.52-c*.4,y-len*.65],[z+.6-c,y-len+.08],[z+.48-c,y-len],[z-.62-c,y-len+.08],[z-.7-c*.8,y-len+.25],[z-.72-c*.35,y-len*.5],[z-.68,y-.2]],w,m,0,.12);
   for(const s of [-1,1])for(let i=0;i<3;i++){
    const yy=y-.65-i*(len-1)/3,zz=z-c*(i/3)*.65;
    box('magazine ribs',.035,.1,1.05,s*(w/2+.01),yy,zz,P.steel,.12);
@@ -226,7 +226,7 @@ function build(T,id,P){
    k.muzzle(0,.65,-3.72,.65);
    muzzle=[0,.65,-3.73];
   }else{
-   k.profile('rounded pistol slide',[[front,.15],[front,1.05],[front+.3,1.3],[rear-.2,1.3],[rear,1.05],[rear,.15]],1.22,id==='bayou9'?P.blue:P.steel,0,.1);
+   k.profile('rounded pistol slide',[[front,.15],[front,.95],[front+.15,1.18],[front+.45,1.3],[rear-.35,1.3],[rear-.1,1.18],[rear,.95],[rear,.15]],1.12,id==='bayou9'?P.blue:P.steel,0,.16);
    k.box('ejection port',.045,.48,1.35,.625,.85,-.65,P.dark);
    k.box('barrel hood',.055,.25,.85,.65,.78,-.6,P.edge);
    for(const s of [-1,1])for(let i=0;i<7;i++)k.box('slide serrations',.035,.78,.065,s*.62,.72,.05+i*.12,P.dark,-.12);
@@ -246,21 +246,25 @@ function build(T,id,P){
   support=[-.65,grip[1],grip[2]-.15];
  }else if(id==='revolver29'){
   one=true;
-  k.profile('revolver frame',[[-1.65,-.35],[-1.65,1.25],[1.25,1.25],[1.65,.65],[1.35,-.55],[-.3,-.55]],1.05,P.blue);
-  k.tube('revolver cylinder',.88,.88,1.85,0,.48,-.25,P.edge,'z',18);
+  k.profile('revolver frame',[[-1.65,-.25],[-1.65,1.05],[-1.4,1.25],[1.15,1.25],[1.65,.65],[1.55,-.25],[1.25,-.55],[-.3,-.55]],.88,P.blue,0,.12);
+  k.tube('revolver cylinder',.84,.84,1.65,0,.48,-.25,P.steel,'z',32);
+  for(const z of [-1.08,.58])k.tube('cylinder end bevel',.73,.73,.12,0,.48,z,P.blue,'z',32);
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3;
-   k.between('cylinder flute',[Math.cos(a)*.86,.48+Math.sin(a)*.86,-.85],[Math.cos(a)*.86,.48+Math.sin(a)*.86,.35],.13,.13,P.dark,8);
+   k.between('cylinder flute',[Math.cos(a)*.81,.48+Math.sin(a)*.81,-.82],[Math.cos(a)*.81,.48+Math.sin(a)*.81,.32],.105,.105,P.blue,12);
    const c=k.add('cylinder chamber',new T.CircleGeometry(.22,10),P.dark,Math.cos(a)*.52,.48+Math.sin(a)*.52,-1.19);c.rotation.y=Math.PI;
   }
-  k.tube('revolver barrel',.34,.38,4.8,0,.85,-3.95,P.blue);
+  k.tube('revolver barrel',.31,.37,4.8,0,.85,-3.95,P.blue,'z',32);
   k.tube('ejector shroud',.25,.25,3.5,0,.35,-3.3,P.blue);
-  k.box('ventilated barrel rib',.38,.18,4.7,0,1.25,-3.95,P.steel);
-  k.box('ejection port',.04,.65,1.1,.55,.55,.85,P.dark);
+  k.tube('rounded barrel rib',.14,.14,4.7,0,1.2,-3.95,P.blue,'z',20);
+  k.tube('cylinder release',.16,.16,.12,-.49,.65,.95,P.edge,'x',16);
   k.muzzle(0,.85,-6.37,.34);
   k.profile('front sight',[[-6.1,1.2],[-5.3,1.2],[-5.7,1.7],[-6.1,1.7]],.14,P.edge);
   k.profile('hammer',[[1.1,.55],[1.65,.8],[1.95,1.55],[1.55,1.6],[1.05,1.05]],.38,P.steel);
-  grip=k.grip(.85,-.3,P.wood,2.75);k.guard(-.45,-.5,P.blue);
+  // Curved walnut grip, with the hand seated high beneath the hammer.
+  k.profile('contoured revolver grip',[[.3,-.25],[1.35,-.3],[1.7,-.65],[1.85,-1.15],[1.8,-1.7],[1.65,-2.25],[1.3,-2.65],[.65,-2.72],[.25,-2.45],[.35,-2.05],[.15,-1.65],[.28,-1.25],[.05,-.85]],.96,P.wood,0,.2);
+  for(const s of [-1,1])k.tube('grip panel screw',.12,.12,.06,s*.49,-1.55,1.05,P.edge,'x',16);
+  grip=[0,-1.48,1.0];k.guard(-.45,-.5,P.blue);
   support=[-.65,grip[1],grip[2]-.15];muzzle=[0,.85,-6.38];
  }else if(id==='rpg'){
   const y=1.4;
@@ -395,6 +399,7 @@ function build(T,id,P){
  g.userData.firearm=id;
  g.userData.details=k.details;
  g.userData.weaponSockets={grip,support,muzzle,oneHanded:one};
+ if(id==='revolver29')g.userData.weaponSockets.revolver=true;
  return merge(T,g);
 }
 
@@ -408,6 +413,13 @@ function buildHands(T,P,sockets){
   k.curve('right fingers',[[gx+.85,y,z+.35],[gx+.72,y,z-.65],[gx,y,z-.85],[gx-.62,y,z-.45]],.21,P.glove,false,10);
  }
  k.curve('right thumb',[[gx+.65,gy+.65,gz+.65],[gx+.15,gy+.95,gz+.05],[gx-.55,gy+.75,gz-.35]],.24,P.glove,false,8);
+  if(sockets.revolver){
+   // A continuous palm and thumb web close around the back of the revolver grip.
+   const palmBack=k.sphere('right hand backstrap',gx-.02,gy-.05,gz+.82,.72,1.02,.4,P.glove);
+   palmBack.rotation.z=-.18;
+   k.between('right palm to wrist',[gx+.25,gy-.65,gz+.65],[gx+1.05,gy-1.3,gz+1.2],.48,.52,P.glove,16);
+  }
+
  k.between('right wrist',[gx+.75,gy-.65,gz+.45],[gx+1.05,gy-1.35,gz+1.25],.52,.58,P.glove);
  k.between('right sleeve',[gx+1.05,gy-1.25,gz+1.15],[gx+3.5,gy-13,gz+7],.65,1.15,P.sleeve,14);
  const [sx,sy,sz]=sockets.support;
@@ -451,6 +463,7 @@ function wrapped(T,id,options={}){
  g.name='Realistic firearm · '+id;
  g.userData.firearm=id;g.userData.details=inner.userData.details;
  g.userData.weaponSockets={grip:tr(s.grip),support:tr(s.support),muzzle:tr(s.muzzle),oneHanded:s.oneHanded};
+ if(s.revolver)g.userData.weaponSockets.revolver=true;
  g.userData.legacyForwardX=true;
  return g;
 }

@@ -191,8 +191,8 @@ function thirdPerson(){
   if(w.userData.legacyForwardX)cq.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.PI/2));
   const rightPose=()=>orientHand(inst,'Right',cq,s.oneHanded);
   const leftPose=()=>orientHand(inst,'Left',cq,s.oneHanded);
-  const rightOffset=new T.Vector3(.72,0,.12).multiplyScalar(scale).applyQuaternion(cq);
-  const leftOffset=(s.oneHanded?new T.Vector3(-.72,0,.05):new T.Vector3(-.12,-.38,.05)).multiplyScalar(scale).applyQuaternion(cq);
+  const rightOffset=(curW==='revolver29'?new T.Vector3(.48,.05,.08):new T.Vector3(.72,0,.12)).multiplyScalar(scale).applyQuaternion(cq);
+  const leftOffset=(s.oneHanded?new T.Vector3(curW==='revolver29'?-.5:-.72,0,.05):new T.Vector3(-.12,-.38,.05)).multiplyScalar(scale).applyQuaternion(cq);
   rightPose();
   solve(inst,'Right',target.clone().add(rightOffset),rightPole,rightPose);
   const actualPalm=palm(inst,'Right');

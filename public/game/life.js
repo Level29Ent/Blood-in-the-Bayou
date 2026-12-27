@@ -46,19 +46,28 @@ function buildBayou(){
  if(!shoreline.length)return;
  const pick=()=>shoreline[Math.floor(Math.random()*shoreline.length)];
  const trees=[];
- const treeLand=(x,y)=>{const t=tileAt(x,y);return t===T_GRASS||t===T_SAND||t===T_PARK;};
+ const treeLand=(x,y)=>{
+  if(x<0||y<0||x>=WORLD||y>=WORLD)return false;
+  const t=tileAt(x,y);if(!(t===T_GRASS||t===T_SAND||t===T_PARK))return false;
+  // Keep the flared trunk base and surrounding bank clear of water.
+  for(let k=0;k<8;k++){
+   const a=k*Math.PI/4,n=tileAt(x+Math.cos(a)*10,y+Math.sin(a)*10);
+   if(n===T_WATER||n===T_BRIDGE)return false;
+  }
+  return true;
+ };
  for(let i=0;i<Math.min(90,shoreline.length*2);i++){
   const p=pick();let x=p.x+rnd(-26,26),y=p.y+rnd(-26,26);
-  // Shoreline samples are water tiles; place cypress trunks on the adjacent bank.
+  // Shoreline samples are water tiles; search outward for a dry bank.
   if(!treeLand(x,y)){
    let found=false;
-   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-    for(let d=8;d<=96;d+=8){
-     const nx=p.x+dx*d,ny=p.y+dy*d;
-     if(treeLand(nx,ny)){x=nx+dx*6;y=ny+dy*6;found=treeLand(x,y);break;}
+   for(let d=8;d<=160&&!found;d+=8){
+    for(let k=0;k<16;k++){
+     const a=k*Math.PI/8,nx=p.x+Math.cos(a)*d,ny=p.y+Math.sin(a)*d;
+     if(treeLand(nx,ny)){x=nx;y=ny;found=true;break;}
     }
-    if(found)break;
    }
+   if(!found)continue;
   }
   if(treeLand(x,y))trees.push({x,y,s:rnd(.75,1.35),a:rnd(0,6.28)});
  }
@@ -71,7 +80,7 @@ function buildBayou(){
  const mossList=[];trees.forEach(t=>{for(let k=0;k<5;k++)mossList.push({t,k});});
  const moss=new THREE.PlaneGeometry(2.6,16).translate(0,-8,0);
  instanced(moss,M('#9aa585',{t:.82,side:THREE.DoubleSide,ei:.2}),mossList,(d,{t,k})=>{const a=k/5*Math.PI*2+t.a,r=10*t.s;d.position.set(t.x+Math.cos(a)*r,ground(t.x,t.y)+42*t.s,t.y+Math.sin(a)*r);d.rotation.y=a;d.scale.set(1,rnd(.7,1.3)*t.s,1);});
- const knees=[];trees.forEach(t=>{for(let k=0;k<3;k++)knees.push({x:t.x+rnd(-12,12),y:t.y+rnd(-12,12)});});
+ const knees=[];trees.forEach(t=>{for(let k=0;k<3;k++){const x=t.x+rnd(-12,12),y=t.y+rnd(-12,12);if(!isWater(x,y))knees.push({x,y,s:t.s});}});
  instanced(new THREE.ConeGeometry(1.4,5,6).translate(0,2.5,0),M('#5a4a38'),knees,(d,p)=>d.position.set(p.x,ground(p.x,p.y)-.5,p.y));
  const reeds=[];for(let i=0;i<520;i++){const p=pick(),x=p.x+rnd(-40,40),y=p.y+rnd(-40,40),t=tileAt(x,y);if(softLand(t)&&nearWater(x,y,40))reeds.push({x,y,h:rnd(.7,1.4),a:rnd(-.25,.25)});}
  instanced(new THREE.BoxGeometry(.45,12,.45).translate(0,6,0),M('#6f7d3c',{ei:.12}),reeds,(d,p)=>{d.position.set(p.x,ground(p.x,p.y),p.y);d.scale.set(1,p.h,1);d.rotation.z=p.a;});

@@ -375,6 +375,12 @@ buildCity=function(){
     const sea=cityGroup.children[1];sea.material.color.set(city.biome==='mountain'?'#69746d':'#354f42');sea.position.y=-10;
     // Other static objects (road signs) use the same elevation function.
     for(let i=2;i<cityGroup.children.length;i++){const o=cityGroup.children[i];if(!o.isInstancedMesh)o.position.y+=terrainHeight(o.position.x,o.position.z);}
+    const pineDry=t=>[[0,0],[3,0],[-3,0],[0,3],[0,-3]].every(([dx,dy])=>tileAt(t.x+dx,t.y+dy)!==T_WATER);
+    if(city.pineTrees.some(t=>!pineDry(t))){
+     const removed=new Set(city.pineTrees.filter(t=>!pineDry(t)));
+     for(const list of new Set([city.pineTrees,city.trees]))for(let i=list.length-1;i>=0;i--)if(removed.has(list[i]))list.splice(i,1);
+     indexTrees(city);
+    }
     const dummy=new THREE.Object3D(),trees=city.pineTrees;
     const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.4,2.3,1,6).translate(0,.5,0),new THREE.MeshStandardMaterial({color:'#65513a',roughness:1}),trees.length);
     const leaves=[0,1,2].map((_,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8).translate(0,.5,0),new THREE.MeshStandardMaterial({color:['#224734','#2e5137','#3f6344'][i],roughness:1}),trees.length));

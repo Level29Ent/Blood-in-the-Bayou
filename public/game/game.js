@@ -663,7 +663,7 @@ function explodeCar(c){
   c.dead = true; c.burnT = 0; sfx('explode'); shake = 22;
   explosions.push({ x:c.x, y:c.y, r:0, max:110, t:28, playerOwned:c.lastDamager==='player', owner:c.lastDamageOwner||0, dealt:false });
   decal(c.x, c.y, 'scorch', 1.2);
-  for (let k=0;k<26;k++) parts.push({ k:'fire', x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
+  for (let k=0;k<26;k++) parts.push({ k:'fire', explosionParticle:true, x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
   if (player.car === c){ exitCar(true); hurtPlayer(45, c.x, c.y); }
 }
 function killPlayer(){

@@ -1664,7 +1664,7 @@ function explodeCar(c){
   c.dead = true; c.burnT = 0; sfx('explode'); shake = 22;
   explosions.push({ x:c.x, y:c.y, r:0, max:110, t:28, playerOwned:c.lastDamager==='player', owner:c.lastDamageOwner||0, dealt:false });
   decal(c.x, c.y, 'scorch', 1.2);
-  for (let k=0;k<26;k++) parts.push({ k:'fire', x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
+  for (let k=0;k<26;k++) parts.push({ k:'fire', explosionParticle:true, x:c.x, y:c.y, vx:rnd(-5,5), vy:rnd(-5,5), t:rnd(20,45) });
   if (player.car === c){ exitCar(true); hurtPlayer(45, c.x, c.y); }
 }
 function killPlayer(){
@@ -2735,7 +2735,8 @@ function initGL(){
   ptsSmall = mkPts(700, 3.2, THREE.NormalBlending, 1); ptsFire = mkPts(500, 16, THREE.AdditiveBlending, .9); ptsSmoke = mkPts(300, 26, THREE.NormalBlending, .5);
   // Elongated turbulent flame sprite rather than a round additive smoke blob.
   const flame=canvasTex(64,128,(g,W,H)=>{g.clearRect(0,0,W,H);const grad=g.createRadialGradient(32,96,2,32,76,53);grad.addColorStop(0,'rgba(255,255,215,1)');grad.addColorStop(.3,'rgba(255,201,65,.95)');grad.addColorStop(.7,'rgba(240,76,12,.65)');grad.addColorStop(1,'rgba(140,25,4,0)');g.fillStyle=grad;g.beginPath();g.moveTo(32,4);g.bezierCurveTo(16,44,6,68,12,105);g.bezierCurveTo(21,131,50,122,53,96);g.bezierCurveTo(58,65,34,45,32,4);g.fill();});ptsFire.material.map=flame;ptsFire.material.needsUpdate=true;
-  for (let k=0;k<8;k++){ const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); boomPool.push(m); }
+  // Only boss shockwaves use this pool. Explosive blasts are rendered entirely as particles.
+  for (let k=0;k<8;k++){ const m = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ color: 0xdcc88c, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); boomPool.push(m); }
   markerMesh = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 70, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xf4c355, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   markerMesh.position.y = 35; scene.add(markerMesh);
   markerRing = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); markerRing.rotation.x = -Math.PI/2; markerRing.position.y = .6; scene.add(markerRing);
@@ -3066,6 +3067,19 @@ function buildCity(){
     }
   }
   // trees (instanced)
+  // Remove trees whose trunks or bases overlap water before rendering or collision checks.
+  const dryTree=t=>{
+    if(tileAt(t.x,t.y)===T_WATER)return false;
+    for(const [dx,dy] of [[3,0],[-3,0],[0,3],[0,-3]])if(tileAt(t.x+dx,t.y+dy)===T_WATER)return false;
+    return true;
+  };
+  if(city.trees.some(t=>!dryTree(t))){
+    const removed=new Set(city.trees.filter(t=>!dryTree(t)));
+    for(const list of new Set([city.trees,city.pineTrees].filter(Boolean))){
+      for(let i=list.length-1;i>=0;i--)if(removed.has(list[i]))list.splice(i,1);
+    }
+    if(typeof indexTrees==='function')indexTrees(city);
+  }
   const trees = city.trees, normal = trees.filter(t => !t.palm), palms = trees.filter(t => t.palm);
   const dummy = new THREE.Object3D();
   const leafCol = D.id==='lej' ? '#24452a' : '#2f5a2c';
@@ -3362,17 +3376,18 @@ function syncDynamic(){
     let y, c;
     if (q.k==='gore'){ y = 1 + q.t * .3; c = q.c; } else if (q.k==='shell'){ if(window.level29RealisticFirearms?.IDS.includes(curW))return false; y = 6 + q.t * .1; c = '#d4a017'; } else if (q.k==='spark'){ y = 10; c = '#fff3a0'; } else return false;
     pa[i*3] = q.x; pa[i*3+1] = y; pa[i*3+2] = q.y; _c.set(c); ca[i*3] = _c.r; ca[i*3+1] = _c.g; ca[i*3+2] = _c.b; return true; });
-  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire'||q.alignedFlame) return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
+  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire'||q.alignedFlame||q.explosionParticle) return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
   fill(ptsSmoke, parts, (q, pa, ca, i) => { if (q.k!=='smoke') return false; pa[i*3] = q.x; pa[i*3+1] = 12 + (50 - q.t) * .9; pa[i*3+2] = q.y; ca[i*3] = ca[i*3+1] = ca[i*3+2] = .28; return true; });
   // explosions
   let bi = 0, bl = 0;
-  for (const e of explosions){ if (bi >= boomPool.length) break; const m = boomPool[bi++]; m.visible = true; m.position.set(e.x, e.wave ? 2 : 10, e.y);
-    // Fade a blast out when the camera is close to or inside it, so it never fills the whole screen with a flat orange shape.
-    const bR = e.wave ? e.r : e.r * .55, bd = Math.hypot(camP.x - e.x, camP.z - e.y), nearFade = Math.max(.06, Math.min(1, (bd - bR * .5) / (bR * 1.4)));
-    if (e.wave){ m.scale.set(e.r, 3, e.r); m.material.color.set(0xdcc88c); m.material.opacity = e.t / 30 * .4 * nearFade; } else { m.scale.setScalar(bR); m.material.color.setHex(e.t > 18 ? 0xffb347 : e.t > 9 ? 0xe2661f : 0x8a2f12); m.material.opacity = Math.min(.55, e.t / 28) * nearFade; bl = Math.max(bl, e.t / 28); boomLight.position.set(e.x, 40, e.y); } }
+  for (const e of explosions){
+    const bR=e.wave?e.r:e.r*.55,bd=Math.hypot(camP.x-e.x,camP.z-e.y),nearFade=Math.max(.06,Math.min(1,(bd-bR*.5)/(bR*1.4)));
+    if(!e.wave){bl=Math.max(bl,e.t/28);boomLight.position.set(e.x,40,e.y);continue;}
+    if(bi>=boomPool.length)continue;
+    const m=boomPool[bi++];m.visible=true;m.position.set(e.x,2,e.y);
+    m.scale.set(e.r,1,e.r);m.material.opacity=e.t/30*.4*nearFade;
+  }
   for (; bi < boomPool.length; bi++) boomPool[bi].visible = false;
-  // The fire and smoke particles render the fireball; hide the legacy solid blast bubble.
-  for (let k=0;k<Math.min(bi,explosions.length);k++)if(!explosions[k].wave)boomPool[k].visible=false;
   boomLight.intensity = bl * 3;
   // mission marker
   const tg = mission ? missionTarget() : null;
@@ -4004,7 +4019,7 @@ fireWeapon = function(ox, oy, aim){
   lastShotFrame = frame; heat = Math.min(5, heat + .02);
 };
 let rockets = [], throws = [], fires = [];
-function boom(x, y, max, owner){ explosions.push({ x, y, r: 0, max: max || 120, playerOwned:!owner, owner:owner||0, t: 28, dealt: false }); sfx('explode'); shake = Math.max(shake, 16); decal(x, y, 'scorch', 1); for (let k=0;k<22;k++) parts.push({ k:'fire', x, y, vx: rnd(-5,5), vy: rnd(-5,5), t: rnd(20,45) }); }
+function boom(x, y, max, owner){ explosions.push({ x, y, r: 0, max: max || 120, playerOwned:!owner, owner:owner||0, t: 28, dealt: false }); sfx('explode'); shake = Math.max(shake, 16); decal(x, y, 'scorch', 1); for (let k=0;k<22;k++) parts.push({ k:'fire', explosionParticle:true, x, y, vx: rnd(-5,5), vy: rnd(-5,5), t: rnd(20,45) }); }
 function updateWeapons(){
   const p = player;
   if (batSwing > 0) batSwing--;
@@ -4564,8 +4579,8 @@ function materials(T){
   m.name=name;m.userData.realisticFirearm=true;m.envMapIntensity=metalness>.4?1.25:.8;
   P[key]=m;return m;
  }
- mat('steel','Parkerized gunmetal','#596166',.43,.55);
- mat('blue','Blued steel','#465563',.3,.62);
+ mat('steel','Parkerized gunmetal','#4d565c',.38,.68);
+ mat('blue','Blued steel','#354554',.27,.72);
  mat('edge','Machined steel edges','#858c8d',.3,.85);
  mat('poly','Matte black polymer','#2b2e30',.86,.02);
  mat('rubber','Rubber','#151617',.96,0);
@@ -4588,7 +4603,7 @@ function materials(T){
    const y=rnd()*128;x.strokeStyle=i%3?'rgba(39,20,10,.22)':'rgba(190,133,83,.25)';x.lineWidth=.5+rnd()*1.3;
    x.beginPath();x.moveTo(0,y);x.bezierCurveTo(80,y+rnd()*8-4,170,y+rnd()*8-4,256,y);x.stroke();
   }
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;P.wood.map=tex;
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;P.wood.map=tex;P.wood.bumpMap=tex;P.wood.bumpScale=.018;
   const n=document.createElement('canvas');n.width=n.height=64;const q=n.getContext('2d');
   const im=q.createImageData(64,64);
   for(let i=0;i<64*64;i++){const v=100+Math.floor(rnd()*55);im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255;}
@@ -4687,7 +4702,7 @@ function tools(T,g,P){
  }
  function rail(z0,z1,y,w=1.05){
   const len=z1-z0;
-  box('Picatinny rail',w*.72,.22,len,0,y,(z0+z1)/2,P.steel);
+  profile('Picatinny rail',[[z0,y-.11],[z1,y-.11],[z1,y+.11],[z0,y+.11]],w*.72,P.steel,0,.04);
   const n=Math.max(2,Math.floor(len/.48));
   for(let i=0;i<=n;i++)box('Picatinny rail slots',w,.14,.2,0,y+.16,z0+i*len/n,P.steel);
  }
@@ -4697,8 +4712,8 @@ function tools(T,g,P){
   for(const s of [-1,1])profile('front sight ears',[[z-.25,y],[z+.25,y],[z+.18,y+h+.1],[z-.12,y+h+.1]],.12,P.steel,s*.34,.02);
  }
  function rearSight(z,y){
-  box('rear sight base',1.05,.22,.65,0,y,z,P.steel);
-  for(const s of [-1,1])box('rear sight notch',.3,.38,.3,s*.34,y+.27,z,P.dark);
+  profile('rear sight base',[[z-.32,y-.11],[z+.32,y-.11],[z+.25,y+.11],[z-.25,y+.11]],1.05,P.steel,0,.04);
+  for(const s of [-1,1])profile('rear sight notch',[[z-.15,y+.08],[z+.15,y+.08],[z+.12,y+.38],[z,y+.46],[z-.12,y+.38]],.26,P.dark,s*.34,.04);
  }
  function scope(z,y,len=5.2,red=false){
   if(red){
@@ -4727,7 +4742,7 @@ function tools(T,g,P){
    profile('folding stock butt',[[z+len-.2,.9],[z+len+.35,.9],[z+len+.35,-1.65],[z+len-.2,-1.65]],1.35,P.rubber);
    return;
   }
-  profile('contoured shoulder stock',[[z,.95],[z+1.2,.9],[z+len-.25,.85],[z+len,.65],[z+len,-1.75],[z+len-.65,-1.85],[z+2,-.85],[z+.7,-.45],[z,-.35]],1.35,m,.0,.12);
+  profile('contoured shoulder stock',[[z,.8],[z+.35,.95],[z+1.2,.88],[z+len-.6,.85],[z+len-.2,.8],[z+len,.6],[z+len,-1.55],[z+len-.15,-1.78],[z+len-.65,-1.85],[z+len*.55,-1.25],[z+2,-.85],[z+.7,-.45],[z,-.3]],1.25,m,.0,.22);
   profile('rubber butt pad',[[z+len,.72],[z+len+.35,.72],[z+len+.35,-1.85],[z+len,-1.85]],1.45,P.rubber);
   ring('sling swivel',.25,.06,0,-1.05,z+len-1.1,P.edge,'x');
  }
@@ -4740,14 +4755,14 @@ function tools(T,g,P){
  }
  function handguard(z0,z1,y,m,w=1.45){
   const len=z1-z0,c=(z0+z1)/2;
-  profile('ventilated handguard',[[z0,y-.45],[z0,y+.45],[z0+.3,y+.75],[z1,y+.75],[z1,y-.65],[z0+.3,y-.65]],w,m,0,.12);
+  profile('ventilated handguard',[[z0,y-.3],[z0,y+.35],[z0+.25,y+.62],[z0+.55,y+.75],[z1-.3,y+.75],[z1,y+.5],[z1,y-.4],[z1-.3,y-.65],[z0+.55,y-.65],[z0+.2,y-.52]],w,m,0,.2);
   const n=Math.max(2,Math.floor((len-.6)/.85));
   for(let i=0;i<n;i++)for(const s of [-1,1])box('handguard vents',.04,.28,.48,s*(w/2+.015),y+.12,z0+.55+i*(len-1)/Math.max(1,n-1),P.dark);
   for(const z of [z0+.12,z1-.12])box('handguard retaining band',w+.08,1.45,.18,0,y+.05,z,P.steel);
  }
  function magazine(z,y,len,curved,m=P.poly,w=.95){
   const c=curved?.85:0;
-  profile('detachable magazine',[[z-.65,y],[z+.65,y],[z+.55-c*.35,y-len*.55],[z+.65-c,y-len],[z-.7-c,y-len+.1],[z-.75-c*.35,y-len*.5]],w,m);
+  profile('detachable magazine',[[z-.6,y],[z+.6,y],[z+.58-c*.12,y-len*.3],[z+.52-c*.4,y-len*.65],[z+.6-c,y-len+.08],[z+.48-c,y-len],[z-.62-c,y-len+.08],[z-.7-c*.8,y-len+.25],[z-.72-c*.35,y-len*.5],[z-.68,y-.2]],w,m,0,.12);
   for(const s of [-1,1])for(let i=0;i<3;i++){
    const yy=y-.65-i*(len-1)/3,zz=z-c*(i/3)*.65;
    box('magazine ribs',.035,.1,1.05,s*(w/2+.01),yy,zz,P.steel,.12);
@@ -4779,7 +4794,7 @@ function build(T,id,P){
    k.muzzle(0,.65,-3.72,.65);
    muzzle=[0,.65,-3.73];
   }else{
-   k.profile('rounded pistol slide',[[front,.15],[front,1.05],[front+.3,1.3],[rear-.2,1.3],[rear,1.05],[rear,.15]],1.22,id==='bayou9'?P.blue:P.steel,0,.1);
+   k.profile('rounded pistol slide',[[front,.15],[front,.95],[front+.15,1.18],[front+.45,1.3],[rear-.35,1.3],[rear-.1,1.18],[rear,.95],[rear,.15]],1.12,id==='bayou9'?P.blue:P.steel,0,.16);
    k.box('ejection port',.045,.48,1.35,.625,.85,-.65,P.dark);
    k.box('barrel hood',.055,.25,.85,.65,.78,-.6,P.edge);
    for(const s of [-1,1])for(let i=0;i<7;i++)k.box('slide serrations',.035,.78,.065,s*.62,.72,.05+i*.12,P.dark,-.12);
@@ -4799,21 +4814,25 @@ function build(T,id,P){
   support=[-.65,grip[1],grip[2]-.15];
  }else if(id==='revolver29'){
   one=true;
-  k.profile('revolver frame',[[-1.65,-.35],[-1.65,1.25],[1.25,1.25],[1.65,.65],[1.35,-.55],[-.3,-.55]],1.05,P.blue);
-  k.tube('revolver cylinder',.88,.88,1.85,0,.48,-.25,P.edge,'z',18);
+  k.profile('revolver frame',[[-1.65,-.25],[-1.65,1.05],[-1.4,1.25],[1.15,1.25],[1.65,.65],[1.55,-.25],[1.25,-.55],[-.3,-.55]],.88,P.blue,0,.12);
+  k.tube('revolver cylinder',.84,.84,1.65,0,.48,-.25,P.steel,'z',32);
+  for(const z of [-1.08,.58])k.tube('cylinder end bevel',.73,.73,.12,0,.48,z,P.blue,'z',32);
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3;
-   k.between('cylinder flute',[Math.cos(a)*.86,.48+Math.sin(a)*.86,-.85],[Math.cos(a)*.86,.48+Math.sin(a)*.86,.35],.13,.13,P.dark,8);
+   k.between('cylinder flute',[Math.cos(a)*.81,.48+Math.sin(a)*.81,-.82],[Math.cos(a)*.81,.48+Math.sin(a)*.81,.32],.105,.105,P.blue,12);
    const c=k.add('cylinder chamber',new T.CircleGeometry(.22,10),P.dark,Math.cos(a)*.52,.48+Math.sin(a)*.52,-1.19);c.rotation.y=Math.PI;
   }
-  k.tube('revolver barrel',.34,.38,4.8,0,.85,-3.95,P.blue);
+  k.tube('revolver barrel',.31,.37,4.8,0,.85,-3.95,P.blue,'z',32);
   k.tube('ejector shroud',.25,.25,3.5,0,.35,-3.3,P.blue);
-  k.box('ventilated barrel rib',.38,.18,4.7,0,1.25,-3.95,P.steel);
-  k.box('ejection port',.04,.65,1.1,.55,.55,.85,P.dark);
+  k.tube('rounded barrel rib',.14,.14,4.7,0,1.2,-3.95,P.blue,'z',20);
+  k.tube('cylinder release',.16,.16,.12,-.49,.65,.95,P.edge,'x',16);
   k.muzzle(0,.85,-6.37,.34);
   k.profile('front sight',[[-6.1,1.2],[-5.3,1.2],[-5.7,1.7],[-6.1,1.7]],.14,P.edge);
   k.profile('hammer',[[1.1,.55],[1.65,.8],[1.95,1.55],[1.55,1.6],[1.05,1.05]],.38,P.steel);
-  grip=k.grip(.85,-.3,P.wood,2.75);k.guard(-.45,-.5,P.blue);
+  // Curved walnut grip, with the hand seated high beneath the hammer.
+  k.profile('contoured revolver grip',[[.3,-.25],[1.35,-.3],[1.7,-.65],[1.85,-1.15],[1.8,-1.7],[1.65,-2.25],[1.3,-2.65],[.65,-2.72],[.25,-2.45],[.35,-2.05],[.15,-1.65],[.28,-1.25],[.05,-.85]],.96,P.wood,0,.2);
+  for(const s of [-1,1])k.tube('grip panel screw',.12,.12,.06,s*.49,-1.55,1.05,P.edge,'x',16);
+  grip=[0,-1.48,1.0];k.guard(-.45,-.5,P.blue);
   support=[-.65,grip[1],grip[2]-.15];muzzle=[0,.85,-6.38];
  }else if(id==='rpg'){
   const y=1.4;
@@ -4948,6 +4967,7 @@ function build(T,id,P){
  g.userData.firearm=id;
  g.userData.details=k.details;
  g.userData.weaponSockets={grip,support,muzzle,oneHanded:one};
+ if(id==='revolver29')g.userData.weaponSockets.revolver=true;
  return merge(T,g);
 }
 
@@ -4961,6 +4981,13 @@ function buildHands(T,P,sockets){
   k.curve('right fingers',[[gx+.85,y,z+.35],[gx+.72,y,z-.65],[gx,y,z-.85],[gx-.62,y,z-.45]],.21,P.glove,false,10);
  }
  k.curve('right thumb',[[gx+.65,gy+.65,gz+.65],[gx+.15,gy+.95,gz+.05],[gx-.55,gy+.75,gz-.35]],.24,P.glove,false,8);
+  if(sockets.revolver){
+   // A continuous palm and thumb web close around the back of the revolver grip.
+   const palmBack=k.sphere('right hand backstrap',gx-.02,gy-.05,gz+.82,.72,1.02,.4,P.glove);
+   palmBack.rotation.z=-.18;
+   k.between('right palm to wrist',[gx+.25,gy-.65,gz+.65],[gx+1.05,gy-1.3,gz+1.2],.48,.52,P.glove,16);
+  }
+
  k.between('right wrist',[gx+.75,gy-.65,gz+.45],[gx+1.05,gy-1.35,gz+1.25],.52,.58,P.glove);
  k.between('right sleeve',[gx+1.05,gy-1.25,gz+1.15],[gx+3.5,gy-13,gz+7],.65,1.15,P.sleeve,14);
  const [sx,sy,sz]=sockets.support;
@@ -5004,6 +5031,7 @@ function wrapped(T,id,options={}){
  g.name='Realistic firearm · '+id;
  g.userData.firearm=id;g.userData.details=inner.userData.details;
  g.userData.weaponSockets={grip:tr(s.grip),support:tr(s.support),muzzle:tr(s.muzzle),oneHanded:s.oneHanded};
+ if(s.revolver)g.userData.weaponSockets.revolver=true;
  g.userData.legacyForwardX=true;
  return g;
 }
@@ -7075,6 +7103,12 @@ buildCity=function(){
     const sea=cityGroup.children[1];sea.material.color.set(city.biome==='mountain'?'#69746d':'#354f42');sea.position.y=-10;
     // Other static objects (road signs) use the same elevation function.
     for(let i=2;i<cityGroup.children.length;i++){const o=cityGroup.children[i];if(!o.isInstancedMesh)o.position.y+=terrainHeight(o.position.x,o.position.z);}
+    const pineDry=t=>[[0,0],[3,0],[-3,0],[0,3],[0,-3]].every(([dx,dy])=>tileAt(t.x+dx,t.y+dy)!==T_WATER);
+    if(city.pineTrees.some(t=>!pineDry(t))){
+     const removed=new Set(city.pineTrees.filter(t=>!pineDry(t)));
+     for(const list of new Set([city.pineTrees,city.trees]))for(let i=list.length-1;i>=0;i--)if(removed.has(list[i]))list.splice(i,1);
+     indexTrees(city);
+    }
     const dummy=new THREE.Object3D(),trees=city.pineTrees;
     const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.4,2.3,1,6).translate(0,.5,0),new THREE.MeshStandardMaterial({color:'#65513a',roughness:1}),trees.length);
     const leaves=[0,1,2].map((_,i)=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8).translate(0,.5,0),new THREE.MeshStandardMaterial({color:['#224734','#2e5137','#3f6344'][i],roughness:1}),trees.length));
@@ -11367,19 +11401,28 @@ function buildBayou(){
  if(!shoreline.length)return;
  const pick=()=>shoreline[Math.floor(Math.random()*shoreline.length)];
  const trees=[];
- const treeLand=(x,y)=>{const t=tileAt(x,y);return t===T_GRASS||t===T_SAND||t===T_PARK;};
+ const treeLand=(x,y)=>{
+  if(x<0||y<0||x>=WORLD||y>=WORLD)return false;
+  const t=tileAt(x,y);if(!(t===T_GRASS||t===T_SAND||t===T_PARK))return false;
+  // Keep the flared trunk base and surrounding bank clear of water.
+  for(let k=0;k<8;k++){
+   const a=k*Math.PI/4,n=tileAt(x+Math.cos(a)*10,y+Math.sin(a)*10);
+   if(n===T_WATER||n===T_BRIDGE)return false;
+  }
+  return true;
+ };
  for(let i=0;i<Math.min(90,shoreline.length*2);i++){
   const p=pick();let x=p.x+rnd(-26,26),y=p.y+rnd(-26,26);
-  // Shoreline samples are water tiles; place cypress trunks on the adjacent bank.
+  // Shoreline samples are water tiles; search outward for a dry bank.
   if(!treeLand(x,y)){
    let found=false;
-   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-    for(let d=8;d<=96;d+=8){
-     const nx=p.x+dx*d,ny=p.y+dy*d;
-     if(treeLand(nx,ny)){x=nx+dx*6;y=ny+dy*6;found=treeLand(x,y);break;}
+   for(let d=8;d<=160&&!found;d+=8){
+    for(let k=0;k<16;k++){
+     const a=k*Math.PI/8,nx=p.x+Math.cos(a)*d,ny=p.y+Math.sin(a)*d;
+     if(treeLand(nx,ny)){x=nx;y=ny;found=true;break;}
     }
-    if(found)break;
    }
+   if(!found)continue;
   }
   if(treeLand(x,y))trees.push({x,y,s:rnd(.75,1.35),a:rnd(0,6.28)});
  }
@@ -11392,7 +11435,7 @@ function buildBayou(){
  const mossList=[];trees.forEach(t=>{for(let k=0;k<5;k++)mossList.push({t,k});});
  const moss=new THREE.PlaneGeometry(2.6,16).translate(0,-8,0);
  instanced(moss,M('#9aa585',{t:.82,side:THREE.DoubleSide,ei:.2}),mossList,(d,{t,k})=>{const a=k/5*Math.PI*2+t.a,r=10*t.s;d.position.set(t.x+Math.cos(a)*r,ground(t.x,t.y)+42*t.s,t.y+Math.sin(a)*r);d.rotation.y=a;d.scale.set(1,rnd(.7,1.3)*t.s,1);});
- const knees=[];trees.forEach(t=>{for(let k=0;k<3;k++)knees.push({x:t.x+rnd(-12,12),y:t.y+rnd(-12,12)});});
+ const knees=[];trees.forEach(t=>{for(let k=0;k<3;k++){const x=t.x+rnd(-12,12),y=t.y+rnd(-12,12);if(!isWater(x,y))knees.push({x,y,s:t.s});}});
  instanced(new THREE.ConeGeometry(1.4,5,6).translate(0,2.5,0),M('#5a4a38'),knees,(d,p)=>d.position.set(p.x,ground(p.x,p.y)-.5,p.y));
  const reeds=[];for(let i=0;i<520;i++){const p=pick(),x=p.x+rnd(-40,40),y=p.y+rnd(-40,40),t=tileAt(x,y);if(softLand(t)&&nearWater(x,y,40))reeds.push({x,y,h:rnd(.7,1.4),a:rnd(-.25,.25)});}
  instanced(new THREE.BoxGeometry(.45,12,.45).translate(0,6,0),M('#6f7d3c',{ei:.12}),reeds,(d,p)=>{d.position.set(p.x,ground(p.x,p.y),p.y);d.scale.set(1,p.h,1);d.rotation.z=p.a;});

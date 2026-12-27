@@ -79,7 +79,8 @@ function initGL(){
   ptsSmall = mkPts(700, 3.2, THREE.NormalBlending, 1); ptsFire = mkPts(500, 16, THREE.AdditiveBlending, .9); ptsSmoke = mkPts(300, 26, THREE.NormalBlending, .5);
   // Elongated turbulent flame sprite rather than a round additive smoke blob.
   const flame=canvasTex(64,128,(g,W,H)=>{g.clearRect(0,0,W,H);const grad=g.createRadialGradient(32,96,2,32,76,53);grad.addColorStop(0,'rgba(255,255,215,1)');grad.addColorStop(.3,'rgba(255,201,65,.95)');grad.addColorStop(.7,'rgba(240,76,12,.65)');grad.addColorStop(1,'rgba(140,25,4,0)');g.fillStyle=grad;g.beginPath();g.moveTo(32,4);g.bezierCurveTo(16,44,6,68,12,105);g.bezierCurveTo(21,131,50,122,53,96);g.bezierCurveTo(58,65,34,45,32,4);g.fill();});ptsFire.material.map=flame;ptsFire.material.needsUpdate=true;
-  for (let k=0;k<8;k++){ const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); boomPool.push(m); }
+  // Only boss shockwaves use this pool. Explosive blasts are rendered entirely as particles.
+  for (let k=0;k<8;k++){ const m = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ color: 0xdcc88c, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); boomPool.push(m); }
   markerMesh = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 70, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xf4c355, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   markerMesh.position.y = 35; scene.add(markerMesh);
   markerRing = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false })); markerRing.rotation.x = -Math.PI/2; markerRing.position.y = .6; scene.add(markerRing);
@@ -410,6 +411,19 @@ function buildCity(){
     }
   }
   // trees (instanced)
+  // Remove trees whose trunks or bases overlap water before rendering or collision checks.
+  const dryTree=t=>{
+    if(tileAt(t.x,t.y)===T_WATER)return false;
+    for(const [dx,dy] of [[3,0],[-3,0],[0,3],[0,-3]])if(tileAt(t.x+dx,t.y+dy)===T_WATER)return false;
+    return true;
+  };
+  if(city.trees.some(t=>!dryTree(t))){
+    const removed=new Set(city.trees.filter(t=>!dryTree(t)));
+    for(const list of new Set([city.trees,city.pineTrees].filter(Boolean))){
+      for(let i=list.length-1;i>=0;i--)if(removed.has(list[i]))list.splice(i,1);
+    }
+    if(typeof indexTrees==='function')indexTrees(city);
+  }
   const trees = city.trees, normal = trees.filter(t => !t.palm), palms = trees.filter(t => t.palm);
   const dummy = new THREE.Object3D();
   const leafCol = D.id==='lej' ? '#24452a' : '#2f5a2c';
@@ -706,17 +720,18 @@ function syncDynamic(){
     let y, c;
     if (q.k==='gore'){ y = 1 + q.t * .3; c = q.c; } else if (q.k==='shell'){ if(window.level29RealisticFirearms?.IDS.includes(curW))return false; y = 6 + q.t * .1; c = '#d4a017'; } else if (q.k==='spark'){ y = 10; c = '#fff3a0'; } else return false;
     pa[i*3] = q.x; pa[i*3+1] = y; pa[i*3+2] = q.y; _c.set(c); ca[i*3] = _c.r; ca[i*3+1] = _c.g; ca[i*3+2] = _c.b; return true; });
-  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire'||q.alignedFlame) return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
+  fill(ptsFire, parts, (q, pa, ca, i) => { if (q.k!=='fire'||q.alignedFlame||q.explosionParticle) return false; pa[i*3] = q.x; pa[i*3+1] = 4 + (45 - q.t) * .45; pa[i*3+2] = q.y; _c.set(q.t > 20 ? '#ffd23a' : '#ff6a1a'); const a = Math.min(1, q.t / 20); ca[i*3] = _c.r*a; ca[i*3+1] = _c.g*a; ca[i*3+2] = _c.b*a; return true; });
   fill(ptsSmoke, parts, (q, pa, ca, i) => { if (q.k!=='smoke') return false; pa[i*3] = q.x; pa[i*3+1] = 12 + (50 - q.t) * .9; pa[i*3+2] = q.y; ca[i*3] = ca[i*3+1] = ca[i*3+2] = .28; return true; });
   // explosions
   let bi = 0, bl = 0;
-  for (const e of explosions){ if (bi >= boomPool.length) break; const m = boomPool[bi++]; m.visible = true; m.position.set(e.x, e.wave ? 2 : 10, e.y);
-    // Fade a blast out when the camera is close to or inside it, so it never fills the whole screen with a flat orange shape.
-    const bR = e.wave ? e.r : e.r * .55, bd = Math.hypot(camP.x - e.x, camP.z - e.y), nearFade = Math.max(.06, Math.min(1, (bd - bR * .5) / (bR * 1.4)));
-    if (e.wave){ m.scale.set(e.r, 3, e.r); m.material.color.set(0xdcc88c); m.material.opacity = e.t / 30 * .4 * nearFade; } else { m.scale.setScalar(bR); m.material.color.setHex(e.t > 18 ? 0xffb347 : e.t > 9 ? 0xe2661f : 0x8a2f12); m.material.opacity = Math.min(.55, e.t / 28) * nearFade; bl = Math.max(bl, e.t / 28); boomLight.position.set(e.x, 40, e.y); } }
+  for (const e of explosions){
+    const bR=e.wave?e.r:e.r*.55,bd=Math.hypot(camP.x-e.x,camP.z-e.y),nearFade=Math.max(.06,Math.min(1,(bd-bR*.5)/(bR*1.4)));
+    if(!e.wave){bl=Math.max(bl,e.t/28);boomLight.position.set(e.x,40,e.y);continue;}
+    if(bi>=boomPool.length)continue;
+    const m=boomPool[bi++];m.visible=true;m.position.set(e.x,2,e.y);
+    m.scale.set(e.r,1,e.r);m.material.opacity=e.t/30*.4*nearFade;
+  }
   for (; bi < boomPool.length; bi++) boomPool[bi].visible = false;
-  // The fire and smoke particles render the fireball; hide the legacy solid blast bubble.
-  for (let k=0;k<Math.min(bi,explosions.length);k++)if(!explosions[k].wave)boomPool[k].visible=false;
   boomLight.intensity = bl * 3;
   // mission marker
   const tg = mission ? missionTarget() : null;
