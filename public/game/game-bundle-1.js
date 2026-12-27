@@ -11402,7 +11402,12 @@ function buildBayou(){
  instanced(new THREE.CircleGeometry(3.4,10,.3,5.9).rotateX(-Math.PI/2),M('#4e7d2c',{ei:.2,side:THREE.DoubleSide}),pads,(d,p)=>{d.position.set(p.x,1.35,p.y);d.rotation.y=p.a;d.scale.setScalar(p.s);});
  instanced(new THREE.SphereGeometry(1,8,6),M('#f2a6c8',{ei:.35}),pads.filter((_,i)=>i%6===0),(d,p)=>{d.position.set(p.x+1,1.9,p.y);d.scale.set(1,.6,1);});
  const algae=[];for(let i=0;i<70;i++){const p=pick(),x=p.x+rnd(-30,30),y=p.y+rnd(-30,30);if(isWater(x,y))algae.push({x,y,s:rnd(1,2.6),a:rnd(0,6.28)});}
- instanced(new THREE.CircleGeometry(14,12).rotateX(-Math.PI/2),M('#5f7a2c',{t:.55,ei:.15}),algae,(d,p)=>{d.position.set(p.x,1.2,p.y);d.scale.set(p.s,1,p.s*.7);d.rotation.y=p.a;});
+ const algaeCanvas=document.createElement('canvas');algaeCanvas.width=algaeCanvas.height=64;
+ const ag=algaeCanvas.getContext('2d'),fade=ag.createRadialGradient(32,32,3,32,32,32);
+ fade.addColorStop(0,'rgba(255,255,255,.65)');fade.addColorStop(.45,'rgba(255,255,255,.35)');fade.addColorStop(1,'rgba(255,255,255,0)');
+ ag.fillStyle=fade;ag.fillRect(0,0,64,64);
+ const algaeMat=M('#5f7a2c',{t:.35,ei:.05});algaeMat.map=new THREE.CanvasTexture(algaeCanvas);
+ instanced(new THREE.CircleGeometry(14,24).rotateX(-Math.PI/2),algaeMat,algae,(d,p)=>{d.position.set(p.x,1.2,p.y);d.scale.set(p.s,1,p.s*.7);d.rotation.y=p.a;});
  const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d'),gr=c2.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');c2.fillStyle=gr;c2.fillRect(0,0,64,64);
  const mistMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),color:'#d6dfc8',transparent:true,opacity:.26,depthWrite:false});
  const mistGeo=new THREE.PlaneGeometry(170,110).rotateX(-Math.PI/2);
