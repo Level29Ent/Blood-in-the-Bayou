@@ -45,7 +45,23 @@ function instanced(geo,mat,list,fn){
 function buildBayou(){
  if(!shoreline.length)return;
  const pick=()=>shoreline[Math.floor(Math.random()*shoreline.length)];
- const trees=[];for(let i=0;i<Math.min(90,shoreline.length*2);i++){const p=pick(),x=p.x+rnd(-26,26),y=p.y+rnd(-26,26);if(softLand(tileAt(x,y)))trees.push({x,y,s:rnd(.75,1.35),a:rnd(0,6.28)});}
+ const trees=[];
+ const treeLand=(x,y)=>{const t=tileAt(x,y);return t===T_GRASS||t===T_SAND||t===T_PARK;};
+ for(let i=0;i<Math.min(90,shoreline.length*2);i++){
+  const p=pick();let x=p.x+rnd(-26,26),y=p.y+rnd(-26,26);
+  // Shoreline samples are water tiles; place cypress trunks on the adjacent bank.
+  if(!treeLand(x,y)){
+   let found=false;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(let d=8;d<=96;d+=8){
+     const nx=p.x+dx*d,ny=p.y+dy*d;
+     if(treeLand(nx,ny)){x=nx+dx*6;y=ny+dy*6;found=treeLand(x,y);break;}
+    }
+    if(found)break;
+   }
+  }
+  if(treeLand(x,y))trees.push({x,y,s:rnd(.75,1.35),a:rnd(0,6.28)});
+ }
  const trunk=new THREE.CylinderGeometry(1.4,5.2,48,7).translate(0,24,0);
  instanced(trunk,M('#5a4a38',{r:.95,ei:.08}),trees,(d,t)=>{d.position.set(t.x,ground(t.x,t.y)-1,t.y);d.scale.setScalar(t.s);d.rotation.y=t.a;});
  const crown=new THREE.SphereGeometry(15,9,6);
