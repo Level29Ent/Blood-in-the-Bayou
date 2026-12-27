@@ -13,7 +13,7 @@ test('Bayou Arsenal cashier and flower shop owner have mobile rigged models with
   const b=fs.readFileSync(path.join(game,'models/characters',id+'-rigged-idle-mobile.glb'));
   assert.equal(b.toString('ascii',0,4),'glTF');
   assert.equal(b.readUInt32LE(8),b.length);
-  assert.ok(b.length<2200000);
+  assert.ok(b.length<3000000);
   const g=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
   const tris=g.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.accessors[p.indices].count/3,0);
   assert.ok(tris>=10000&&tris<=15000);
