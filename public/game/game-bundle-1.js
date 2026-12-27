@@ -3570,7 +3570,7 @@ window.level29CityDepthRender={skinShader,impact,get slots(){return slots;},MAX,
 (function(){
  const profiles={
   ronnie:{name:'Ronniebaby',role:'MISSION CONTACT',width:1.02,jaw:1.06},
-  bonnie:{name:'Bonnie De Vette',role:'SLAB MOTORS',width:.94,jaw:.9},
+  bonnie:{name:'Colette Fontenot',role:'SLAB MOTORS',width:.94,jaw:.9},
   jojo:{name:'Chief Jojo',role:'MAJOR CAJUN',width:1.08,jaw:1.08},
   alex:{name:'Alex',role:'AK GUN PLUS',width:.98,jaw:1.05},
   dayshawn:{name:'Dayshawn',role:'ELEVATED MELANIN',width:1.05,jaw:1.12},
@@ -12662,8 +12662,8 @@ function build(T,b,options={}){
  function label(text,w,h,x,y,z,color='#e9e9df'){
  if(options.sign){options.sign(root,text,w*sx,h,b.x+x*sx,y,b.y+z*sz,color);return;}
  if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#163449';ctx.fillRect(0,0,1024,128);ctx.fillStyle=color;ctx.textAlign='center';ctx.font='bold 42px sans-serif';ctx.fillText(text,512,79,1000);const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;mesh(new T.PlaneGeometry(w*sx,h),new T.MeshBasicMaterial({map:tex}),x,y,z);}
- label('BONNIE DE VETTE',118,12,76,33,4);label('SLAB MOTORS  /  VEHICLE SALES',115,6,76,23,4.1);label('BONNIE  •  WELCOME / SALES',82,5,77,10,71.1);
- label('BONNIE DE VETTE MOTORS',216,10,176,60,257);label('WALK IN  /  AUTO DOOR',90,5,176,39,257);
+ label('COLETTE FONTENOT',118,12,76,33,4);label('SLAB MOTORS  /  VEHICLE SALES',115,6,76,23,4.1);label('SLAB MOTORS  •  WELCOME / SALES',82,5,77,10,71.1);
+ label('SLAB MOTORS',216,10,176,60,257);label('WALK IN  /  AUTO DOOR',90,5,176,39,257);
  for(const c of p.cars)label(c.hero?'HOUSTON SLAB':c.type.toUpperCase(),19,5,(c.x-b.x)/sx+30,18,(c.y-b.y)/sz+28.6);
  for(const [m,items]of batches){const inst=new T.InstancedMesh(unit,m,items.length);inst.userData.noBatch=true;items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);});root.add(inst);}
  root.userData.noBatch=true;return {root,plan:p,solids:p.solids};
@@ -12716,7 +12716,7 @@ const LOTS=[
   {id:'airport',w:12,h:11,name:'INTERNATIONAL'},
   {id:'stadium',w:10,h:8,name:'JESTER STADIUM'},
   {id:'university',w:9,h:6,name:'BAYOU STATE UNIVERSITY'},
-  {id:'dealer',w:12,h:10,name:'BONNIE DE VETTE SLAB MOTORS'},
+  {id:'dealer',w:12,h:10,name:'SLAB MOTORS'},
   {id:'club',w:5,h:4,name:'THE VELVET JESTER'},
   {id:'dispensary',w:3,h:4,name:'ELEVATED MELANIN'},
   {id:'smoke',w:3,h:4,name:'CROWN SMOKE SHOP'},
@@ -13079,7 +13079,7 @@ function spots(){
     if(id==='airport'){add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.2)*T},'AIRPORT TERMINAL',()=>openPanel(airportPanel));add({x:(L.x0+(L.x1-L.x0+1)*.8)*T,y:(L.y0+4.6)*T},'BOMBER GUNNER RIDE · '+money(BOMBER_COST),()=>openPanel(airportPanel));}
     if(id==='stadium')add(L.door,'JESTER STADIUM · KICK FIELD GOALS',()=>openPanel(kickPanel()));
     if(id==='university')add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.5)*T},'BAYOU STATE UNIVERSITY · CLASS',()=>openPanel(quizPanel()));
-    if(id==='dealer')add(L.venue?.referenceBonnie?level29BonnieShowroom.plan(L.venue.b).bonnie:{x:(L.x0+2)*T,y:(L.y0+1.2)*T},'TALK TO BONNIE DE VETTE',()=>openPanel(bonniePanel));
+    if(id==='dealer')add(L.venue?.referenceBonnie?level29BonnieShowroom.plan(L.venue.b).bonnie:{x:(L.x0+2)*T,y:(L.y0+1.2)*T},'TALK TO COLETTE FONTENOT',()=>openPanel(bonniePanel));
     if(id==='club')add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.5)*T},'DANCE AT THE VELVET JESTER',()=>openPanel(clubPanel));
     if(id==='dispensary')add(L.door,'ELEVATED MELANIN',()=>openPanel(shopPanel('dispensary')));
     if(id==='smoke')add(L.door,'CROWN SMOKE SHOP',()=>openPanel(shopPanel('smoke')));
@@ -13286,7 +13286,7 @@ function shopPanel(id){const S=SHOPS[id];let m='';return{
 const airportPanel={render(){return '<div class="eb">International</div><h2>Airport terminal</h2>'+wallet()+
   '<div class="grid"><div class="card"><b>Jester One</b><p>Purple and gold jet with the Level 29 logo on the tail. Always flying over the city.</p></div><div class="card"><b>Jester Two</b><p>Parked on the apron for display.</p></div><div class="card"><b>B-29 Jester Bomber</b><p>Ride the .50 cal gunner seat for 29 seconds and shoot zombies from the sky. $15 bounty per kill.</p><button class="g" data-a="bomb" '+(cash<BOMBER_COST?'disabled':'')+'>Fly · '+money(BOMBER_COST)+'</button></div></div>'+
   '<p style="color:#a89fb0">Move the mouse, drag the view, or use the right stick to aim the center crosshair. Hold the mouse button, Space, FIRE, or RT to shoot. Hits require a visible zombie under the crosshair; buildings block shots. You can\'t be hurt while you\'re in the air.</p>';},act(a){if(a==='bomb')startBomber();}};
-const bonniePanel={render(){const L=lots.dealer;return '<div class="eb">Owner · in-game cash</div><h2>Bonnie De Vette</h2><button data-a=story>RECOVERY MISSIONS · TALK TO BONNIE</button>'+wallet()+'<p>Welcome to Slab Motors. Choose your ride; I will deliver it to the front lot.</p><div class="grid">'+(L?.inventory||[]).map((r,i)=>'<div class="card"><b>'+CAR_SPECS[r.type].name+'</b><p>'+money(r.price)+'</p><button data-a="vehicle" data-v="'+i+'" '+(cash<r.price?'disabled':'')+'>PURCHASE</button></div>').join('')+'</div><p>Owned vehicles are stored in your local garage.</p>'+((window.level29OpenWorld?.save.dealerGarage)||[]).map((r,i)=>'<button data-a=recall data-v='+i+'>DELIVER OWNED '+CAR_SPECS[r.type].name+'</button>').join('');},act(a,v){
+const bonniePanel={render(){const L=lots.dealer;return '<div class="eb">Owner · in-game cash</div><h2>Colette Fontenot</h2><button data-a=story>RECOVERY MISSIONS · TALK TO COLETTE</button>'+wallet()+'<p>Welcome to Slab Motors. Choose your ride; I will deliver it to the front lot.</p><div class="grid">'+(L?.inventory||[]).map((r,i)=>'<div class="card"><b>'+CAR_SPECS[r.type].name+'</b><p>'+money(r.price)+'</p><button data-a="vehicle" data-v="'+i+'" '+(cash<r.price?'disabled':'')+'>PURCHASE</button></div>').join('')+'</div><p>Owned vehicles are stored in your local garage.</p>'+((window.level29OpenWorld?.save.dealerGarage)||[]).map((r,i)=>'<button data-a=recall data-v='+i+'>DELIVER OWNED '+CAR_SPECS[r.type].name+'</button>').join('');},act(a,v){
  if(!lots.dealer?.venue||!insideVenue(lots.dealer.venue,player))return;
  if(a==='story'){closePanel();return window.level29CityStories?.open('bonnie');}
  if(a==='recall'){const rec=window.level29OpenWorld?.save.dealerGarage?.[+v];if(!rec||!CAR_SPECS[rec.type])return;if(cars.some(c=>c.dealerSlot===+v&&!c.dead&&!c.gone))return toast('YOUR VEHICLE IS ALREADY IN THE CITY · V ON MAP');const L=lots.dealer,x=(L.x0+2)*T,y=(L.y1+1)*T;if(cars.some(c=>!c.dead&&dist(x,y,c.x,c.y)<70))return toast('CLEAR THE DELIVERY BAY FIRST');const c=makeCar(x,y,0,rec.type);c.col=rec.col;c.dealerOwned=true;c.dealerSlot=+v;cars.push(c);return toast('OWNED VEHICLE DELIVERED');}
@@ -14697,7 +14697,7 @@ const api={matches,plan,build};if(typeof module!=='undefined')module.exports=api
 ;/* === city-life.js === */
 (function(){
 const TYPES=[
- {id:'showroom',name:'BONNIE DE VETTE MOTORS',short:'SHOWROOM',letter:'V',col:'#ebc17a'},
+ {id:'showroom',name:'SLAB MOTORS',short:'SHOWROOM',letter:'V',col:'#ebc17a'},
  {id:'nightclub',name:'THE VELVET JESTER',short:'DANCE CLUB',letter:'D',col:'#b487db'},
  {id:'casino',name:'BOOMCITY CASINO',short:'CASINO',letter:'C',col:'#e9b75c'},
  {id:'terminal',name:'AIR TERMINAL',short:'AIR TERMINAL',letter:'T',col:'#a3c6d5'},
@@ -14811,7 +14811,7 @@ buildVenue=function(v){
  }else if(v.id==='retail'){
   for(const x of [b.x+10,b.x+b.w-10])for(let y=8;y<30;y+=10){part(14,2,b.h-30,x,y,b.y+b.h/2,wood);for(let j=0;j<4;j++)part(3,5,3,x,y+3,b.y+20+j*9,mat(j%2?'#9f9d69':'#6b997e'));}
   part(32,10,12,b.x+b.w/2,5,b.y+16,wood);addSign(g,'ACCESSORIES · LOCAL GOODS',90,7,b.x+b.w/2,32,b.y+4,v.col);
- }else if(v.id==='showroom'){addSign(g,'BONNIE DE VETTE · ENTRANCE',Math.min(100,b.w-12),7,v.doorX,38,v.doorY+2,v.col);part(40,12,12,b.x+35,6,b.y+12,wood);part(12,8,1,b.x+35,16,b.y+12,dark);addSign(g,'BONNIE · VEHICLE SALES',80,8,b.x+64,34,b.y+4,v.col);}
+ }else if(v.id==='showroom'){addSign(g,'SLAB MOTORS · ENTRANCE',Math.min(100,b.w-12),7,v.doorX,38,v.doorY+2,v.col);part(40,12,12,b.x+35,6,b.y+12,wood);part(12,8,1,b.x+35,16,b.y+12,dark);addSign(g,'COLETTE · VEHICLE SALES',80,8,b.x+64,34,b.y+4,v.col);}
  else if(v.id==='studio'){for(let i=0;i<3;i++){part(16,20,8,b.x+20+i*30,10,b.y+20,dark);part(3,28,3,b.x+20+i*30,14,b.y+35,gold);}addSign(g,'SOUNDSTAGE · GOLDEN HILLS',130,10,b.x+b.w/2,34,b.y+4,v.col);}
  else {for(const side of [-1,1]){part(25,10,20,b.x+b.w/2+side*30,5,b.y+24,wood);part(12,7,10,b.x+b.w/2+side*30,3.5,b.y+43,dark);}addSign(g,'COFFEE · FRESH FOOD',100,9,b.x+b.w/2,32,b.y+4,v.col);}
 };
@@ -14877,7 +14877,7 @@ update=function(){tick.apply(this,arguments);if(state!=='play'||!city||!player)r
 };
 let farmCooldown=0;
 const service=serviceVenue;
-serviceVenue=function(){if(city?.farm&&!player.car){const r=city.farm;if(player.x>r.x&&player.x<r.x+r.w&&player.y>r.y&&player.y<r.y+r.h){if(frame<farmCooldown)return toast('ANIMALS ARE FED · RETURN LATER');if(cash<20)return toast('FEED COSTS $20');cash-=20;farmCooldown=frame+3600;player.hp=Math.min(player.maxHp,player.hp+15);toast('FARM ANIMALS FED · FRESH PRODUCE +15 HEALTH');return;}}const v=nearStation();if(v&&['showroom','nightclub','casino'].includes(v.id)){const s=level29Downtown.spots().filter(s=>dist(player.x,player.y,s.x,s.y)<42).sort((a,b)=>dist(player.x,player.y,a.x,a.y)-dist(player.x,player.y,b.x,b.y))[0];if(s)return s.act();return toast('APPROACH BONNIE, THE DANCE FLOOR OR A CASINO TABLE');}if(v?.id==='studio'){if(cash<100)return toast('STUDIO TOUR COSTS $100');cash-=100;toast('GOLDEN HILLS · SOUNDSTAGE TOUR COMPLETE');return;}if(v?.id==='cafe'){if(cash<25)return toast('MEAL COSTS $25');cash-=25;player.hp=Math.min(player.maxHp,player.hp+20);toast('LOCAL CAFE · +20 HEALTH');return;}return service.apply(this,arguments);};
+serviceVenue=function(){if(city?.farm&&!player.car){const r=city.farm;if(player.x>r.x&&player.x<r.x+r.w&&player.y>r.y&&player.y<r.y+r.h){if(frame<farmCooldown)return toast('ANIMALS ARE FED · RETURN LATER');if(cash<20)return toast('FEED COSTS $20');cash-=20;farmCooldown=frame+3600;player.hp=Math.min(player.maxHp,player.hp+15);toast('FARM ANIMALS FED · FRESH PRODUCE +15 HEALTH');return;}}const v=nearStation();if(v&&['showroom','nightclub','casino'].includes(v.id)){const s=level29Downtown.spots().filter(s=>dist(player.x,player.y,s.x,s.y)<42).sort((a,b)=>dist(player.x,player.y,a.x,a.y)-dist(player.x,player.y,b.x,b.y))[0];if(s)return s.act();return toast('APPROACH COLETTE, THE DANCE FLOOR OR A CASINO TABLE');}if(v?.id==='studio'){if(cash<100)return toast('STUDIO TOUR COSTS $100');cash-=100;toast('GOLDEN HILLS · SOUNDSTAGE TOUR COMPLETE');return;}if(v?.id==='cafe'){if(cash<25)return toast('MEAL COSTS $25');cash-=25;player.hp=Math.min(player.maxHp,player.hp+20);toast('LOCAL CAFE · +20 HEALTH');return;}return service.apply(this,arguments);};
 // Successive mission briefings visit successive districts instead of always forcing the mansion.
 const start=placeMissionStart;
 placeMissionStart=function(){start.apply(this,arguments);if(!city?.world||!mission||missionIdx===0||mpRole==='client')return;
@@ -15121,7 +15121,7 @@ window.level29StoryScenes={figure,kitchen,theater,box,add};
 const CONTRACTS={
  jojo_supply:{owner:'jojo',name:'Major Cajun · Dinner Rush',pay:2200,stops:['grocery','farm','jojo'],labels:['Recover the rice order','Pick up the farm produce crate','Return the dinner supplies to Chief Jojo'],counts:[3,4,0]},
  alex_parts:{owner:'alex',name:'AK Gun Plus · Workshop Salvage',pay:2700,stops:['garage','terminal','alex'],labels:['Recover gunsmith tool crate','Collect air-freight components','Return the test parts to Alex'],counts:[4,5,0]},
- bonnie_parts:{owner:'bonnie',name:'Slab Motors · Chrome Run',pay:2400,stops:['garage','gas','bonnie'],labels:['Collect the chrome wheel shipment','Recover the tuning kit','Return the hardware to Bonnie'],counts:[3,4,0]},
+ bonnie_parts:{owner:'bonnie',name:'Slab Motors · Chrome Run',pay:2400,stops:['garage','gas','bonnie'],labels:['Collect the chrome wheel shipment','Recover the tuning kit','Return the hardware to Colette'],counts:[3,4,0]},
  felicia_ice:{owner:'felicia',name:'Felicia · Cold Chain',pay:1900,stops:['grocery','hospital','felicia'],labels:['Collect food-safe ice supplies','Recover the refrigeration relay','Return the cold-chain supplies to Felicia'],counts:[3,4,0]},
  damion_gear:{owner:'damion',name:'Laugh Theater · Show Must Go On',pay:2100,stops:['studio','business','damion'],labels:['Recover the stage sound kit','Retrieve the microphone case','Return the comedy gear to Damion'],counts:[3,4,0]},
  dayshawn_product:{owner:'dayshawn',name:'Elevated Melanin · Missing Stock',pay:3200,stops:['grocery','terminal','gas','dayshawn'],labels:['Recover the marked cannabis flower crate','Recover the marked edible shipment','Recover the marked concentrate case','Return the sealed product to Dayshawn'],counts:[4,5,5,0]},
@@ -15175,14 +15175,14 @@ const use=document.createElement('button');use.id='storyUse';use.textContent='HO
 const caption=document.createElement('div');caption.id='sceneCaption';caption.style.display='none';document.body.appendChild(caption);
 const skip=document.createElement('button');skip.id='sceneSkip';skip.textContent='SKIP SCENE → BOSS FIGHT';skip.style.display='none';skip.onclick=()=>finishScene();document.body.appendChild(skip);
 let held=false,hold=0,currentRole='board',currentContract=null;
-const jokes=["I made reservations for dinner. The zombies made reservations for me.","Houston traffic is so slow, a zombie asked me if my car was a food truck.","Bonnie told me my trade-in had character. Turns out the character was still in the trunk.","Jojo says her gumbo wakes the dead. I told her to stop offering free refills."];
+const jokes=["I made reservations for dinner. The zombies made reservations for me.","Houston traffic is so slow, a zombie asked me if my car was a food truck.","Colette told me my trade-in had character. Turns out the character was still in the trunk.","Jojo says her gumbo wakes the dead. I told her to stop offering free refills."];
 function stopSpeech(){if(usedSpeech&&window.speechSynthesis)speechSynthesis.cancel();usedSpeech=false;}
 function speak(text){if(!speechOn||soundMode===2||!window.speechSynthesis)return;stopSpeech();const u=new SpeechSynthesisUtterance(text);u.rate=.95;u.volume=.75;speechSynthesis.speak(u);usedSpeech=true;}
 function close(){panel.style.display='none';if(state==='shop')state='play';held=false;}
-function image(role){return assets[role]?'<img src="'+assets[role]+'" alt="'+role+' character reference">':'';}
+function image(role){return assets[role]?'<img src="'+assets[role]+'" alt="'+(role==='bonnie'?'colette':role)+' character reference">':'';}
 function btn(a,text){return '<button data-story="'+a+'">'+text+'</button>';}
 function open(role){if(!player||player.dead||cut)return;currentRole=role;state='shop';mouse.down=false;for(const k in keys)keys[k]=false;document.exitPointerLock?.();
- let h=image(role)+'<h2>'+({jojo:'Chief Jojo · Major Cajun',alex:'Alex · AK Gun Plus',bonnie:'Bonnie De Vette',damion:'Damion · Bayou Laugh Theater',board:'City Stories',dayshawn:'Dayshawn · Elevated Melanin'}[role])+'</h2>';
+ let h=image(role)+'<h2>'+({jojo:'Chief Jojo · Major Cajun',alex:'Alex · AK Gun Plus',bonnie:'Colette Fontenot',damion:'Damion · Bayou Laugh Theater',board:'City Stories',dayshawn:'Dayshawn · Elevated Melanin'}[role])+'</h2>';
  if(role==='board')h+='<p>Meet each owner inside their business. Follow the gold story marker; these side stories do not advance Ronniebaby’s campaign. All prices use earned game cash.</p>'+['jojo','alex','bonnie','damion','felicia','dayshawn','sheldon'].map(r=>btn('gps:'+r,'MAP · '+({jojo:'MAJOR CAJUN',alex:'AK GUN PLUS',bonnie:'SLAB MOTORS',damion:'LAUGH THEATER',felicia:'FELICIA’S SNOWBALL TRAILER',dayshawn:'ELEVATED MELANIN',sheldon:'SHELDON’S THREADS'}[r]))).join('');
  if(role==='jojo')h+=btn('audio',speechOn?'DISABLE GENERIC DIALOGUE AUDIO':'ENABLE GENERIC DIALOGUE AUDIO')+'<p>“My zombie gumbo will turn this city human again. Bring rice from the farmers market, pork from the farm, shrimp from Natchez, fresh alligator meat, and Ronniebaby’s roux. Then catch me a university zombie. Don’t kill that one!”</p><p>Recipe: '+save.ingredients.join(', ')+'</p>'+btn('gumbo',save.gumbo==='done'?'REPLAY GUMBO STORY':save.gumbo==='intro'?'ACCEPT · ZOMBIE GUMBO':'CONTINUE · '+save.gumbo.toUpperCase());
  if(role==='alex')h+='<p>Field-test my exclusive weapons. Rentals last 30 real seconds, including time in menus. Trials supply a free temporary weapon; no real money is charged.</p>'+Object.entries(C.RENTALS).map(([k,r])=>btn('rent:'+k,r.name+' · $'+r.price+' / 30 SEC')).join('')+btn('stock','STANDARD WEAPONS / AMMO')+btn('waves','FIELD TRIAL · SURVIVE 5 WAVES')+btn('specimens','RESEARCH · CAPTURE 3 FARM ANIMALS + 3 BOSSES');
@@ -15214,7 +15214,7 @@ function setGumboTarget(){const a=active;if(!a)return;
  else if(save.gumbo==='escort'){a.target=approach(sites.jojo);a.label='Escort your captured zombie to Major Cajun (vehicle transport allowed)';}
 }
 function spawnGroup(p,n,brute=false){const out=[];for(let i=0;i<n;i++){let z=null;for(let attempt=0;attempt<12&&!z;attempt++){const at=streetPoint(p.x,p.y,85,220+attempt*16);z=spawnZombieAt(at.x,at.y,brute?'brute':i%3===0?'runner':'walker');}if(z){z.alert=true;z.storyEncounter=true;out.push(z);}}return out;}
-function newRecovery(){const a=active,type=['sedan','sports','slab'][a.index],loc=streetPoint(sites.jojo.doorX,sites.jojo.doorY,400+a.index*200,1200);const c=makeCar(loc.x,loc.y,0,type);c.storyRecovery=true;c.ai=null;cars.push(c);a.car=c;a.target=c;a.label='Recover the marked '+c.spec.name+' · drive THIS vehicle to Bonnie';a.entities=spawnGroup(loc,4);}
+function newRecovery(){const a=active,type=['sedan','sports','slab'][a.index],loc=streetPoint(sites.jojo.doorX,sites.jojo.doorY,400+a.index*200,1200);const c=makeCar(loc.x,loc.y,0,type);c.storyRecovery=true;c.ai=null;cars.push(c);a.car=c;a.target=c;a.label='Recover the marked '+c.spec.name+' · drive THIS vehicle to Colette';a.entities=spawnGroup(loc,4);}
 function rent(id,free=false){if(mpRole)return toast('EXCLUSIVE WEAPONS ARE SOLO-ONLY');const r=C.rent(free?1e9:cash,id,Date.now());if(!r)return toast('NOT ENOUGH IN-GAME CASH');endRental();if(!free){cash=r.balance;window.level29Save?.save();}rental={...r,previous:curW};selectW('m240');close();toast(C.RENTALS[id].name+' ACTIVE · 30 SECONDS');}
 function endRental(){for(const m of Object.values(rentalModels))m.visible=false;if(!rental)return;const w=rental.previous;rental=null;if(hasW(w))selectW(w);}
 function cancel(){document.body.classList.remove('story-cutscene');for(const a of level29CityLife.animals){a.storyCaptured=false;a.g.visible=true;}if(cut){cut=null;state='play';caption.style.display=skip.style.display='none';}stopSpeech();endRental();if(active){for(const z of active.entities||[])if(z.alive){z.alive=false;}if(active.car){active.car.storyRecovery=false;}if(active.kind==='gumbo'&&['escort','cinematic','boss'].includes(save.gumbo))save.gumbo='capture';}active=null;escort?.parent?.remove(escort);escort=null;actorRoot?.parent?.remove(actorRoot);actorRoot=null;hold=0;persist();}
@@ -15225,7 +15225,7 @@ panel.onclick=e=>{const action=e.target.closest('[data-story]')?.dataset.story;i
  if(action.startsWith('contract:')){const id=action.slice(9),c=level29BusinessContracts.definition(id);if(!c||!nearRole(c.owner))return toast('MEET '+(c?.owner||'THE OWNER').toUpperCase()+' INSIDE FIRST');currentContract=id;return start('contract');}
  if(action==='dispensary-shop'){close();return level29Downtown.spots().find(s=>s.label.includes('ELEVATED MELANIN'))?.act();}
  if(action==='stock'){close();return openShop();}
- if(action==='sales'){close();return level29Downtown.spots().find(s=>s.label.includes('BONNIE'))?.act();}
+ if(action==='sales'){close();return level29Downtown.spots().find(s=>s.label.includes('COLETTE'))?.act();}
  if(action.startsWith('rent:')){if(active)return toast('FINISH YOUR TRIAL BEFORE RENTING');return rent(action.split(':')[1]);}if(action==='gumbo'&&active?.kind==='gumbo'){close();return;}start(action==='gumbo'?'gumbo':action);
 };
 function startScene(){document.body.classList.add('story-cutscene');hud.style.display=use.style.display='none';escort?.parent?.remove(escort);escort=null;close();save.gumbo='cinematic';persist();state='pause';held=false;mouse.down=false;for(const k in keys)keys[k]=false;rbStopVoice();stopSpeech();
@@ -15275,7 +15275,7 @@ function interact(){if(!active){const r=['jojo','alex','damion','bonnie','daysha
   else if(a.phase==='report')success(5000,'ALEX RESEARCH COMPLETE');
  }
  if(a.kind==='cars'){
-  if(player.car!==a.car)return toast('RETURN THE EXACT MARKED VEHICLE');if(a.car.hp<a.car.maxHp*.25)return toast('REPAIR THE RECOVERY CAR FIRST');exitCar(true);a.car.gone=true;cars=cars.filter(c=>c!==a.car);if(++a.index<3)newRecovery();else success(4800,'BONNIE RECOVERIES COMPLETE');
+  if(player.car!==a.car)return toast('RETURN THE EXACT MARKED VEHICLE');if(a.car.hp<a.car.maxHp*.25)return toast('REPAIR THE RECOVERY CAR FIRST');exitCar(true);a.car.gone=true;cars=cars.filter(c=>c!==a.car);if(++a.index<3)newRecovery();else success(4800,'SLAB MOTORS RECOVERIES COMPLETE');
  }
 }
 function spawnResearchBoss(){const a=active,v=[level29Downtown.lots.university.venue,city.venues.find(v=>v.id==='police'),sites.alex][a.index],at=streetPoint(v.doorX,v.doorY,150,350);a.entities=spawnGroup(at,1,true);if(!a.entities.length)return cancel();const z=a.entities[0];z.hp=z.maxHp=90+a.index*30;level29BossDefense.enhance(z);z.storyCapturable=true;z.storyScale=2+a.index*.25;a.captureHP=z.hp*.35;a.target=z;a.phase='bossCapture';a.label='Weaken and capture research boss '+(a.index+1)+'/3 · HOLD near it below 35% HP';}
@@ -15283,7 +15283,7 @@ function contractNext(){const a=active,c=level29BusinessContracts.definition(a.c
  if(id==='farm')p={...city.farmEntrance};else{const v=id==='bonnie'?level29Downtown.lots.dealer.venue:sites[id]||city.venues.filter(v=>v.id===id&&!v.storyRole)[(a.index+Math.floor(save.contractWins?.[a.contract]||0))%Math.max(1,city.venues.filter(v=>v.id===id&&!v.storyRole).length)];p=approach(v);}
  a.target=p;a.label=c.labels[a.index]+' · '+(a.index+1)+'/'+c.stops.length;a.entities=[];a.spawned=false;a.venueMarker=p;
 }
-function updateActive(){const a=active;if(!a)return;for(const z of a.entities||[])if(z.storyCapturable&&z.alive&&z.hp<=a.captureHP){z.stun=5;z.speed=.15;}if(a.localCity!==city||player.dead){cancel();return;}if(a.car?.dead||a.car?.gone&&a.phase==='recover'){toast('RECOVERY LOST · TALK TO BONNIE TO RETRY');cancel();return;}
+function updateActive(){const a=active;if(!a)return;for(const z of a.entities||[])if(z.storyCapturable&&z.alive&&z.hp<=a.captureHP){z.stun=5;z.speed=.15;}if(a.localCity!==city||player.dead){cancel();return;}if(a.car?.dead||a.car?.gone&&a.phase==='recover'){toast('RECOVERY LOST · TALK TO COLETTE TO RETRY');cancel();return;}
  if(a.kind==='contract'){const c=level29BusinessContracts.definition(a.contract),n=c.counts[a.index];if(!a.spawned&&n&&dist(player.x,player.y,a.target.x,a.target.y)<400){a.entities=spawnGroup(a.target,n,c.bosses);if(a.entities.length){a.spawned=true;if(c.bosses){const z=a.entities[0];z.hp=z.maxHp=120+a.index*45;level29BossDefense.enhance(z);z.storyBoss=true;z.storyScale=2.2+a.index*.2;z.speed=1.1+a.index*.1;}}}if(n&&!a.spawned){hold=0;return;}if(a.spawned&&a.entities.some(z=>z.alive))a.label=c.labels[a.index]+' · '+a.entities.filter(z=>z.alive).length+' THREATS';else a.label=c.labels[a.index]+' · HOLD TO COLLECT / CONFIRM';}
  if(a.kind==='gumbo'){
   if(a.phase==='ingredients'&&a.item==='alligator'){const g=level29Life.gators.find(g=>!g.dead);if(g)a.target=g;}
@@ -15296,7 +15296,7 @@ function updateActive(){const a=active;if(!a)return;for(const z of a.entities||[
  if(a.kind==='waves'&&a.phase==='wave'&&!a.entities.length){a.entities=spawnGroup(a.target,3+a.wave,a.wave===5);return;}
  if(a.kind==='waves'&&a.phase==='wave'&&!a.entities.some(z=>z.alive)){if(a.wave===5)return success(4200,'ALEX FIVE-WAVE TRIAL COMPLETE');a.wave++;a.entities=spawnGroup(a.target,3+a.wave,a.wave===5);rent(a.wave%2?'arc':'slug',true);a.label='Survive weapon trial wave '+a.wave+'/5';}
  if(a.kind==='specimens'&&a.phase==='bossCapture'&&!a.entities[0]?.alive){toast('BOSS KILLED · CAPTURE REQUIRES A LIVE SPECIMEN');spawnResearchBoss();}
- if(a.kind==='cars'){if(player.car===a.car){a.target=approach(level29Downtown.lots.dealer.venue);a.label='Deliver '+a.car.spec.name+' intact to Bonnie · HOLD at marked lot';}else{a.target=a.car;a.label='Steal the marked '+a.car.spec.name+' for Bonnie';}}
+ if(a.kind==='cars'){if(player.car===a.car){a.target=approach(level29Downtown.lots.dealer.venue);a.label='Deliver '+a.car.spec.name+' intact to Colette · HOLD at marked lot';}else{a.target=a.car;a.label='Steal the marked '+a.car.spec.name+' for Colette';}}
  if(held&&actionable()){if(++hold>=60){hold=0;held=false;interact();}}else hold=0;
 }
 const oldUpdate=update;update=function(){if(rental&&Date.now()>=rental.expires){endRental();toast('ALEX RENTAL ENDED · ORIGINAL WEAPON RESTORED');}if(cut){sceneTick();return;}

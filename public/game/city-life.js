@@ -1,7 +1,7 @@
 'use strict';
 (function(){
 const TYPES=[
- {id:'showroom',name:'BONNIE DE VETTE MOTORS',short:'SHOWROOM',letter:'V',col:'#ebc17a'},
+ {id:'showroom',name:'SLAB MOTORS',short:'SHOWROOM',letter:'V',col:'#ebc17a'},
  {id:'nightclub',name:'THE VELVET JESTER',short:'DANCE CLUB',letter:'D',col:'#b487db'},
  {id:'casino',name:'BOOMCITY CASINO',short:'CASINO',letter:'C',col:'#e9b75c'},
  {id:'terminal',name:'AIR TERMINAL',short:'AIR TERMINAL',letter:'T',col:'#a3c6d5'},
@@ -115,7 +115,7 @@ buildVenue=function(v){
  }else if(v.id==='retail'){
   for(const x of [b.x+10,b.x+b.w-10])for(let y=8;y<30;y+=10){part(14,2,b.h-30,x,y,b.y+b.h/2,wood);for(let j=0;j<4;j++)part(3,5,3,x,y+3,b.y+20+j*9,mat(j%2?'#9f9d69':'#6b997e'));}
   part(32,10,12,b.x+b.w/2,5,b.y+16,wood);addSign(g,'ACCESSORIES · LOCAL GOODS',90,7,b.x+b.w/2,32,b.y+4,v.col);
- }else if(v.id==='showroom'){addSign(g,'BONNIE DE VETTE · ENTRANCE',Math.min(100,b.w-12),7,v.doorX,38,v.doorY+2,v.col);part(40,12,12,b.x+35,6,b.y+12,wood);part(12,8,1,b.x+35,16,b.y+12,dark);addSign(g,'BONNIE · VEHICLE SALES',80,8,b.x+64,34,b.y+4,v.col);}
+ }else if(v.id==='showroom'){addSign(g,'SLAB MOTORS · ENTRANCE',Math.min(100,b.w-12),7,v.doorX,38,v.doorY+2,v.col);part(40,12,12,b.x+35,6,b.y+12,wood);part(12,8,1,b.x+35,16,b.y+12,dark);addSign(g,'COLETTE · VEHICLE SALES',80,8,b.x+64,34,b.y+4,v.col);}
  else if(v.id==='studio'){for(let i=0;i<3;i++){part(16,20,8,b.x+20+i*30,10,b.y+20,dark);part(3,28,3,b.x+20+i*30,14,b.y+35,gold);}addSign(g,'SOUNDSTAGE · GOLDEN HILLS',130,10,b.x+b.w/2,34,b.y+4,v.col);}
  else {for(const side of [-1,1]){part(25,10,20,b.x+b.w/2+side*30,5,b.y+24,wood);part(12,7,10,b.x+b.w/2+side*30,3.5,b.y+43,dark);}addSign(g,'COFFEE · FRESH FOOD',100,9,b.x+b.w/2,32,b.y+4,v.col);}
 };
@@ -181,7 +181,7 @@ update=function(){tick.apply(this,arguments);if(state!=='play'||!city||!player)r
 };
 let farmCooldown=0;
 const service=serviceVenue;
-serviceVenue=function(){if(city?.farm&&!player.car){const r=city.farm;if(player.x>r.x&&player.x<r.x+r.w&&player.y>r.y&&player.y<r.y+r.h){if(frame<farmCooldown)return toast('ANIMALS ARE FED · RETURN LATER');if(cash<20)return toast('FEED COSTS $20');cash-=20;farmCooldown=frame+3600;player.hp=Math.min(player.maxHp,player.hp+15);toast('FARM ANIMALS FED · FRESH PRODUCE +15 HEALTH');return;}}const v=nearStation();if(v&&['showroom','nightclub','casino'].includes(v.id)){const s=level29Downtown.spots().filter(s=>dist(player.x,player.y,s.x,s.y)<42).sort((a,b)=>dist(player.x,player.y,a.x,a.y)-dist(player.x,player.y,b.x,b.y))[0];if(s)return s.act();return toast('APPROACH BONNIE, THE DANCE FLOOR OR A CASINO TABLE');}if(v?.id==='studio'){if(cash<100)return toast('STUDIO TOUR COSTS $100');cash-=100;toast('GOLDEN HILLS · SOUNDSTAGE TOUR COMPLETE');return;}if(v?.id==='cafe'){if(cash<25)return toast('MEAL COSTS $25');cash-=25;player.hp=Math.min(player.maxHp,player.hp+20);toast('LOCAL CAFE · +20 HEALTH');return;}return service.apply(this,arguments);};
+serviceVenue=function(){if(city?.farm&&!player.car){const r=city.farm;if(player.x>r.x&&player.x<r.x+r.w&&player.y>r.y&&player.y<r.y+r.h){if(frame<farmCooldown)return toast('ANIMALS ARE FED · RETURN LATER');if(cash<20)return toast('FEED COSTS $20');cash-=20;farmCooldown=frame+3600;player.hp=Math.min(player.maxHp,player.hp+15);toast('FARM ANIMALS FED · FRESH PRODUCE +15 HEALTH');return;}}const v=nearStation();if(v&&['showroom','nightclub','casino'].includes(v.id)){const s=level29Downtown.spots().filter(s=>dist(player.x,player.y,s.x,s.y)<42).sort((a,b)=>dist(player.x,player.y,a.x,a.y)-dist(player.x,player.y,b.x,b.y))[0];if(s)return s.act();return toast('APPROACH COLETTE, THE DANCE FLOOR OR A CASINO TABLE');}if(v?.id==='studio'){if(cash<100)return toast('STUDIO TOUR COSTS $100');cash-=100;toast('GOLDEN HILLS · SOUNDSTAGE TOUR COMPLETE');return;}if(v?.id==='cafe'){if(cash<25)return toast('MEAL COSTS $25');cash-=25;player.hp=Math.min(player.maxHp,player.hp+20);toast('LOCAL CAFE · +20 HEALTH');return;}return service.apply(this,arguments);};
 // Successive mission briefings visit successive districts instead of always forcing the mansion.
 const start=placeMissionStart;
 placeMissionStart=function(){start.apply(this,arguments);if(!city?.world||!mission||missionIdx===0||mpRole==='client')return;

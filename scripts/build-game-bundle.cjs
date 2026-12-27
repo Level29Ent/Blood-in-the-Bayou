@@ -19,7 +19,8 @@ if (fs.existsSync(shopkeeperPath)) {
   const installed = [];
   for (const id of Object.keys(SHOPKEEPERS)) {
     for (const slot of Object.values(slotsFor(id))) {
-      for (const file of [slot.mp3, slot.wav]) {
+      for (const file of [slot.mp3, slot.wav, slot.altMp3, slot.altWav]) {
+        if (!file) continue;
         if (fs.existsSync(path.join(gameDir, file))) installed.push(file);
       }
     }

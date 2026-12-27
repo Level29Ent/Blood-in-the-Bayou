@@ -46,7 +46,7 @@
     },
     {
       id: 'tylan-johnson',
-      name: 'Tylan Johnson',
+      name: 'Marcel Broussard',
       file: 'models/characters/tylan-johnson-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Opening Block Scout · Natchez Streetfront',
@@ -58,7 +58,7 @@
     },
     {
       id: 'sylus-zawicki',
-      name: 'Sylus Zawicki',
+      name: 'Leon Guidry',
       file: 'models/characters/sylus-zawicki-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Bayou Plaza Quartermaster · Market Promenade',
@@ -70,7 +70,7 @@
     },
     {
       id: 'jhanet-wilson',
-      name: 'Jhanet Wilson',
+      name: 'Odette Baptiste',
       file: 'models/characters/jhanet-wilson-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Riverfront Survivor · Quarantine Medic',
@@ -82,7 +82,7 @@
     },
     {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
       file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Bayou Arsenal Gun Store Cashier',
@@ -94,10 +94,10 @@
     },
     {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
+      name: 'Clara Beaumont',
       file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
       rigged: true,
-      role: 'Flower Shop Owner',
+      role: 'Flower Shop Owner · Bayou Blooms',
       phase: 1.45,
       breathAmp: 0.014,
       swayAmp: 0.018,

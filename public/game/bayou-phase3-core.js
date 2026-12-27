@@ -11,8 +11,8 @@
       id: 'ch1',
       number: 'CHAPTER I',
       title: 'The Fog Over Natchez',
-      subtitle: 'Tylan Johnson holds the opening block as the mist creeps off the river.',
-      featuredCast: 'Tylan Johnson',
+      subtitle: 'Marcel Broussard holds the opening block as the mist creeps off the river.',
+      featuredCast: 'Marcel Broussard',
       castRole: 'Opening Block Scout · Natchez Streetfront',
       accent: '#f0c45a'
     },
@@ -20,8 +20,8 @@
       id: 'ch2',
       number: 'CHAPTER II',
       title: 'Market of Shadows',
-      subtitle: 'Sylus Zawicki guards the last clean rations along the Bayou Plaza Promenade.',
-      featuredCast: 'Sylus Zawicki',
+      subtitle: 'Leon Guidry guards the last clean rations along the Bayou Plaza Promenade.',
+      featuredCast: 'Leon Guidry',
       castRole: 'Bayou Plaza Quartermaster · Market Promenade',
       accent: '#e07a3c'
     },
@@ -29,8 +29,8 @@
       id: 'ch3',
       number: 'CHAPTER III',
       title: 'Last Light on the Riverfront',
-      subtitle: 'Jhanet Wilson tends the quarantine line while the lantern batteries run thin.',
-      featuredCast: 'Jhanet Wilson',
+      subtitle: 'Odette Baptiste tends the quarantine line while the lantern batteries run thin.',
+      featuredCast: 'Odette Baptiste',
       castRole: 'Riverfront Survivor · Quarantine Medic',
       accent: '#5ad1c4'
     },
@@ -38,8 +38,8 @@
       id: 'ch4',
       number: 'CHAPTER IV',
       title: 'Reckoning in the Mist',
-      subtitle: 'Tylan, Sylus, and Jhanet rally at the cabin before the bayou night peaks.',
-      featuredCast: 'Tylan Johnson · Sylus Zawicki · Jhanet Wilson',
+      subtitle: 'Marcel, Leon, and Odette rally at the cabin before the bayou night peaks.',
+      featuredCast: 'Marcel Broussard · Leon Guidry · Odette Baptiste',
       castRole: 'Full Bayou Cast · Safe Haven Finale',
       accent: '#e64545'
     }
@@ -117,7 +117,7 @@
       id: 'dawn_escape',
       title: 'Dawn Escape',
       tagline: 'The Riverboat Breaks the Fog',
-      summary: 'You rallied Tylan Johnson, Sylus Zawicki, and Jhanet Wilson, kept the cabin intact, and guided the survivors aboard the dawn riverboat out of the quarantine zone.',
+      summary: 'You rallied Marcel Broussard, Leon Guidry, and Odette Baptiste, kept the cabin intact, and guided the survivors aboard the dawn riverboat out of the quarantine zone.',
       badge: 'HEROIC ESCAPE',
       accent: '#f0c45a'
     },
@@ -140,12 +140,12 @@
   };
 
   const LORE_NOTES = [
-    { id: 'tylan_watch_log', chapter: 1, title: "Tylan's Natchez Watch Log", location: 'Natchez Streetfront', text: '03:14 AM — Fog rolled past the corner brick faster than any storm. Keep the lantern charged; the crawlers flinch when the beam hits full amber.' },
-    { id: 'sylus_plaza_ledger', chapter: 2, title: "Sylus's Plaza Ledger", location: 'Bayou Plaza Promenade', text: 'Three crates of dry scrap wood, two tins of bayou herbs, and four lantern cells left. Trade fair, board the windows before sundown.' },
-    { id: 'jhanet_field_notes', chapter: 3, title: "Jhanet's Quarantine Field Notes", location: 'Riverfront Square', text: 'Steeping local bayou sage with clean dressings slows the fever. Whoever finds this — stay away from standing water after midnight.' },
+    { id: 'tylan_watch_log', chapter: 1, title: "Marcel's Natchez Watch Log", location: 'Natchez Streetfront', text: '03:14 AM — Fog rolled past the corner brick faster than any storm. Keep the lantern charged; the crawlers flinch when the beam hits full amber.' },
+    { id: 'sylus_plaza_ledger', chapter: 2, title: "Leon's Plaza Ledger", location: 'Bayou Plaza Promenade', text: 'Three crates of dry scrap wood, two tins of bayou herbs, and four lantern cells left. Trade fair, board the windows before sundown.' },
+    { id: 'jhanet_field_notes', chapter: 3, title: "Odette's Quarantine Field Notes", location: 'Riverfront Square', text: 'Steeping local bayou sage with clean dressings slows the fever. Whoever finds this — stay away from standing water after midnight.' },
     { id: 'fog_line_broadcast', chapter: 1, title: 'The Fog Line Broadcast', location: 'Emergency Radio', text: 'Parish Emergency Channel 29: All roads west of the Marina are sealed until dawn. Seek elevated wooden shelter and maintain perimeter light.' },
     { id: 'sawmill_parish_map', chapter: 2, title: 'Old Sawmill Parish Map', location: 'Sawmill District', text: 'Hand-inked route marking dry planks, generator fuel caches, and a safe shortcut back to the riverboat landing.' },
-    { id: 'riverboat_manifest', chapter: 3, title: 'Riverboat Evacuation Manifest', location: 'Natchez Landing', text: 'Final boarding list reserves berths for Tylan Johnson, Sylus Zawicki, Jhanet Wilson, and any survivor signaling with a green flare.' },
+    { id: 'riverboat_manifest', chapter: 3, title: 'Riverboat Evacuation Manifest', location: 'Natchez Landing', text: 'Final boarding list reserves berths for Marcel Broussard, Leon Guidry, Odette Baptiste, and any survivor signaling with a green flare.' },
     { id: 'lantern_folklore', chapter: 4, title: 'The Bayou Lantern Folklore', location: 'Cabin Porch', text: 'Old parish hunters say the mist listens for footsteps in the dark, but brass lantern light holds the treeline back.' },
     { id: 'level29_signal', chapter: 4, title: 'Level 29 Emergency Signal', location: 'Roof Relay', text: 'Relay beacon locked on frequency 29.0 MHz — Houston HQ confirms extraction window opens at first light.' }
   ];
@@ -160,11 +160,11 @@
   ];
 
   const CAST_DOSSIERS = [
-    { id: 'tylan-johnson', name: 'Tylan Johnson', role: 'Opening Block Scout', landmark: 'Natchez Streetfront', bio: 'Sharp-eyed neighborhood lookout who tracks fog-line movement from the Natchez corner and shares scavenge routes.' },
-    { id: 'sylus-zawicki', name: 'Sylus Zawicki', role: 'Bayou Plaza Quartermaster', landmark: 'Market Promenade', bio: 'Resourceful supply runner who keeps the plaza stocked with scrap lumber, battery cells, and barricade hardware.' },
-    { id: 'jhanet-wilson', name: 'Jhanet Wilson', role: 'Quarantine Medic', landmark: 'Riverfront Square', bio: 'Calm under pressure at the riverfront triage line; teaches survivors how to craft potent Bayou Medkits.' },
-    { id: 'philip-federico', name: 'Philip Federico', role: 'Bayou Arsenal Gun Store Cashier', landmark: 'Bayou Arsenal', bio: 'Bayou Arsenal trader who equips survivors with shotguns, ammunition, heavy weapons, and body armor.' },
-    { id: 'stacy-stachovic', name: 'Stacy Stachovic', role: 'Flower Shop Owner', landmark: 'Downtown Flower Shop', bio: 'Downtown florist who sells herbal salves and health pickups and shares news about the city.' }
+    { id: 'tylan-johnson', name: 'Marcel Broussard', actor: 'Tylan Johnson', role: 'Opening Block Scout', landmark: 'Natchez Streetfront', bio: 'Sharp-eyed neighborhood lookout who tracks fog-line movement from the Natchez corner and shares scavenge routes.' },
+    { id: 'sylus-zawicki', name: 'Leon Guidry', actor: 'Sylus Zawicki', role: 'Bayou Plaza Quartermaster', landmark: 'Market Promenade', bio: 'Resourceful supply runner who keeps the plaza stocked with scrap lumber, battery cells, and barricade hardware.' },
+    { id: 'jhanet-wilson', name: 'Odette Baptiste', actor: 'Jhanet Wilson', role: 'Quarantine Medic', landmark: 'Riverfront Square', bio: 'Calm under pressure at the riverfront triage line; teaches survivors how to craft potent Bayou Medkits.' },
+    { id: 'philip-federico', name: 'Vince Moretti', actor: 'Philip Federico', role: 'Bayou Arsenal Gun Store Cashier', landmark: 'Bayou Arsenal', bio: 'Bayou Arsenal trader who equips survivors with shotguns, ammunition, heavy weapons, and body armor.' },
+    { id: 'stacy-stachovic', name: 'Clara Beaumont', actor: 'Stacy Stachovic', role: 'Flower Shop Owner', landmark: 'Bayou Blooms', bio: 'Downtown florist who sells herbal salves and health pickups and shares news about the city.' }
   ];
 
   const CROSS_PROMO_GAMES = [

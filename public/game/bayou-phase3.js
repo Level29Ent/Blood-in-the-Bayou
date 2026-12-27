@@ -492,7 +492,7 @@
     g.textAlign = 'center';
     g.fillStyle = '#cdd6dc';
     g.font = 'bold 22px monospace';
-    g.fillText('FEATURING TYLAN JOHNSON · SYLUS ZAWICKI · JHANET WILSON', 450, 1005);
+    g.fillText('FEATURING MARCEL BROUSSARD · LEON GUIDRY · ODETTE BAPTISTE', 450, 1005);
     g.fillStyle = '#f0c45a';
     g.font = 'bold 26px monospace';
     g.fillText('level29ent.com · Houston, TX', 450, 1055);
@@ -610,14 +610,14 @@
       let html =
         '<div class="l29p3-statbar">' +
           '<span class="l29p3-stat">Endings Unlocked: ' + p3.endingsUnlocked.length + ' / 3</span>' +
-          '<span class="l29p3-stat">Tylan: ' + (p3.alliesRescued['tylan-johnson'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
-          '<span class="l29p3-stat">Sylus: ' + (p3.alliesRescued['sylus-zawicki'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
-          '<span class="l29p3-stat">Jhanet: ' + (p3.alliesRescued['jhanet-wilson'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
+          '<span class="l29p3-stat">Marcel: ' + (p3.alliesRescued['tylan-johnson'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
+          '<span class="l29p3-stat">Leon: ' + (p3.alliesRescued['sylus-zawicki'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
+          '<span class="l29p3-stat">Odette: ' + (p3.alliesRescued['jhanet-wilson'] ? 'RALLIED' : 'IN FIELD') + '</span>' +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
-          '<button type="button" class="l29p3-btn secondary" data-ally="tylan-johnson">Rally Tylan Johnson</button>' +
-          '<button type="button" class="l29p3-btn secondary" data-ally="sylus-zawicki">Rally Sylus Zawicki</button>' +
-          '<button type="button" class="l29p3-btn secondary" data-ally="jhanet-wilson">Rally Jhanet Wilson</button>' +
+          '<button type="button" class="l29p3-btn secondary" data-ally="tylan-johnson">Rally Marcel Broussard</button>' +
+          '<button type="button" class="l29p3-btn secondary" data-ally="sylus-zawicki">Rally Leon Guidry</button>' +
+          '<button type="button" class="l29p3-btn secondary" data-ally="jhanet-wilson">Rally Odette Baptiste</button>' +
           '<button type="button" class="l29p3-btn" data-act="resolve-ending">Evaluate Story Ending</button>' +
         '</div>' +
         '<div class="l29p3-grid">';

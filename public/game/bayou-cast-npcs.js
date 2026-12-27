@@ -6,7 +6,7 @@
   const NPC_SPECS = [
     {
       id: 'tylan-johnson',
-      name: 'Tylan Johnson',
+      name: 'Marcel Broussard',
       landmark: 'Opening Block Corner (Natchez Streetfront)',
       file: 'models/characters/tylan-johnson-rigged-idle-mobile.glb',
       offsetX: 28,
@@ -22,7 +22,7 @@
     },
     {
       id: 'sylus-zawicki',
-      name: 'Sylus Zawicki',
+      name: 'Leon Guidry',
       landmark: 'Bayou Plaza Market Promenade',
       file: 'models/characters/sylus-zawicki-rigged-idle-mobile.glb',
       offsetX: -34,
@@ -38,7 +38,7 @@
     },
     {
       id: 'jhanet-wilson',
-      name: 'Jhanet Wilson',
+      name: 'Odette Baptiste',
       landmark: 'Riverfront Square Entrance',
       file: 'models/characters/jhanet-wilson-rigged-idle-mobile.glb',
       offsetX: 38,
@@ -54,7 +54,7 @@
     },
     {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
       landmark: 'Bayou Arsenal',
       file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
       offsetX: 0,
@@ -71,8 +71,8 @@
     },
     {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
-      landmark: 'Downtown Flower Shop',
+      name: 'Clara Beaumont',
+      landmark: 'Bayou Blooms',
       file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
       offsetX: -64,
       offsetZ: 48,

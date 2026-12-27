@@ -26,7 +26,7 @@ const LOTS=[
   {id:'airport',w:12,h:11,name:'INTERNATIONAL'},
   {id:'stadium',w:10,h:8,name:'JESTER STADIUM'},
   {id:'university',w:9,h:6,name:'BAYOU STATE UNIVERSITY'},
-  {id:'dealer',w:12,h:10,name:'BONNIE DE VETTE SLAB MOTORS'},
+  {id:'dealer',w:12,h:10,name:'SLAB MOTORS'},
   {id:'club',w:5,h:4,name:'THE VELVET JESTER'},
   {id:'dispensary',w:3,h:4,name:'ELEVATED MELANIN'},
   {id:'smoke',w:3,h:4,name:'CROWN SMOKE SHOP'},
@@ -389,7 +389,7 @@ function spots(){
     if(id==='airport'){add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.2)*T},'AIRPORT TERMINAL',()=>openPanel(airportPanel));add({x:(L.x0+(L.x1-L.x0+1)*.8)*T,y:(L.y0+4.6)*T},'BOMBER GUNNER RIDE · '+money(BOMBER_COST),()=>openPanel(airportPanel));}
     if(id==='stadium')add(L.door,'JESTER STADIUM · KICK FIELD GOALS',()=>openPanel(kickPanel()));
     if(id==='university')add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.5)*T},'BAYOU STATE UNIVERSITY · CLASS',()=>openPanel(quizPanel()));
-    if(id==='dealer')add(L.venue?.referenceBonnie?level29BonnieShowroom.plan(L.venue.b).bonnie:{x:(L.x0+2)*T,y:(L.y0+1.2)*T},'TALK TO BONNIE DE VETTE',()=>openPanel(bonniePanel));
+    if(id==='dealer')add(L.venue?.referenceBonnie?level29BonnieShowroom.plan(L.venue.b).bonnie:{x:(L.x0+2)*T,y:(L.y0+1.2)*T},'TALK TO COLETTE FONTENOT',()=>openPanel(bonniePanel));
     if(id==='club')add({x:(L.fb.x0+L.fb.x1+1)/2*T,y:(L.fb.y0+1.5)*T},'DANCE AT THE VELVET JESTER',()=>openPanel(clubPanel));
     if(id==='dispensary')add(L.door,'ELEVATED MELANIN',()=>openPanel(shopPanel('dispensary')));
     if(id==='smoke')add(L.door,'CROWN SMOKE SHOP',()=>openPanel(shopPanel('smoke')));
@@ -596,7 +596,7 @@ function shopPanel(id){const S=SHOPS[id];let m='';return{
 const airportPanel={render(){return '<div class="eb">International</div><h2>Airport terminal</h2>'+wallet()+
   '<div class="grid"><div class="card"><b>Jester One</b><p>Purple and gold jet with the Level 29 logo on the tail. Always flying over the city.</p></div><div class="card"><b>Jester Two</b><p>Parked on the apron for display.</p></div><div class="card"><b>B-29 Jester Bomber</b><p>Ride the .50 cal gunner seat for 29 seconds and shoot zombies from the sky. $15 bounty per kill.</p><button class="g" data-a="bomb" '+(cash<BOMBER_COST?'disabled':'')+'>Fly · '+money(BOMBER_COST)+'</button></div></div>'+
   '<p style="color:#a89fb0">Move the mouse, drag the view, or use the right stick to aim the center crosshair. Hold the mouse button, Space, FIRE, or RT to shoot. Hits require a visible zombie under the crosshair; buildings block shots. You can\'t be hurt while you\'re in the air.</p>';},act(a){if(a==='bomb')startBomber();}};
-const bonniePanel={render(){const L=lots.dealer;return '<div class="eb">Owner · in-game cash</div><h2>Bonnie De Vette</h2><button data-a=story>RECOVERY MISSIONS · TALK TO BONNIE</button>'+wallet()+'<p>Welcome to Slab Motors. Choose your ride; I will deliver it to the front lot.</p><div class="grid">'+(L?.inventory||[]).map((r,i)=>'<div class="card"><b>'+CAR_SPECS[r.type].name+'</b><p>'+money(r.price)+'</p><button data-a="vehicle" data-v="'+i+'" '+(cash<r.price?'disabled':'')+'>PURCHASE</button></div>').join('')+'</div><p>Owned vehicles are stored in your local garage.</p>'+((window.level29OpenWorld?.save.dealerGarage)||[]).map((r,i)=>'<button data-a=recall data-v='+i+'>DELIVER OWNED '+CAR_SPECS[r.type].name+'</button>').join('');},act(a,v){
+const bonniePanel={render(){const L=lots.dealer;return '<div class="eb">Owner · in-game cash</div><h2>Colette Fontenot</h2><button data-a=story>RECOVERY MISSIONS · TALK TO COLETTE</button>'+wallet()+'<p>Welcome to Slab Motors. Choose your ride; I will deliver it to the front lot.</p><div class="grid">'+(L?.inventory||[]).map((r,i)=>'<div class="card"><b>'+CAR_SPECS[r.type].name+'</b><p>'+money(r.price)+'</p><button data-a="vehicle" data-v="'+i+'" '+(cash<r.price?'disabled':'')+'>PURCHASE</button></div>').join('')+'</div><p>Owned vehicles are stored in your local garage.</p>'+((window.level29OpenWorld?.save.dealerGarage)||[]).map((r,i)=>'<button data-a=recall data-v='+i+'>DELIVER OWNED '+CAR_SPECS[r.type].name+'</button>').join('');},act(a,v){
  if(!lots.dealer?.venue||!insideVenue(lots.dealer.venue,player))return;
  if(a==='story'){closePanel();return window.level29CityStories?.open('bonnie');}
  if(a==='recall'){const rec=window.level29OpenWorld?.save.dealerGarage?.[+v];if(!rec||!CAR_SPECS[rec.type])return;if(cars.some(c=>c.dealerSlot===+v&&!c.dead&&!c.gone))return toast('YOUR VEHICLE IS ALREADY IN THE CITY · V ON MAP');const L=lots.dealer,x=(L.x0+2)*T,y=(L.y1+1)*T;if(cars.some(c=>!c.dead&&dist(x,y,c.x,c.y)<70))return toast('CLEAR THE DELIVERY BAY FIRST');const c=makeCar(x,y,0,rec.type);c.col=rec.col;c.dealerOwned=true;c.dealerSlot=+v;cars.push(c);return toast('OWNED VEHICLE DELIVERED');}

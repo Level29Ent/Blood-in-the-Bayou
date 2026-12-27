@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
 const game=path.join(root,'public/game');
 const S=require('../public/game/bayou-shopkeepers.js');
 
-test('Philip and Stacy have mobile rigged models with intact Mixamo idle animations',()=>{
+test('Bayou Arsenal cashier and flower shop owner have mobile rigged models with intact Mixamo idle animations',()=>{
  for(const id of ['philip-federico','stacy-stachovic']){
   const b=fs.readFileSync(path.join(game,'models/characters',id+'-rigged-idle-mobile.glb'));
   assert.equal(b.toString('ascii',0,4),'glTF');
@@ -84,4 +84,36 @@ test('web entry and bundled game both load the shopkeeper integration',()=>{
  assert.ok(bundled.includes('window.level29Shopkeepers'));
  assert.ok(bundled.includes('philip-federico-rigged-idle-mobile.glb'));
  assert.ok(bundled.includes('stacy-stachovic-rigged-idle-mobile.glb'));
+});
+
+test('shopkeepers use fictional in-game names and keep actor names for credits only',()=>{
+ const core=require('../public/game/bayou-phase3-core.js');
+ const expected={'philip-federico':['Vince Moretti','Philip Federico','Bayou Arsenal'],'stacy-stachovic':['Clara Beaumont','Stacy Stachovic','Bayou Blooms']};
+ for(const [id,[name,actor,landmark]] of Object.entries(expected)){
+  const n=S.SHOPKEEPERS[id];
+  assert.equal(n.name,name);assert.equal(n.actor,actor);assert.equal(n.landmark,landmark);
+  const d=core.CAST_DOSSIERS.find(c=>c.id===id);
+  assert.equal(d.name,name);assert.equal(d.actor,actor);assert.equal(d.landmark,landmark);
+  for(const v of Object.values(n.voice)) assert.doesNotMatch(v,/\b(Philip|Stacy|Federico|Stachovic)\b/);
+ }
+ const source=fs.readFileSync(path.join(game,'bayou-shopkeepers.js'),'utf8');
+ assert.ok(source.includes("'BAYOU BLOOMS'"));
+ assert.ok(!/STACY.S FLOWER SHOP/i.test(source));
+ assert.ok(source.includes("'TALK TO VINCE MORETTI'"));
+ assert.ok(source.includes('Voiced / Likeness by '));
+});
+
+test('voice slots keep documented actor-slug filenames and add character-slug fallbacks',()=>{
+ const p=S.slotsFor('philip-federico').greet;
+ assert.equal(p.mp3,'business-vo/philip_federico_greet.mp3');
+ assert.equal(p.altMp3,'business-vo/vince_moretti_greet.mp3');
+ assert.equal(p.altWav,'business-vo/vince_moretti_greet.wav');
+ const c=S.slotsFor('stacy-stachovic').first_greet;
+ assert.equal(c.wav,'business-vo/stacy_stachovic_first_greet.wav');
+ assert.equal(c.altMp3,'business-vo/clara_beaumont_first_greet.mp3');
+ const doc=fs.readFileSync(path.join(root,'docs/bayou-shopkeepers.md'),'utf8');
+ for(const f of ['philip_federico_greet.mp3','stacy_stachovic_first_greet.mp3','vince_moretti_greet.mp3','clara_beaumont_first_greet.mp3']) assert.ok(doc.includes(f),f);
+ const subtitles=doc.split('\n').filter(l=>l.startsWith('| ')&&l.includes('.mp3')).map(l=>l.split('|')[4]||'');
+ assert.equal(subtitles.length,16);
+ for(const line of subtitles) assert.doesNotMatch(line,/\b(Philip|Stacy)\b/);
 });

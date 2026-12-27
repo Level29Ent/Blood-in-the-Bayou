@@ -171,9 +171,20 @@ test('Phase 3: Lore Notes, Bayou Bestiary, Chapter Intros, and Cross-Promo Hub h
     endings: Core.ENDINGS,
     promo: Core.CROSS_PROMO_GAMES
   });
-  assert.ok(serialized.includes('Tylan Johnson'));
-  assert.ok(serialized.includes('Sylus Zawicki'));
-  assert.ok(serialized.includes('Jhanet Wilson'));
+  // Gameplay text uses fictional character names; actor names live only in the credits mapping.
+  for (const fictional of ['Marcel Broussard', 'Leon Guidry', 'Odette Baptiste', 'Vince Moretti', 'Clara Beaumont']) {
+    assert.ok(serialized.includes(fictional), fictional);
+  }
+  const gameplayText = JSON.stringify({
+    chapters: Core.CHAPTER_INTROS,
+    lore: Core.LORE_NOTES,
+    endings: Core.ENDINGS,
+    cast: Core.CAST_DOSSIERS.map(({ actor, ...rest }) => rest)
+  });
+  for (const actor of ['Tylan Johnson', 'Sylus Zawicki', 'Jhanet Wilson', 'Philip Federico', 'Stacy Stachovic']) {
+    assert.equal(gameplayText.includes(actor), false, actor);
+  }
+  assert.deepEqual(Core.CAST_DOSSIERS.map(c => c.actor), ['Tylan Johnson', 'Sylus Zawicki', 'Jhanet Wilson', 'Philip Federico', 'Stacy Stachovic']);
   assert.equal(/eriks+reynolds|pauls+d.?s*edwards/i.test(serialized), false);
 
   // Verify all 6 required Cross-Promo titles

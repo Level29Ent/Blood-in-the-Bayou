@@ -3,12 +3,14 @@
   const SHOPKEEPERS = {
     'philip-federico': {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
+      actor: 'Philip Federico',
+      characterPrefix: 'vince_moretti',
       role: 'Bayou Arsenal Gun Store Cashier',
       landmark: 'Bayou Arsenal',
       prefix: 'philip_federico',
       voice: {
-        greet: 'Welcome to Bayou Arsenal. I am Philip. Tell me what you are up against, and I will get you properly equipped.',
+        greet: 'Welcome to Bayou Arsenal. I am Vince. Tell me what you are up against, and I will get you properly equipped.',
         pitch_shotgun: 'For a crowd up close, take this shotgun. Nine pellets in every shot will clear you some room Downtown.',
         pitch_heavy: 'Need heavier gear? I have Armor-Piercing Rounds, Molotovs, and an RPG for the big ones. Add Body Armor before you head out.',
         idle: 'Take your time and look over the counter. Good gear is worth choosing carefully.',
@@ -20,15 +22,17 @@
     },
     'stacy-stachovic': {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
+      name: 'Clara Beaumont',
+      actor: 'Stacy Stachovic',
+      characterPrefix: 'clara_beaumont',
       role: 'Flower Shop Owner',
-      landmark: 'Downtown Flower Shop',
+      landmark: 'Bayou Blooms',
       prefix: 'stacy_stachovic',
       voice: {
-        first_greet: 'Hello, welcome in! I am Stacy. Come on in and enjoy a little color among the flowers.',
+        first_greet: 'Hello, welcome in! I am Clara. Come on in and enjoy a little color among the flowers.',
         repeat_greet: 'Good to see you again! What can I get for you today?',
         shop_pitch: 'I make herbal salves from the plants I grow here. I also have health pickups and first-aid kits if you need to patch yourself up.',
-        local_intel: 'Bayou Community Hospital is a good place to recover. Folks at the Marina and Steamboat Dock share news from Golden Hills, and Philip at Bayou Arsenal can supply you before you head toward BoomCity Casino.',
+        local_intel: 'Bayou Community Hospital is a good place to recover. Folks at the Marina and Steamboat Dock share news from Golden Hills, and Vince at Bayou Arsenal can supply you before you head toward BoomCity Casino.',
         purchase: 'There you go. Keep that close, and take good care of yourself.',
         no_cash: 'I am sorry, that is not quite enough. Rest up at the Primary Safehouse and come back when you can.',
         idle: 'Even on a hard day, a few fresh flowers can make Downtown feel like home.',
@@ -43,7 +47,8 @@
     const out = {};
     for (const [slot, text] of Object.entries(npc.voice)) {
       const base = 'business-vo/' + npc.prefix + '_' + slot;
-      out[slot] = { slot, text, mp3: base + '.mp3', wav: base + '.wav' };
+      const alt = 'business-vo/' + (npc.characterPrefix || npc.prefix) + '_' + slot;
+      out[slot] = { slot, text, mp3: base + '.mp3', wav: base + '.wav', altMp3: alt + '.mp3', altWav: alt + '.wav' };
     }
     return out;
   }
@@ -295,7 +300,7 @@
     c.fillStyle = n.id === 'stacy-stachovic' ? '#293d2c' : '#30251b'; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = '#c6a56d'; c.lineWidth = 5; c.strokeRect(4, 4, 504, 120);
     c.fillStyle = '#f5e7c8'; c.textAlign = 'center'; c.font = 'bold 43px Georgia, serif';
-    c.fillText(n.id === 'stacy-stachovic' ? 'STACY’S FLOWER SHOP' : 'BAYOU ARSENAL', 256, 57, 460);
+    c.fillText(n.id === 'stacy-stachovic' ? 'BAYOU BLOOMS' : 'BAYOU ARSENAL', 256, 57, 460);
     c.font = '28px Georgia, serif'; c.fillText(n.name, 256, 99);
     const tex = new THREE.CanvasTexture(canvas);
     if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
@@ -331,13 +336,16 @@
       currentAudio = null;
     }
   }
+  // Documented actor-slug filenames first, then fictional character-slug fallbacks.
+  function recordingCandidates(s) {
+    return [s.mp3, s.wav, s.altMp3, s.altWav].filter((f, i, all) => f && all.indexOf(f) === i);
+  }
   function resolveRecording(id, slot) {
     const s = slotsFor(id)[slot];
     if (!s) return null;
     const key = id + ':' + slot;
     if (overrides.has(key)) return overrides.get(key);
-    if (recordings.has(s.mp3)) return s.mp3;
-    if (recordings.has(s.wav)) return s.wav;
+    for (const f of recordingCandidates(s)) if (recordings.has(f)) return f;
     return null;
   }
   function soundAllowed() {
@@ -367,7 +375,7 @@
     if (!src || !soundAllowed()) return true;
 
     const candidates = overrides.has(id + ':' + slot) ? [src] :
-      [s.mp3, s.wav].filter(f => recordings.has(f));
+      recordingCandidates(s).filter(f => recordings.has(f));
     function attempt(i) {
       if (mine !== generation || i >= candidates.length || !soundAllowed()) return;
       let a;
@@ -515,6 +523,11 @@
   }
   function close() { finish(true); }
 
+  // Real performers who are not part of the Phase 3 cast dossiers; credited here only.
+  const CAST_CREDITS = [
+    { id: 'bonnie', name: 'Colette Fontenot', role: 'Slab Motors Owner', landmark: 'Slab Motors', actor: 'Bonnie De Vette' }
+  ];
+
   function openCredits() {
     if (mode) return false;
     const previousState = typeof state !== 'undefined' ? state : 'menu';
@@ -528,12 +541,19 @@
     for (const c of cast) {
       const row = el('div', 'bs-item'), info = el('div');
       info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark));
+      if (c.actor) info.appendChild(el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
       row.appendChild(info);
       const n = findNpc(c.id);
       if (n && previousState === 'play' && player) {
         const meters = Math.round(distance(n) / 10);
         info.appendChild(el('span', '', meters + ' m away · marked on the map'));
       }
+      panel.appendChild(row);
+    }
+    for (const c of CAST_CREDITS) {
+      const row = el('div', 'bs-item'), info = el('div');
+      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
+      row.appendChild(info);
       panel.appendChild(row);
     }
     const footer = el('div', 'bs-footer');
@@ -584,7 +604,7 @@
     }
   }, true);
 
-  // The existing Bayou Arsenal counter also offers a direct conversation with Philip.
+  // The existing Bayou Arsenal counter also offers a direct conversation with Vince Moretti.
   if (typeof openShop === 'function') {
     const baseOpenShop = openShop;
     openShop = function () {
@@ -592,7 +612,7 @@
       if (findNpc('philip-federico') && typeof shopEl !== 'undefined') {
         const box = shopEl.querySelector('.sbox');
         if (box && !box.querySelector('[data-philip-talk]')) {
-          const b = button('TALK TO PHILIP FEDERICO', () => {
+          const b = button('TALK TO VINCE MORETTI', () => {
             if (open('philip-federico', true)) shopEl.style.display = 'none';
           });
           b.dataset.philipTalk = '1';
@@ -620,7 +640,7 @@
       for (const n of npcs()) out.push({
         x: n.holder.position.x, y: n.holder.position.z,
         col: n.id === 'philip-federico' ? '#d9a45b' : '#d99aab',
-        label: n.id === 'philip-federico' ? 'PF' : 'SS'
+        label: n.id === 'philip-federico' ? 'VM' : 'CB'
       });
       return out;
     };

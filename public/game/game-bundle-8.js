@@ -4,7 +4,7 @@
 (function(){
 const CAST=[
  ['sam','Sam Butcher','dispatch','hostile'],['ahmad','Ahmad Ervins','crew','survivor'],['ronnie','Ronniebaby','dispatch','survivor'],
- ['jojo','Chief Jojo','crew','trader'],['alex','Alex','dispatch','trader'],['dayshawn','Dayshawn','dispatch','survivor'],['felicia','Felicia','crew','trader'],['sheldon','Sheldon','crew','trader'],['damion','Damion','dispatch','survivor'],['bonnie','Bonnie De Vette','dispatch','trader'],['anthony','Anthony','crew','survivor']
+ ['jojo','Chief Jojo','crew','trader'],['alex','Alex','dispatch','trader'],['dayshawn','Dayshawn','dispatch','survivor'],['felicia','Felicia','crew','trader'],['sheldon','Sheldon','crew','trader'],['damion','Damion','dispatch','survivor'],['bonnie','Colette Fontenot','dispatch','trader'],['anthony','Anthony','crew','survivor']
 ].map(([id,name,reward,post],i)=>({id,name,reward,post,lead:['Check a discarded campaign notice','Verify an evacuation route','Scout a quiet supply approach','Inspect a food-delivery checkpoint','Check a lost equipment marker','Inspect a neighborhood relief drop','Verify a clean-water stop','Check a clothing supply pickup','Find a missing broadcast notice','Inspect a stalled delivery route','Verify a neighborhood reunion point'][i]}));
 function fresh(){return {v:1,arcs:{},active:null,radio:false};}
 function restore(raw){const s=fresh();if(raw?.v!==1)return s;for(const c of CAST){const n=raw.arcs?.[c.id];if(Number.isInteger(n)&&n>=0&&n<=3)s.arcs[c.id]=n;}s.active=CAST.some(c=>c.id===raw.active)&&s.arcs[raw.active]>0&&s.arcs[raw.active]<3?raw.active:null;s.radio=raw.radio===true;return s;}
@@ -1361,12 +1361,14 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
   const SHOPKEEPERS = {
     'philip-federico': {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
+      actor: 'Philip Federico',
+      characterPrefix: 'vince_moretti',
       role: 'Bayou Arsenal Gun Store Cashier',
       landmark: 'Bayou Arsenal',
       prefix: 'philip_federico',
       voice: {
-        greet: 'Welcome to Bayou Arsenal. I am Philip. Tell me what you are up against, and I will get you properly equipped.',
+        greet: 'Welcome to Bayou Arsenal. I am Vince. Tell me what you are up against, and I will get you properly equipped.',
         pitch_shotgun: 'For a crowd up close, take this shotgun. Nine pellets in every shot will clear you some room Downtown.',
         pitch_heavy: 'Need heavier gear? I have Armor-Piercing Rounds, Molotovs, and an RPG for the big ones. Add Body Armor before you head out.',
         idle: 'Take your time and look over the counter. Good gear is worth choosing carefully.',
@@ -1378,15 +1380,17 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     'stacy-stachovic': {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
+      name: 'Clara Beaumont',
+      actor: 'Stacy Stachovic',
+      characterPrefix: 'clara_beaumont',
       role: 'Flower Shop Owner',
-      landmark: 'Downtown Flower Shop',
+      landmark: 'Bayou Blooms',
       prefix: 'stacy_stachovic',
       voice: {
-        first_greet: 'Hello, welcome in! I am Stacy. Come on in and enjoy a little color among the flowers.',
+        first_greet: 'Hello, welcome in! I am Clara. Come on in and enjoy a little color among the flowers.',
         repeat_greet: 'Good to see you again! What can I get for you today?',
         shop_pitch: 'I make herbal salves from the plants I grow here. I also have health pickups and first-aid kits if you need to patch yourself up.',
-        local_intel: 'Bayou Community Hospital is a good place to recover. Folks at the Marina and Steamboat Dock share news from Golden Hills, and Philip at Bayou Arsenal can supply you before you head toward BoomCity Casino.',
+        local_intel: 'Bayou Community Hospital is a good place to recover. Folks at the Marina and Steamboat Dock share news from Golden Hills, and Vince at Bayou Arsenal can supply you before you head toward BoomCity Casino.',
         purchase: 'There you go. Keep that close, and take good care of yourself.',
         no_cash: 'I am sorry, that is not quite enough. Rest up at the Primary Safehouse and come back when you can.',
         idle: 'Even on a hard day, a few fresh flowers can make Downtown feel like home.',
@@ -1401,7 +1405,8 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     const out = {};
     for (const [slot, text] of Object.entries(npc.voice)) {
       const base = 'business-vo/' + npc.prefix + '_' + slot;
-      out[slot] = { slot, text, mp3: base + '.mp3', wav: base + '.wav' };
+      const alt = 'business-vo/' + (npc.characterPrefix || npc.prefix) + '_' + slot;
+      out[slot] = { slot, text, mp3: base + '.mp3', wav: base + '.wav', altMp3: alt + '.mp3', altWav: alt + '.wav' };
     }
     return out;
   }
@@ -1653,7 +1658,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     c.fillStyle = n.id === 'stacy-stachovic' ? '#293d2c' : '#30251b'; c.fillRect(0, 0, 512, 128);
     c.strokeStyle = '#c6a56d'; c.lineWidth = 5; c.strokeRect(4, 4, 504, 120);
     c.fillStyle = '#f5e7c8'; c.textAlign = 'center'; c.font = 'bold 43px Georgia, serif';
-    c.fillText(n.id === 'stacy-stachovic' ? 'STACY’S FLOWER SHOP' : 'BAYOU ARSENAL', 256, 57, 460);
+    c.fillText(n.id === 'stacy-stachovic' ? 'BAYOU BLOOMS' : 'BAYOU ARSENAL', 256, 57, 460);
     c.font = '28px Georgia, serif'; c.fillText(n.name, 256, 99);
     const tex = new THREE.CanvasTexture(canvas);
     if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
@@ -1689,13 +1694,16 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
       currentAudio = null;
     }
   }
+  // Documented actor-slug filenames first, then fictional character-slug fallbacks.
+  function recordingCandidates(s) {
+    return [s.mp3, s.wav, s.altMp3, s.altWav].filter((f, i, all) => f && all.indexOf(f) === i);
+  }
   function resolveRecording(id, slot) {
     const s = slotsFor(id)[slot];
     if (!s) return null;
     const key = id + ':' + slot;
     if (overrides.has(key)) return overrides.get(key);
-    if (recordings.has(s.mp3)) return s.mp3;
-    if (recordings.has(s.wav)) return s.wav;
+    for (const f of recordingCandidates(s)) if (recordings.has(f)) return f;
     return null;
   }
   function soundAllowed() {
@@ -1725,7 +1733,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     if (!src || !soundAllowed()) return true;
 
     const candidates = overrides.has(id + ':' + slot) ? [src] :
-      [s.mp3, s.wav].filter(f => recordings.has(f));
+      recordingCandidates(s).filter(f => recordings.has(f));
     function attempt(i) {
       if (mine !== generation || i >= candidates.length || !soundAllowed()) return;
       let a;
@@ -1873,6 +1881,11 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
   }
   function close() { finish(true); }
 
+  // Real performers who are not part of the Phase 3 cast dossiers; credited here only.
+  const CAST_CREDITS = [
+    { id: 'bonnie', name: 'Colette Fontenot', role: 'Slab Motors Owner', landmark: 'Slab Motors', actor: 'Bonnie De Vette' }
+  ];
+
   function openCredits() {
     if (mode) return false;
     const previousState = typeof state !== 'undefined' ? state : 'menu';
@@ -1886,12 +1899,19 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     for (const c of cast) {
       const row = el('div', 'bs-item'), info = el('div');
       info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark));
+      if (c.actor) info.appendChild(el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
       row.appendChild(info);
       const n = findNpc(c.id);
       if (n && previousState === 'play' && player) {
         const meters = Math.round(distance(n) / 10);
         info.appendChild(el('span', '', meters + ' m away · marked on the map'));
       }
+      panel.appendChild(row);
+    }
+    for (const c of CAST_CREDITS) {
+      const row = el('div', 'bs-item'), info = el('div');
+      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
+      row.appendChild(info);
       panel.appendChild(row);
     }
     const footer = el('div', 'bs-footer');
@@ -1942,7 +1962,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     }
   }, true);
 
-  // The existing Bayou Arsenal counter also offers a direct conversation with Philip.
+  // The existing Bayou Arsenal counter also offers a direct conversation with Vince Moretti.
   if (typeof openShop === 'function') {
     const baseOpenShop = openShop;
     openShop = function () {
@@ -1950,7 +1970,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
       if (findNpc('philip-federico') && typeof shopEl !== 'undefined') {
         const box = shopEl.querySelector('.sbox');
         if (box && !box.querySelector('[data-philip-talk]')) {
-          const b = button('TALK TO PHILIP FEDERICO', () => {
+          const b = button('TALK TO VINCE MORETTI', () => {
             if (open('philip-federico', true)) shopEl.style.display = 'none';
           });
           b.dataset.philipTalk = '1';
@@ -1978,7 +1998,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
       for (const n of npcs()) out.push({
         x: n.holder.position.x, y: n.holder.position.z,
         col: n.id === 'philip-federico' ? '#d9a45b' : '#d99aab',
-        label: n.id === 'philip-federico' ? 'PF' : 'SS'
+        label: n.id === 'philip-federico' ? 'VM' : 'CB'
       });
       return out;
     };
@@ -2050,7 +2070,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
   const NPC_SPECS = [
     {
       id: 'tylan-johnson',
-      name: 'Tylan Johnson',
+      name: 'Marcel Broussard',
       landmark: 'Opening Block Corner (Natchez Streetfront)',
       file: 'models/characters/tylan-johnson-rigged-idle-mobile.glb',
       offsetX: 28,
@@ -2066,7 +2086,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'sylus-zawicki',
-      name: 'Sylus Zawicki',
+      name: 'Leon Guidry',
       landmark: 'Bayou Plaza Market Promenade',
       file: 'models/characters/sylus-zawicki-rigged-idle-mobile.glb',
       offsetX: -34,
@@ -2082,7 +2102,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'jhanet-wilson',
-      name: 'Jhanet Wilson',
+      name: 'Odette Baptiste',
       landmark: 'Riverfront Square Entrance',
       file: 'models/characters/jhanet-wilson-rigged-idle-mobile.glb',
       offsetX: 38,
@@ -2098,7 +2118,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
       landmark: 'Bayou Arsenal',
       file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
       offsetX: 0,
@@ -2115,8 +2135,8 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
-      landmark: 'Downtown Flower Shop',
+      name: 'Clara Beaumont',
+      landmark: 'Bayou Blooms',
       file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
       offsetX: -64,
       offsetZ: 48,
@@ -2400,7 +2420,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'tylan-johnson',
-      name: 'Tylan Johnson',
+      name: 'Marcel Broussard',
       file: 'models/characters/tylan-johnson-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Opening Block Scout · Natchez Streetfront',
@@ -2412,7 +2432,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'sylus-zawicki',
-      name: 'Sylus Zawicki',
+      name: 'Leon Guidry',
       file: 'models/characters/sylus-zawicki-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Bayou Plaza Quartermaster · Market Promenade',
@@ -2424,7 +2444,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'jhanet-wilson',
-      name: 'Jhanet Wilson',
+      name: 'Odette Baptiste',
       file: 'models/characters/jhanet-wilson-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Riverfront Survivor · Quarantine Medic',
@@ -2436,7 +2456,7 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'philip-federico',
-      name: 'Philip Federico',
+      name: 'Vince Moretti',
       file: 'models/characters/philip-federico-rigged-idle-mobile.glb',
       rigged: true,
       role: 'Bayou Arsenal Gun Store Cashier',
@@ -2448,10 +2468,10 @@ window.level29LivingCity={show,restore(raw){data=C.restore(raw);decorKey='';},ge
     },
     {
       id: 'stacy-stachovic',
-      name: 'Stacy Stachovic',
+      name: 'Clara Beaumont',
       file: 'models/characters/stacy-stachovic-rigged-idle-mobile.glb',
       rigged: true,
-      role: 'Flower Shop Owner',
+      role: 'Flower Shop Owner · Bayou Blooms',
       phase: 1.45,
       breathAmp: 0.014,
       swayAmp: 0.018,
