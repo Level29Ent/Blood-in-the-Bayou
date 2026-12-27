@@ -369,6 +369,7 @@ function upgradeMaterials(root){if(!root)return;const cache=new Map();
 let envDone=false;
 function applyEnvironment(){
   if(envDone||typeof renderer==='undefined'||!renderer||!scene||!THREE.PMREMGenerator)return;envDone=true;
+  if(window.level29InteriorPBR&&window.level29InteriorPBR.ensureEnvironment(THREE,renderer,scene))return;
   try{const s=new THREE.Scene(),sky=new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true}));
     const pos=sky.geometry.attributes.position,col=new Float32Array(pos.count*3);
     for(let i=0;i<pos.count;i++){const k=(pos.getY(i)/50+1)/2;col[i*3]=.18+.32*k;col[i*3+1]=.17+.36*k;col[i*3+2]=.16+.46*k;}

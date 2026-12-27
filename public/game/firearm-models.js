@@ -3,16 +3,35 @@
 // Cosmetic game meshes only. All dimensions are art-space, not manufacturing data.
 const caches=new WeakMap();
 function kit(T){
- const mat=(name,color,roughness,metalness=0)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});m.name=name;return m;};
- const P={steel:mat('Blued steel','#29343d',.38,.55),edge:mat('Brushed hardware','#7c858a',.32,.65),poly:mat('Textured polymer','#151b1d',.82),rubber:mat('Rubber buttpad','#171b1c',.95),wood:mat('Walnut furniture','#684631',.6),black:mat('Recesses','#101618',.75),lens:mat('Optic glass','#3d727b',.19,.35)};
+ const shared = typeof window !== 'undefined' && window.level29InteriorPBR ? window.level29InteriorPBR.getMaterials(T) : null;
+ const mat=(name,color,roughness,metalness=0,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness,metalness,...extra});m.name=name;return m;};
+ const P = shared ? {
+  steel: Object.assign(shared.gunmetal.clone(), { name: 'Blued steel' }),
+  edge: Object.assign(shared.brushedSteel.clone(), { name: 'Brushed hardware' }),
+  poly: mat('Textured polymer','#181d20',.76,.06),
+  rubber: mat('Rubber buttpad','#141719',.92,.02),
+  wood: Object.assign(shared.walnut.clone(), { name: 'Walnut furniture' }),
+  black: mat('Recesses','#0d1114',.85,.12),
+  lens: Object.assign(shared.opticLens.clone(), { name: 'Optic glass' })
+ } : {
+  steel: mat('Blued steel','#263039',.24,.88,{envMapIntensity:1.45}),
+  edge: mat('Brushed hardware','#9ca6ae',.22,.90,{envMapIntensity:1.5}),
+  poly: mat('Textured polymer','#181d20',.76,.06),
+  rubber: mat('Rubber buttpad','#141719',.92,.02),
+  wood: mat('Walnut furniture','#6a3f22',.40,.04),
+  black: mat('Recesses','#0d1114',.85,.12),
+  lens: mat('Optic glass','#266d7a',.08,.35,{envMapIntensity:1.8})
+ };
  if(typeof document!=='undefined'){
-  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');
-  c.fillStyle='#95603c';c.fillRect(0,0,256,128);
-  for(let i=0;i<65;i++){const y=i*2;c.strokeStyle=i%3?'#865332':'#a5734d';c.lineWidth=.6;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(70,y+6,170,y-6,256,y+1);c.stroke();}
-  const grain=new T.CanvasTexture(canvas);grain.encoding=T.sRGBEncoding;P.wood.map=grain;
+  if(!P.wood.map){
+   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');
+   c.fillStyle='#6e4123';c.fillRect(0,0,256,128);
+   for(let i=0;i<90;i++){const y=i*1.45;c.strokeStyle=i%3?'#4d2912':'#8c5834';c.lineWidth=.8;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(70,y+5,170,y-5,256,y+1);c.stroke();}
+   const grain=new T.CanvasTexture(canvas);grain.encoding=T.sRGBEncoding;P.wood.map=grain;
+  }
   const noise=document.createElement('canvas');noise.width=noise.height=64;const n=noise.getContext('2d');n.fillStyle='#999';n.fillRect(0,0,64,64);
-  for(let i=0;i<512;i++){n.fillStyle=i%2?'#777':'#bbb';n.fillRect((i*17)%64,(i*29+Math.floor(i/64)*7)%64,1,1);}
-  const bump=new T.CanvasTexture(noise);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,3);P.poly.bumpMap=bump;P.poly.bumpScale=.018;
+  for(let i=0;i<512;i++){n.fillStyle=i%2?'#707070':'#c0c0c0';n.fillRect((i*17)%64,(i*29+Math.floor(i/64)*7)%64,1,1);}
+  const bump=new T.CanvasTexture(noise);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,3);P.poly.bumpMap=bump;P.poly.bumpScale=.022;
  }
  return P;
 }
