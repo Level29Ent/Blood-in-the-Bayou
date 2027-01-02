@@ -541,7 +541,7 @@
     for (const c of cast) {
       const row = el('div', 'bs-item'), info = el('div');
       info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark));
-      if (c.actor) info.appendChild(el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
+      if (c.actor) info.appendChild(el('span', 'bs-credit', c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase()));
       row.appendChild(info);
       const n = findNpc(c.id);
       if (n && previousState === 'play' && player) {
@@ -552,7 +552,7 @@
     }
     for (const c of CAST_CREDITS) {
       const row = el('div', 'bs-item'), info = el('div');
-      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', 'Voiced / Likeness by ' + c.actor));
+      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase()));
       row.appendChild(info);
       panel.appendChild(row);
     }

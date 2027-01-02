@@ -100,7 +100,8 @@ test('shopkeepers use fictional in-game names and keep actor names for credits o
  assert.ok(source.includes("'BAYOU BLOOMS'"));
  assert.ok(!/STACY.S FLOWER SHOP/i.test(source));
  assert.ok(source.includes("'TALK TO VINCE MORETTI'"));
- assert.ok(source.includes('Voiced / Likeness by '));
+ assert.equal((source.match(/c\.actor\.toUpperCase\(\) \+ ' AS ' \+ c\.name\.toUpperCase\(\)/g)||[]).length,2);
+ assert.ok(!source.includes('Voiced / Likeness by '));
 });
 
 test('voice slots keep documented actor-slug filenames and add character-slug fallbacks',()=>{

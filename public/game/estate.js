@@ -166,7 +166,7 @@ function buildPenthouse(){
  const positions=[[b.x+46,b.y+30],[b.x+b.w-43,b.y+35],[b.x+42,b.y+b.h-29],[b.x+b.w-39,b.y+b.h-31],[cx+18,cy+23]];
  guests=positions.map(([x,y],i)=>{const m=guest(i);m.position.set(x,base+1,y);m.rotation.y=i%2?-.6:.9;g.add(m);return m;});
  ronnie.x=cx;ronnie.y=b.y+34;
- const dog=germanShepherd();dog.position.set(cx-20,base+1,b.y+40);dog.rotation.y=-Math.PI/2+.35;g.add(dog);
+ const dog=germanShepherd();dog.scale.setScalar(0.52);dog.position.set(cx-20,base+1,b.y+40);dog.rotation.y=-Math.PI/2+.35;g.add(dog);
  penthouse.dog=dog;penthouse.furniture.push({x:cx-26,y:b.y+35,w:12,h:10});
 }
 // Ronniebaby's German Shepherd: tan body, black saddle and muzzle, upright ears, wagging tail.
@@ -325,7 +325,7 @@ function buildWaterLife(){
   let x=pier.x0+12+r()*210,y=pier.y+(i%2?-1:1)*(75+r()*95);
   if(tileAt(x,y)!==T_WATER){x=(GULF_X-6-r()*8)*TILE;y=(30+r()*6)*TILE;}
   window.level29BatchStatic(m,[]);
-  m.scale.set(cat?1.05:.62,cat?.55:.62,cat?1.05:.62);
+  m.scale.set(cat?1.05:.62*.18,cat?.55:.62*.18,cat?1.05:.62*.18);
   m.position.set(x,.9,y);m.rotation.y=r()*6.28;g.add(m);
   wildlife.push({m,cat,x,y,a:m.rotation.y,phase:r()*6.28});
  }
