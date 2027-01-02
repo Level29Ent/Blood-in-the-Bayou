@@ -24,11 +24,11 @@ const sections = [
     p: 'On the web, we use privacy-friendly, cookieless analytics (Vercel Analytics) to measure aggregate traffic, detect errors, and improve performance. It does not identify you personally.',
   },
   {
-    h: 'Zero Third-Party Ads or Ad Tracking (0 AD_ID)',
+    h: 'Mobile Builds: Zero Third-Party Ads or Ad Tracking (0 AD_ID)',
     p: 'Blood in the Bayou mobile builds do not serve third-party ads and do not request Android Advertising ID (AD_ID) or cross-app ad tracking permissions. Optional cosmetic gear and supporter packs are handled directly through Google Play Billing with zero pay-to-win walls; all gameplay modes, crafting, upgrades, Endless Bayou Survival, and all three endings are 100% playable free.',
   },
   {
-    h: 'Optional Google Play Games Services',
+    h: 'Advertising on the Web Version', p: 'The web version of Blood in the Bayou at bloodinthebayougame.com may show ads served by Google (Google AdSense). Google uses cookies, including the DoubleClick cookie, to serve ads based on your prior visits to this site or other websites. You can opt out of personalised advertising by visiting Google Ads Settings at https://www.google.com/settings/ads, or opt out of a third-party vendor use of cookies for personalised advertising by visiting https://www.aboutads.info/choices. The mobile builds of the game do not serve third-party ads.', }, { h: 'Optional Google Play Games Services',
     p: 'If you choose to sign in to Google Play Games Services, your Endless Bayou Survival wave records, speedrun times, and achievement unlocks sync with your Play Games profile under Google\'s privacy policy. You can play completely offline without signing in.',
   },
   {
