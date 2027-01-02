@@ -80,7 +80,7 @@ function configure(){
  // depth, AO and bloom work precisely when adaptive resolution is trying to save it.
  const size=renderer.getDrawingBufferSize(drawingSize),scale=q==='high'?Math.min(1,1920/Math.max(size.x,size.y)):Math.min(.6,800/Math.max(size.x,size.y));
  const w=Math.max(1,Math.floor(size.x*scale)),h=Math.max(1,Math.floor(size.y*scale));
- if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);if(grade)grade.uniforms.res.value.set(w,h);}
+ if(w!==width||h!==height){width=w;height=h;composer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));composer.setSize(w,h);if(grade)grade.uniforms.res.value.set(w,h);}
  if(bokeh?.uniforms.aspect)bokeh.uniforms.aspect.value=w/h;
 }
 function beforeWorld(){

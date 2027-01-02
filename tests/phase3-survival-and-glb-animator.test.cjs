@@ -195,7 +195,7 @@ test('Phase 3: Lore Notes, Bayou Bestiary, Chapter Intros, and Cross-Promo Hub h
     'Godlight',
     '29th Ward: Sniper vs. Thieves',
     'Last Light: Bayou Survivor',
-    'level29ent.com'
+    'More Level 29 Games'
   ]) {
     assert.ok(promoTitles.includes(req), 'Missing cross-promo item: ' + req);
   }

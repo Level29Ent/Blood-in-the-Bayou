@@ -47,7 +47,7 @@ function signTex(text, bg, fg, w, h){
 // ---------- Init ----------
 function initGL(){
   const glCv = document.getElementById('gl');
-  renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: false, powerPreference: 'default' });
+  renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(window.level29MobileBudget?.pixelRatio(SW,SH,devicePixelRatio)||Math.min(1.5, devicePixelRatio || 1));
   renderer.setSize(SW, SH, false);
   renderer.autoClear = false; renderer.info.autoReset = false;
@@ -364,7 +364,7 @@ function buildCity(){
   decalN = 0; decalMesh.count = 0;
   builtCity = city; cityGroup = new THREE.Group(); scene.add(cityGroup);
   // ground
-  const gt = new THREE.CanvasTexture(groundCv); gt.encoding=THREE.sRGBEncoding;gt.anisotropy = 1;gt.generateMipmaps=false;gt.minFilter=THREE.LinearFilter;
+  const gt = new THREE.CanvasTexture(groundCv); gt.encoding=THREE.sRGBEncoding;gt.anisotropy = renderer?.capabilities?.getMaxAnisotropy?.() || 8;gt.generateMipmaps=true;gt.minFilter=THREE.LinearMipmapLinearFilter;
   // Subdivide the base ground to keep depth precision stable beneath roads.
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD, 64, 64), new THREE.MeshStandardMaterial({name:'worldGround',map:gt,roughness:1,metalness:0,envMapIntensity:0}));
   ground.rotation.x = -Math.PI/2; ground.position.set(WORLD/2, 0, WORLD/2); cityGroup.add(ground);

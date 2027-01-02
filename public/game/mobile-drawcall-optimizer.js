@@ -224,17 +224,14 @@
   function applyRendererBudget(r, cam) {
     if (!r) return;
     const mob = isMobile();
-    const targetPR = Math.min(window.devicePixelRatio || 1, mob ? 1.25 : 1.5);
+    const targetPR = Math.min(window.devicePixelRatio || 1, 2);
     // Only enforce the upper limit here. Restoring full resolution in the middle
     // of a frame fights adaptive resolution and crops the post-processed world.
     if (typeof r.getPixelRatio === 'function' && r.getPixelRatio() - targetPR > 0.05) {
       r.setPixelRatio(targetPR);
     }
-    if (mob && r.shadowMap && r.shadowMap.enabled) {
-      r.shadowMap.enabled = false;
-    }
     if (cam && cam.isPerspectiveCamera) {
-      const targetFar = mob ? 340 : 480;
+      const targetFar = mob ? 460 : 540;
       if (cam.far > targetFar) {
         cam.far = targetFar;
         cam.updateProjectionMatrix();

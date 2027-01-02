@@ -7,6 +7,26 @@
 const MP = { peer: null, conns: new Map(), code: '', name: 'JESTER', myId: 'host', remotes: new Map(), others: [], zmap: new Map(), pkRefs: [], hostConn: null, status: '', lastShotSnd: 0, avatars: new Map() };
 const MP_PREFIX = 'bitb29-room-';
 const MP_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] };
+const MP_TURN_URL = 'https://bayou-turn-relay.l3v3l29.workers.dev/ice';
+let mpIceCache = null, mpIceAt = 0;
+async function mpResolveIce(){
+  if (mpIceCache && Date.now() - mpIceAt < 1500000) return mpIceCache;
+  try {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+    const r = await fetch(MP_TURN_URL, { signal: ctrl ? ctrl.signal : undefined });
+    if (t) clearTimeout(t);
+    if (r.ok) {
+      const d = await r.json();
+      if (Array.isArray(d.iceServers) && d.iceServers.length) {
+        mpIceCache = { iceServers: d.iceServers.concat(MP_ICE.iceServers) };
+        mpIceAt = Date.now();
+        return mpIceCache;
+      }
+    }
+  } catch (e) {}
+  return MP_ICE;
+}
 const MP_COLORS = ['#b66cff', '#3cc86e', '#ff9b2a', '#5fb7ff', '#ff5a8a', '#f4c355'];
 function mpCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 function mpColor(id){ let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return MP_COLORS[h % MP_COLORS.length]; }
@@ -44,14 +64,15 @@ function mpReadName(){ const n = document.getElementById('mpName'); MP.name = ((
 function mpReset(){ const oldPeer=MP.peer;MP.peer=null;MP.hostConn=null;try { oldPeer && oldPeer.destroy(); } catch(e){} MP.conns.clear(); MP.remotes.clear(); mpRemotes = []; MP.hostConn = null; MP.others = []; MP.pending=null; MP.zmap.clear(); MP.pkRefs=[]; MP.lastNet=0; MP.recovering=false; mpRole=null; }
 
 // ---------- Hosting ----------
-function mpHost(tries){
+async function mpHost(tries){
   if(window.level29Boot?.enter&&!window.level29Boot.enter())return;
   if (typeof Peer === 'undefined'){ mpSetStatus('Loading multiplayer…');window.level29Peer?.load().then(()=>mpHost(tries)).catch(e=>mpSetStatus(e.message,true));return; }
   mpReadName(); mpReset(); tries = tries || 0;
   const code = mpCode();
   mpSetStatus('Opening room...');
   MP.sessionId=String(Date.now())+'-'+Math.random().toString(36).slice(2);
-  const peer = new Peer(MP_PREFIX + code, { debug: 0, config: MP_ICE }); MP.peer = peer;
+  const iceCfg = await mpResolveIce();
+  const peer = new Peer(MP_PREFIX + code, { debug: 0, config: iceCfg }); MP.peer = peer;
   peer.on('open', () => {
     if(MP.peer!==peer)return;
     MP.code = code; MP.myId = 'host'; mpRole = 'host';
@@ -144,14 +165,15 @@ function mpSnapshot(){
 }
 
 // ---------- Joining ----------
-function mpJoin(code){
+async function mpJoin(code){
   if(window.level29Boot?.enter&&!window.level29Boot.enter())return;
   code = String(code || '').toUpperCase().trim();
   if (!/^[A-Z0-9]{4}$/.test(code)){ mpSetStatus('Room codes are 4 letters or numbers.', true); return; }
   if (typeof Peer === 'undefined'){mpSetStatus('Loading multiplayer…');window.level29Peer?.load().then(()=>mpJoin(code)).catch(e=>mpSetStatus(e.message,true));return;}
   mpReadName(); mpReset();
   mpSetStatus('Connecting to room ' + code + '...');
-  const peer = new Peer(undefined, { debug: 0, config: MP_ICE }); MP.peer = peer;
+  const iceCfg = await mpResolveIce();
+  const peer = new Peer(undefined, { debug: 0, config: iceCfg }); MP.peer = peer;
   let joined = false;
   const fail = setTimeout(() => { if (MP.peer===peer&&!joined){ mpSetStatus('Could not reach room ' + code + '. Check the code and that the host is still in the game.', true); mpReset(); } }, 15000);
   peer.on('open', () => {
@@ -309,7 +331,7 @@ fireWeapon = function(ox, oy, aim){
 const _updMP = update;
 update = function(){
   if(MP.recovering)return;
-  if(mpRole==='client'&&performance.now()-(MP.lastSnapshot||0)>20000){mpHostGone();return;}
+  if(mpRole==='client'&&performance.now()-(MP.lastSnapshot||0)>45000){mpHostGone();return;}
   if(mpRole==='client'&&MP.pending){const s=MP.pending;MP.pending=null;mpApply(s);}
   if (mpRole && state === 'pause') state = 'play'; // no pausing a shared world
   if (mpRole === 'host' && (state === 'talk' || state === 'shop' || state === 'cheat') && player) player.inv = Math.max(player.inv, 30);
@@ -323,7 +345,7 @@ update = function(){
   const send = mpRole === 'host' ? (m => mpSendAll(m)) : mpSendHost;
   if (nb.length) send({ t: 'b', l: nb }); if (nr.length) send({ t: 'rk', l: nr }); if (nt.length) send({ t: 'th', l: nt });
   if (mpRole === 'host'){
-    for(const [id,r]of MP.remotes)if(performance.now()-(r.lastSeen||0)>15000){try{r.conn.close();}catch(_){}mpDrop(id);}
+    for(const [id,r]of MP.remotes)if(performance.now()-(r.lastSeen||0)>45000){try{r.conn.close();}catch(_){}mpDrop(id);}
     // remote cars run zombies over
     for (const r of MP.remotes.values()){
       if (!r.car || Math.abs(r.car.v || 0) < 2.2 || (r.car.z || 0) > 8) continue;
@@ -439,7 +461,7 @@ function syncTeam(){
 const _renderMP = render;
 render = function(){ if (renderer){
   // Solo resolution belongs to the adaptive/mobile controller, not this multiplayer wrapper.
-  if(mpRole){const cap=window.level29MobileBudget?.mobile?window.level29MobileBudget.pixelRatio(innerWidth,innerHeight,devicePixelRatio):Math.min(1,devicePixelRatio||1);if(renderer.getPixelRatio()>cap){MP.renderScale=cap;renderer.setPixelRatio(cap);}}
+  if(mpRole){const cap=window.level29MobileBudget?.mobile?window.level29MobileBudget.pixelRatio(innerWidth,innerHeight,devicePixelRatio):Math.min(2,devicePixelRatio||1);if(renderer.getPixelRatio()>cap){MP.renderScale=cap;renderer.setPixelRatio(cap);}}
   syncTeam();
 } _renderMP(); };
 

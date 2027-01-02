@@ -2,7 +2,7 @@
 (function(){
  const profiles={
   ronnie:{name:'Ronniebaby',role:'MISSION CONTACT',width:1.02,jaw:1.06},
-  bonnie:{name:'Colette Fontenot',role:'SLAB MOTORS',width:.94,jaw:.9},
+  bonnie:{name:'Bonnie De Vette',role:'SLAB MOTORS',width:.94,jaw:.9},
   jojo:{name:'Chief Jojo',role:'MAJOR CAJUN',width:1.08,jaw:1.08},
   alex:{name:'Alex',role:'AK GUN PLUS',width:.98,jaw:1.05},
   dayshawn:{name:'Dayshawn',role:'ELEVATED MELANIN',width:1.05,jaw:1.12},

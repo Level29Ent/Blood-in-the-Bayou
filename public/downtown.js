@@ -181,7 +181,7 @@ function buildLots(g){
       const fig=bonnieMesh();fig.position.set((L.x0+5)*T,0,(L.y0+1.2)*T);g.add(fig);dealerFig=fig;
       const bb=new THREE.Mesh(new THREE.PlaneGeometry(56,32),new THREE.MeshBasicMaterial({map:getBonnie(),side:THREE.DoubleSide}));bb.position.set((L.x0+6.6)*T,62,(L.y0+.5)*T);g.add(bb);
       cyl(g,1.5,1.5,46,(L.x0+6.6)*T,23,(L.y0+.5)*T,lam('#333'));
-      sign(g,'COLETTE FONTENOT · OWNER',56,9,(L.x0+6.6)*T,41,(L.y0+.5)*T+.4,COL.gold,'#14231a');
+      sign(g,'BONNIE DE VETTE · OWNER',56,9,(L.x0+6.6)*T,41,(L.y0+.5)*T+.4,COL.gold,'#14231a');
     }
     else if(id==='club'){const b=genericBuilding(g,L,40,'#160b22','#d17bff','#0b0612');
       for(const [c,y] of [[COL.green,30],[COL.gold,34]])box(g,b.w-8,1.2,1.2,b.cx,y,b.cz+b.d/2+.8,lam(c,c));}
@@ -314,7 +314,7 @@ function spots(){
     if(id==='airport'){add(L.door,'AIRPORT TERMINAL',()=>openPanel(airportPanel));add({x:(L.x0+(L.x1-L.x0+1)*.8)*T,y:(L.y0+4.6)*T},'BOMBER GUNNER RIDE · '+money(BOMBER_COST),()=>openPanel(airportPanel));}
     if(id==='stadium')add(L.door,'JESTER STADIUM · KICK FIELD GOALS',()=>openPanel(kickPanel()));
     if(id==='university')add(L.door,'BAYOU STATE UNIVERSITY · CLASS',()=>openPanel(quizPanel()));
-    if(id==='dealer')add({x:(L.x0+5)*T,y:(L.y0+1.9)*T},'TALK TO COLETTE FONTENOT',()=>openPanel(bonniePanel));
+    if(id==='dealer')add({x:(L.x0+5)*T,y:(L.y0+1.9)*T},'TALK TO BONNIE DE VETTE',()=>openPanel(bonniePanel));
     if(id==='club')add(L.door,'ENTER THE VELVET JESTER',()=>openPanel(clubPanel));
     if(id==='dispensary')add(L.door,'GREEN BAYOU DISPENSARY',()=>openPanel(shopPanel('dispensary')));
     if(id==='smoke')add(L.door,'CROWN SMOKE SHOP',()=>openPanel(shopPanel('smoke')));
@@ -510,7 +510,7 @@ function shopPanel(id){const S=SHOPS[id];let m='';return{
 const airportPanel={render(){return '<div class="eb">Level 29 International</div><h2>Airport terminal</h2>'+wallet()+
   '<div class="grid"><div class="card"><b>Jester One</b><p>Purple and gold jet with the Level 29 logo on the tail. Always flying over the city.</p></div><div class="card"><b>Jester Two</b><p>Parked on the apron for display.</p></div><div class="card"><b>B-29 Jester Bomber</b><p>Ride the .50 cal gunner seat for 13 seconds and shoot zombies from the sky. $15 bounty per kill.</p><button class="g" data-a="bomb" '+(cash<BOMBER_COST?'disabled':'')+'>Fly · '+money(BOMBER_COST)+'</button></div></div>'+
   '<p style="color:#a89fb0">Hold the mouse button, Space, or the FIRE button to shoot. You can\'t be hurt while you\'re in the air.</p>';},act(a){if(a==='bomb')startBomber();}};
-const bonniePanel={render(){return '<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px"><img src="bonnie.png" alt="Colette Fontenot" style="width:42%;max-width:280px;border-radius:10px;border:2px solid #f2c14e;object-fit:cover"><div><div class="eb">Owner</div><h2>Colette Fontenot</h2>'+
+const bonniePanel={render(){return '<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px"><img src="bonnie.png" alt="Bonnie De Vette" style="width:42%;max-width:280px;border-radius:10px;border:2px solid #f2c14e;object-fit:cover"><div><div class="eb">Owner</div><h2>Bonnie De Vette</h2>'+
   '<p>"Welcome to Slab Motors, baby. Everything on my lot is candy paint and swangas, Houston style, poking out like they supposed to."</p><p>"Hop in any slab or lowrider parked out front for a test drive. Bring it back with all its rims."</p><p style="color:#a89fb0">Walk up to a car in the front row and press E (or tap ENTER) to drive.</p></div></div>';},act(){}};
 const QUIZ=[['What is the state capital of Louisiana?',['Baton Rouge','New Orleans','Shreveport'],0],['What river runs through New Orleans?',['Mississippi','Red River','Missouri'],0],['Mardi Gras colors are purple, green and...',['Gold','Red','Blue'],0],['What is a beignet?',['A fried pastry','A boat','A dance'],0],['Louisiana counties are called...',['Parishes','Boroughs','Wards'],0],['Which is a classic Cajun dish?',['Jambalaya','Pierogi','Pho'],0],['What animal is the Louisiana state reptile?',['Alligator','Turtle','Snake'],0],['The French Quarter is in which city?',['New Orleans','Lafayette','Houma'],0]];
 function quizPanel(){const qs=QUIZ.slice().sort(()=>Math.random()-.5).slice(0,5).map(([q,o,a])=>{const ord=o.map((t,i)=>[t,i===a]).sort(()=>Math.random()-.5);return{q,o:ord};});let i=0,right=0,m='';

@@ -525,7 +525,7 @@
 
   // Real performers who are not part of the Phase 3 cast dossiers; credited here only.
   const CAST_CREDITS = [
-    { id: 'bonnie', name: 'Colette Fontenot', role: 'Slab Motors Owner', landmark: 'Slab Motors', actor: 'Bonnie De Vette' }
+    { id: 'bonnie', name: 'Bonnie De Vette', role: 'Slab Motors Owner', landmark: 'Slab Motors', actor: 'Bonnie De Vette' }
   ];
 
   function openCredits() {
@@ -541,7 +541,7 @@
     for (const c of cast) {
       const row = el('div', 'bs-item'), info = el('div');
       info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark));
-      if (c.actor) info.appendChild(el('span', 'bs-credit', c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase()));
+      if (c.actor) info.appendChild(el('span', 'bs-credit', (c.actor.toUpperCase() === c.name.toUpperCase() ? c.actor.toUpperCase() + ' AS HERSELF' : c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase())));
       row.appendChild(info);
       const n = findNpc(c.id);
       if (n && previousState === 'play' && player) {
@@ -552,7 +552,7 @@
     }
     for (const c of CAST_CREDITS) {
       const row = el('div', 'bs-item'), info = el('div');
-      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase()));
+      info.append(el('b', '', c.name), el('span', '', c.role + ' · ' + c.landmark), el('span', 'bs-credit', (c.actor.toUpperCase() === c.name.toUpperCase() ? c.actor.toUpperCase() + ' AS HERSELF' : c.actor.toUpperCase() + ' AS ' + c.name.toUpperCase())));
       row.appendChild(info);
       panel.appendChild(row);
     }

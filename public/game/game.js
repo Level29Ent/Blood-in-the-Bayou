@@ -749,7 +749,16 @@ function carCollisions(){
     for (let j=i+1;j<cars.length;j++){
       const b = cars[j]; if (b.dead || (b.z || 0) > 6) continue;
       if(Math.abs(a.v)<.01&&Math.abs(b.v)<.01)continue;
-      if (a.ai && b.ai) continue;
+      if (a.ai && b.ai) {
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), md = (a.r + b.r) * .88;
+        if (d < md && d > 0.01) {
+          const nx = dx / d, ny = dy / d, push = (md - d) * 0.5;
+          if (!blockedCircle(a.x - nx * push, a.y - ny * push, a.r * .8)) { a.x -= nx * push; a.y -= ny * push; }
+          if (!blockedCircle(b.x + nx * push, b.y + ny * push, b.r * .8)) { b.x += nx * push; b.y += ny * push; }
+          a.v *= 0.6; b.v *= 0.6;
+        }
+        continue;
+      }
       const pc = player && player.car, loose = (a.ai || b.ai) && a !== pc && b !== pc;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), md = (a.r + b.r) * (loose ? .5 : .78);
       if (d < md && d > 0){

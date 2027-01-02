@@ -64,7 +64,7 @@
   const mobile = isTouch || !!window.level29MobileBudget?.mobile;
   const MIN_RATIO = mobile ? .85 : .5;
   // Follow the runtime pacing target; fallback phones must not chase 60fps.
-  const slowMs = mobile ? 38 : 24, fastMs = mobile ? 30 : 18;
+  const slowMs = 25, fastMs = 19;
   let ratio = 0, avg = 16.7, lastFrame = 0, lastChange = 0, slowFor = 0, fastFor = 0;
   function capRatio(){ if(window.level29MobileBudget)return window.level29MobileBudget.pixelRatio(innerWidth,innerHeight,devicePixelRatio);return mpRole ? Math.min(1, devicePixelRatio || 1) : Math.min(isTouch?1:2, devicePixelRatio || 1); }
   function adaptResolution(now, dt){

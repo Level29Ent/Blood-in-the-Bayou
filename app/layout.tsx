@@ -41,8 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <script id="level29-google-tag-manager" src="/google-consent.js?v=consent-1" /><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9730543201329278" crossOrigin="anonymous" />
-      </head>
+        <script id="level29-google-tag-manager" src="/google-consent.js?v=consent-1" />      </head>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && (

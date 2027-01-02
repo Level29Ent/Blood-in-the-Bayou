@@ -205,14 +205,14 @@
     hazardGroup.add(oils);
 
     // C. Bubbling Bayou Toxic/Swamp Gas Vents (2 InstancedMeshes: glowing patches + rising bubbles)
-    const ventGeo = new THREE.CircleGeometry(2.8, 12);
+    const ventGeo = new THREE.CircleGeometry(1.5, 12);
     ventGeo.rotateX(-Math.PI / 2);
-    const ventMat = new THREE.MeshBasicMaterial({ color: 0x3fa34d, transparent: true, opacity: 0.42 });
+    const ventMat = new THREE.MeshBasicMaterial({ color: 0x263829, transparent: true, opacity: 0.16, depthWrite: false });
     const vents = new THREE.InstancedMesh(ventGeo, ventMat, swampVentSpots.length);
     vents.userData.hazard = true;
 
-    const bubGeo = new THREE.SphereGeometry(0.26, 6, 6);
-    const bubMat = new THREE.MeshBasicMaterial({ color: 0x9bff6e, transparent: true, opacity: 0.72 });
+    const bubGeo = new THREE.SphereGeometry(0.14, 6, 6);
+    const bubMat = new THREE.MeshBasicMaterial({ color: 0x5b7058, transparent: true, opacity: 0.28, depthWrite: false });
     bubbleMesh = new THREE.InstancedMesh(bubGeo, bubMat, swampVentSpots.length * 3);
     bubbleMesh.userData.hazard = true;
 

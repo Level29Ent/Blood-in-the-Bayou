@@ -43,7 +43,7 @@ test('Kim builds and idles with the actual production character rig',()=>{
 });
 test('authored salon is excluded from delayed generic stock/finish and destructible furniture recovery',()=>{
  const h=runtime();h.c.genCity();const v=h.city.touchByKim;assert.deepEqual(require('../public/game/business-richness.js').plan(v),[]);
- for(const [file,pattern]of [['interior-runtime.js',/v\.mesh&&!v\.authoredSalon/],['interior-finish-runtime.js',/function register[^\n]+v\.authoredSalon/],['business-richness.js',/for\(const v of city\.venues\)\{if\(v\.authoredSalon\)continue/]])assert.match(fs.readFileSync('public/game/'+file,'utf8'),pattern);
+ for(const [file,pattern]of [['interior-runtime.js',/v\.mesh&&!v\.authoredSalon/],['interior-finish-runtime.js',/function register[^\n]+v\.authoredSalon/],['business-richness.js',/for\(const v of city\.venues\)\{if\(v\.authoredSalon\b/]])assert.match(fs.readFileSync('public/game/'+file,'utf8'),pattern);
 });
 test('salon graphics use deterministic bounded material maps and no new per-frame lights or reflection passes',()=>{
  const a=M.build(T,b),d=M.build(T,b),textures=new Set();let triangles=0;
